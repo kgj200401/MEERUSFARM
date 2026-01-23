@@ -1,0 +1,38 @@
+.dashPage{
+  display:grid;
+  gap:18px;
+}
+
+.dashBreadcrumb{
+  font-weight:500;
+  font-size:14px;
+  line-height:24px;
+  color:#707EAE;
+}
+
+.dashTitle{
+  margin:0;
+  font-weight:700;
+  font-size:34px;
+  line-height:42px;
+  letter-spacing:-0.02em;
+  color: var(--text);
+}
+
+.dashRowTop{
+  display:grid;
+  grid-template-columns: 298px minmax(0, 1fr) minmax(0, 1fr);
+  gap:18px;
+  align-items:start;
+}
+
+.dashRowBottom{
+  display:grid;
+  grid-template-columns: minmax(0, 1fr) 613px;
+  gap:18px;
+}
+
+@media (max-width: 1100px){
+  .dashRowTop{ grid-template-columns: 1fr; }
+  .dashRowBottom{ grid-template-columns: 1fr; }
+}

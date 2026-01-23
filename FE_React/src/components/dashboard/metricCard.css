@@ -1,0 +1,32 @@
+.mCard{
+  height:117px;
+  background:#fff;
+  border-radius:20px;
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:20px 18px;
+  border:1px solid var(--border);
+}
+
+.mIcon{
+  width:77px; height:77px;
+  border-radius:999px;
+  background:#F4F7FE;
+  display:grid;
+  place-items:center;
+  font-weight:900;
+  color:#E8343A;
+}
+
+.mText{ display:grid; gap:6px; }
+.mLabel{ font-weight:500; font-size:15px; color: var(--muted); }
+.mValue{ display:flex; align-items:baseline; gap:8px; }
+.mNum{
+  font-weight:700;
+  font-size:40px;
+  line-height:32px;
+  letter-spacing:-0.02em;
+  color: var(--text);
+}
+.mUnit{ font-weight:700; font-size:14px; color: var(--text); }

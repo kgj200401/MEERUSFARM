@@ -1,0 +1,64 @@
+.tb{
+  height:75px;
+  background:#fff;
+  border-bottom:1px solid var(--border);
+  display:grid;
+  grid-template-columns: 1fr minmax(320px, 520px) 1fr;
+  align-items:center;
+  padding:0 22px;
+}
+
+.tbSearch{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:#F5F6FA;
+  border:0.6px solid #D5D5D5;
+  border-radius:19px;
+  padding:10px 14px;
+}
+
+.tbSearchInput{
+  width:100%;
+  border:none;
+  outline:none;
+  background:transparent;
+}
+
+.tbRight{
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  gap:14px;
+}
+
+.tbNoti{
+  width:40.59px; height:40.59px;
+  border:none;
+  border-radius:8px;
+  background:#FFFAF1;
+  cursor:pointer;
+}
+
+.tbProfile{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.tbAvatar{
+  width:50.74px; height:50.74px;
+  border-radius:16px;
+  background:#D8D8D8;
+  background-size: cover;
+  background-position: center;
+}
+
+.tbMeta{ display:grid; line-height:1.1; }
+.tbName{ font-weight:500; font-size:15px; color:#151D48; }
+.tbRole{ font-weight:400; font-size:14px; color:#737791; }
+.tbChev{ color:#565656; }
+
+.tbIcon { color: rgba(32, 34, 36, 0.55); }
+.tbNotiIcon { color: #FFA412; }
+.tbChevIcon { color: #565656; }

@@ -1,0 +1,24 @@
+:root{
+  --bg:#F5F6FA;
+  --card:#FFFFFF;
+  --border:#EEF0F6;
+  --text:#2B3674;
+  --muted:#A3AED0;
+  --green:#237257;
+}
+
+html, body, #root{
+  height:100%;
+  width:100%;
+  margin:0;
+}
+
+body{
+  background: var(--bg);
+  color:#0f172a;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+
+*{ box-sizing:border-box; }
+a{ color:inherit; text-decoration:none; }
+button{ font-family:inherit; }

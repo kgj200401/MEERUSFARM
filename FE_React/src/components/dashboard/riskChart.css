@@ -1,0 +1,43 @@
+.rkCard{
+  background:#fff;
+  border-radius:20px;
+  border:1px solid var(--border);
+  height:401px;
+  padding:23px 22px 19px 20px;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+  overflow:hidden;
+  min-width:0;
+}
+
+.rkHead{ display:flex; justify-content:space-between; align-items:center; }
+.rkH{ font-size:30px; font-weight:700; color:#1B2559; }
+
+.rkRange{
+  height:32px;
+  padding:0 14px;
+  border-radius:70px;
+  border:none;
+  background:#F4F7FE;
+  color: var(--green);
+  font-weight:700;
+  cursor:pointer;
+}
+
+.rkChart{
+  flex:1;
+  display:grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items:end;
+  gap:14px;
+  padding:10px 8px;
+}
+
+.rkBarWrap{ display:grid; justify-items:center; gap:12px; }
+.rkBar{
+  width:16px;
+  border-radius:60px;
+  background: linear-gradient(180deg, #EF5C36 5.56%, rgba(241,189,200,0.28) 100%);
+}
+.rkDay{ font-weight:700; font-size:20px; color:#B0BBD5; }

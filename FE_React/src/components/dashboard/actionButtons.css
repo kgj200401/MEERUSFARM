@@ -1,0 +1,29 @@
+.abWrap{ display:grid; gap:18px; }
+
+.abBtn{
+  height:117px;
+  background:#fff;
+  border-radius:20px;
+  border:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:20px 18px;
+  cursor:pointer;
+}
+
+.abIcon{
+  width:77px; height:77px;
+  border-radius:999px;
+  background:#F4F7FE;
+  display:grid;
+  place-items:center;
+  color: var(--green);
+  font-weight:900;
+}
+
+.abLabel{
+  font-size:30px;
+  font-weight:700;
+  color: var(--text);
+}
