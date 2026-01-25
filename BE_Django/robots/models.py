@@ -1,43 +1,76 @@
-# robots/models.py
-from django.conf import settings
 from django.db import models
+from django.conf import settings
+from farms.models import Farm
 
 
 class Robot(models.Model):
-    """
-    ERD: Robot
-    """
-    farm = models.ForeignKey(
-        "farms.Farm",
-        on_delete=models.CASCADE,
-        related_name="robots",
-    )
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="robots",
-    )
-    battery = models.PositiveSmallIntegerField()
-    status = models.CharField(max_length=30)
+    MODE_CHOICES = (("Manual", "Manual"), ("Auto", "Auto"))
+
+    farm = models.ForeignKey(Farm, on_delete=models.CASCADE, related_name="robots")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="robots")
+
+    SN = models.TextField(unique=True)  # 권장: unique
+    battery = models.PositiveSmallIntegerField(default=100)
+
+    status = models.CharField(max_length=30, default="IDLE")
+    mode = models.CharField(max_length=10, choices=MODE_CHOICES, default="Auto")  # ✅ 추가
+
     created_at = models.DateTimeField(auto_now_add=True)
     last_inspection_at = models.DateTimeField(null=True, blank=True)
-    robot_mode = models.CharField(max_length=30)
+
+    rodot_mode = models.CharField(max_length=30, default="PATROL")  # ERD 유지(오타 포함)
+    mode_time = models.JSONField(default=dict, blank=True)
 
     def __str__(self):
-        return f"Robot#{self.id} (Farm#{self.farm_id})"
+        return f"Robot(id={self.id}, SN={self.SN})"
+
+
+class RobotSetting(models.Model):
+    """
+    /api/robots/{robot_id}/settingse 대응
+    """
+    robot = models.OneToOneField(Robot, on_delete=models.CASCADE, related_name="setting")
+
+    settings = models.JSONField(default=dict, blank=True)
+    thresholds = models.JSONField(default=dict, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
 
 class Schedule(models.Model):
-    """
-    ERD: Schedule
-    """
-    robot = models.ForeignKey(
-        Robot,
-        on_delete=models.CASCADE,
-        related_name="schedules",
-    )
-    mode = models.CharField(max_length=30)
+    robot = models.ForeignKey(Robot, on_delete=models.CASCADE, related_name="schedules")
+    mode = models.CharField(max_length=30)  # patrolMode 등
     time = models.DateTimeField()
 
-    def __str__(self):
-        return f"Schedule#{self.id} (Robot#{self.robot_id})"
+    class Meta:
+        indexes = [
+            models.Index(fields=["robot", "time"]),
+        ]
+
+
+class RobotLog(models.Model):
+    robot = models.ForeignKey(Robot, on_delete=models.CASCADE, related_name="logs")
+
+    title = models.CharField(max_length=100)
+    content = models.TextField(blank=True)
+    category = models.CharField(max_length=30)
+    progression_rate = models.FloatField(default=0)
+    create_time = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["robot", "-create_time"]),
+            models.Index(fields=["category"]),
+        ]
+
+
+class RobotRoute(models.Model):
+    robot = models.ForeignKey(Robot, on_delete=models.CASCADE, related_name="routes")
+    x = models.FloatField()
+    y = models.FloatField()
+    z = models.FloatField()
+    created_at = models.DateTimeField(auto_now_add=True)  # ✅ 추가
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["robot", "-created_at"]),
+        ]

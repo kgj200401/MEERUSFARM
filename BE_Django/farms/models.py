@@ -1,183 +1,194 @@
-# farms/models.py
-from django.conf import settings
 from django.db import models
+from django.conf import settings
 
 
 class Farm(models.Model):
-    """
-    ERD: Farm
-    """
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="farms",
-    )
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="farms")
+
     total_temperature = models.FloatField(default=0)
     total_humidity = models.FloatField(default=0)
 
+    address = models.CharField(max_length=100)
+    row = models.IntegerField()
+    column = models.IntegerField()
+    floors = models.IntegerField(default=1)
+
+    pest = models.FloatField(default=0)
+    NPK = models.FloatField(default=0)
+    pH = models.FloatField(default=0)
+    illumination = models.IntegerField(default=0)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
     def __str__(self):
-        return f"Farm#{self.id}"
+        return f"Farm(id={self.id}, user={self.user_id})"
+
+
+class FarmSetting(models.Model):
+    farm = models.OneToOneField(Farm, on_delete=models.CASCADE, related_name="setting")
+
+    auto_watering = models.BooleanField(default=False)
+    soil_humidity_threshold = models.JSONField(default=dict, blank=True)
+
+    auto_hvac = models.BooleanField(default=False)
+    temperature_threshold = models.JSONField(default=dict, blank=True)
+
+    auto_nutrient_control = models.BooleanField(default=False)
+    ph_threshold = models.JSONField(default=dict, blank=True)
+    npk_threshold = models.JSONField(default=dict, blank=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"FarmSetting(farm_id={self.farm_id})"
+
+
+class Map(models.Model):
+    """
+    ERD: Farm 1:1 (farm_id를 PK로 쓰는 방식도 가능)
+    Django에서는 OneToOne + 별도 PK로 관리(운영 편함)
+    """
+    farm = models.OneToOneField(Farm, on_delete=models.CASCADE, related_name="map")
+    map_data = models.JSONField(default=dict, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
 
 class Sector(models.Model):
-    """
-    ERD: Sector
-    """
-    farm = models.ForeignKey(
-        Farm,
-        on_delete=models.CASCADE,
-        related_name="sectors",
-    )
+    farm = models.ForeignKey(Farm, on_delete=models.CASCADE, related_name="sectors")
+
+    # 권장사항: name, row, col
+    name = models.CharField(max_length=30)
+    row = models.IntegerField(null=True, blank=True)
+    col = models.IntegerField(null=True, blank=True)
+
     soil_temperature = models.FloatField(default=0)
     soil_humidity = models.FloatField(default=0)
-    soil_ph = models.FloatField(default=0)  # ERD soil_pH
-    soil_npk = models.CharField(max_length=50)  # ERD soil_NPK
+    soil_ph = models.FloatField(default=0)
+    soil_npk = models.JSONField(default=dict, blank=True)
 
-    def __str__(self):
-        return f"Sector#{self.id} (Farm#{self.farm_id})"
+    pest = models.FloatField(default=0)
 
-
-class Plant(models.Model):
-    """
-    ERD: Plant
-    """
-    sector = models.ForeignKey(
-        Sector,
-        on_delete=models.CASCADE,
-        related_name="plants",
-    )
+    # 섹터 내 식물 평균값(집계)
     illumination = models.FloatField(default=0)
     temperature = models.FloatField(default=0)
     humidity = models.FloatField(default=0)
-    status = models.CharField(max_length=20)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["farm", "name"], name="uq_sector_farm_name"),
+        ]
+        indexes = [
+            models.Index(fields=["farm", "row", "col"]),
+        ]
 
     def __str__(self):
-        return f"Plant#{self.id} (Sector#{self.sector_id})"
+        return f"Sector(id={self.id}, farm={self.farm_id}, name={self.name})"
+
+
+class Plant(models.Model):
+    sector = models.ForeignKey(Sector, on_delete=models.CASCADE, related_name="plants")
+
+    illumination = models.FloatField(default=0)
+    temperature = models.FloatField(default=0)
+    humidity = models.FloatField(default=0)
+
+    status = models.CharField(max_length=20, default="NORMAL")  # NORMAL/ABNORMAL 등
+    last_analyzed_at = models.DateTimeField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
 
 
 class PlantPhoto(models.Model):
     """
-    ERD: PlantPhoto
+    delete_at: 예약 삭제 시간
     """
-    class PhotoStatus(models.TextChoices):
-        NORMAL = "NORMAL", "NORMAL"
-        ABNORMAL = "ABNORMAL", "ABNORMAL"
-
-    plant = models.ForeignKey(
-        Plant,
-        on_delete=models.CASCADE,
-        related_name="photos",
+    STATUS_CHOICES = (
+        ("NORMAL", "NORMAL"),
+        ("ABNORMAL", "ABNORMAL"),
     )
+
+    sector = models.ForeignKey(Sector, on_delete=models.CASCADE, related_name="photos")
+    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, related_name="photos")
+
     created_at = models.DateTimeField(auto_now_add=True)
     image = models.ImageField(upload_to="plant_photos/")
-    status = models.CharField(
-        max_length=10,
-        choices=PhotoStatus.choices,
-        default=PhotoStatus.NORMAL,
-    )
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="NORMAL")
+    delete_at = models.DateTimeField(null=True, blank=True)
 
-    def __str__(self):
-        return f"PlantPhoto#{self.id} (Plant#{self.plant_id})"
+    class Meta:
+        indexes = [
+            models.Index(fields=["sector", "-created_at"]),
+            models.Index(fields=["delete_at"]),
+        ]
 
 
-class FarmMap(models.Model):
+class PhotoDetection(models.Model):
     """
-    ERD: 지도(Map) - Farm ID가 PK로 보이는 형태(1:1)
+    YOLO 탐지 결과 저장(사진 1장당 N개)
+    bbox는 [x1,y1,x2,y2] 같은 형태를 JSON으로 저장
     """
-    farm = models.OneToOneField(
-        Farm,
-        on_delete=models.CASCADE,
-        primary_key=True,
-        related_name="map",
-    )
-    map_data = models.JSONField(null=True, blank=True)
+    photo = models.ForeignKey(PlantPhoto, on_delete=models.CASCADE, related_name="detections")
+    label = models.CharField(max_length=50)
+    confidence = models.FloatField()
+    bbox = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
-    def __str__(self):
-        return f"FarmMap(Farm#{self.farm_id})"
+    class Meta:
+        indexes = [
+            models.Index(fields=["label"]),
+            models.Index(fields=["photo"]),
+        ]
 
 
-class Event(models.Model):
-    """
-    ERD: 이벤트
-    """
-    farm = models.ForeignKey(
-        Farm,
-        on_delete=models.CASCADE,
-        related_name="events",
-    )
+class FarmLog(models.Model):
+    farm = models.ForeignKey(Farm, on_delete=models.CASCADE, related_name="logs")
+    sector = models.ForeignKey(Sector, on_delete=models.SET_NULL, null=True, blank=True, related_name="farm_logs")
+
     title = models.CharField(max_length=100)
-    content = models.TextField()
+    content = models.TextField(blank=True)  # ✅ 권장사항 추가
     category = models.CharField(max_length=30)
+    progression_rate = models.FloatField(default=0)
     create_time = models.DateTimeField(auto_now_add=True)
 
-    def __str__(self):
-        return f"Event#{self.id} (Farm#{self.farm_id})"
+    class Meta:
+        indexes = [
+            models.Index(fields=["farm", "-create_time"]),
+            models.Index(fields=["sector", "-create_time"]),
+            models.Index(fields=["category"]),
+        ]
 
 
 class Report(models.Model):
-    """
-    ERD: Report
-    """
-    farm = models.ForeignKey(
-        Farm,
-        on_delete=models.CASCADE,
-        related_name="reports",
-    )
-    title = models.CharField(max_length=100)
+    farm = models.ForeignKey(Farm, on_delete=models.CASCADE, related_name="reports")
+    risk = models.TextField()
     content = models.TextField()
-    create_time = models.DateTimeField(auto_now_add=True)
-
-    def __str__(self):
-        return f"Report#{self.id} (Farm#{self.farm_id})"
+    create_time = models.DateField(auto_now_add=True)
 
 
 class ReportSummary(models.Model):
     """
-    ERD: 리포트 3줄 요약 (Report와 1:1, Report ID가 PK로 보임)
+    Report 1:1
     """
-    report = models.OneToOneField(
-        Report,
-        on_delete=models.CASCADE,
-        primary_key=True,
-        related_name="summary",
-    )
+    report = models.OneToOneField(Report, on_delete=models.CASCADE, related_name="summary")
     content = models.TextField()
 
-    def __str__(self):
-        return f"ReportSummary(Report#{self.report_id})"
 
-
-class ReportSector(models.Model):
+class ReportLog(models.Model):
     """
-    ERD: Report_Sector
+    리포트 근거 로그 연결(권장)
+    - log_type: farm/robot
+    - log_id: 해당 로그 테이블의 PK
     """
-    sector = models.ForeignKey(
-        Sector,
-        on_delete=models.CASCADE,
-        related_name="sector_reports",
-    )
-    title = models.CharField(max_length=100)
-    content = models.TextField()
-    create_time = models.DateTimeField(auto_now_add=True)
-    severity_score = models.FloatField(default=0)  # ERD severityScore
-    priority = models.PositiveSmallIntegerField(default=0)  # ERD priority()
-    detected_at = models.DateTimeField(auto_now_add=True)  # ERD detectedAt(auto_now_add=True)
+    LOG_TYPE_CHOICES = (("farm", "farm"), ("robot", "robot"))
 
-    def __str__(self):
-        return f"ReportSector#{self.id} (Sector#{self.sector_id})"
+    report = models.ForeignKey(Report, on_delete=models.CASCADE, related_name="report_logs")
+    log_type = models.CharField(max_length=10, choices=LOG_TYPE_CHOICES)
+    log_id = models.IntegerField()
 
-
-class ReportSectorSummary(models.Model):
-    """
-    ERD: 리포트 3줄 요약 (Report_Sector와 1:1, Report_Sector ID가 PK로 보임)
-    """
-    report_sector = models.OneToOneField(
-        ReportSector,
-        on_delete=models.CASCADE,
-        primary_key=True,
-        related_name="summary",
-    )
-    content = models.TextField()
-
-    def __str__(self):
-        return f"ReportSectorSummary(ReportSector#{self.report_sector_id})"
+    class Meta:
+        indexes = [
+            models.Index(fields=["report"]),
+            models.Index(fields=["log_type", "log_id"]),
+        ]
