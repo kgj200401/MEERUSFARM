@@ -70,7 +70,6 @@ function IconTrash() {
 
 function safeDateLabel(raw) {
   if (!raw) return null;
-
   const d = new Date(raw);
   if (!Number.isNaN(d.getTime())) {
     const y = d.getFullYear();
@@ -105,22 +104,22 @@ function ListRow({ icon, iconClass, title, desc, danger, onClick }) {
 export default function AccountSettings() {
   const navigate = useNavigate();
 
-  // ✅ 저장 후 돌아왔을 때 반영되도록 state로 관리
+  // ✅ 저장 후 돌아오면 localStorage에서 최신 user를 다시 읽도록 state 사용
   const [user, setUser] = useState(() => getCurrentUser());
 
-  // ✅ 다른 탭/페이지에서 localStorage user가 바뀌면 반영
   useEffect(() => {
+    // 마운트 시 갱신
+    setUser(getCurrentUser());
+
+    // 다른 탭에서 user 변경 시 반영
     const onStorage = (e) => {
       if (e.key === "user") setUser(getCurrentUser());
     };
     window.addEventListener("storage", onStorage);
-
-    // 같은 탭에서 navigate로 돌아오는 경우 대비: 마운트 시 한 번 갱신
-    setUser(getCurrentUser());
-
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
+  // ✅ 여기서 모든 파생값을 먼저 계산 (JSX에서 먼저 쓰지 않게!)
   const name =
     user?.name ||
     user?.full_name ||
@@ -144,7 +143,6 @@ export default function AccountSettings() {
 
   const joined = safeDateLabel(joinedRaw) || "—";
 
-  // ✅ 프로필 이미지 URL
   const avatarUrl =
     user?.profile_image ||
     user?.profileImage ||
@@ -235,11 +233,7 @@ export default function AccountSettings() {
           />
         </div>
 
-        <button
-          type="button"
-          className="acctSave"
-          onClick={() => alert("설정 저장 (데모)")}
-        >
+        <button type="button" className="acctSave" onClick={() => alert("설정 저장 (데모)")}>
           설정 저장
         </button>
       </div>

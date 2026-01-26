@@ -1,9 +1,23 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import AuthPanel from "../components/auth/AuthPanel";
 import "./Login.css";
 
 export default function Login() {
   const [mode, setMode] = useState("signin"); // "signin" | "signup"
+
+  // ✅ /login?reset=1 로 들어오면 localStorage 초기화
+  const shouldReset = useMemo(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("reset") === "1";
+  }, []);
+
+  useEffect(() => {
+    if (shouldReset) {
+      localStorage.clear();
+      // reset 파라미터 제거하고 깔끔한 /login으로 다시 진입
+      window.history.replaceState({}, "", "/login");
+    }
+  }, [shouldReset]);
 
   return (
     <div className="loginPage">
@@ -41,6 +55,13 @@ export default function Login() {
               <p className="small">Learn more about Meerusfarm</p>
               <p className="domain">meerusfarm.io</p>
             </div>
+
+            {/* ✅ 디버그용 안내(원하면 삭제 가능) */}
+            {shouldReset ? (
+              <p style={{ marginTop: 14, fontSize: 12, opacity: 0.85 }}>
+                저장된 로그인 정보가 초기화되었습니다.
+              </p>
+            ) : null}
           </div>
 
           <div className="loginRightFooter">
