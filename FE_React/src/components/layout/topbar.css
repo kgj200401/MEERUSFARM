@@ -1,64 +1,211 @@
 .tb{
-  height:75px;
-  background:#fff;
-  border-bottom:1px solid var(--border);
-  display:grid;
-  grid-template-columns: 1fr minmax(320px, 520px) 1fr;
-  align-items:center;
-  padding:0 22px;
+  height: 72px;
+  display: grid;
+  grid-template-columns: 260px 1fr auto;
+  align-items: center;
+  padding: 0 22px;
+  gap: 18px;
+  background: transparent;
 }
 
+/* Search */
 .tbSearch{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  background:#F5F6FA;
-  border:0.6px solid #D5D5D5;
-  border-radius:19px;
-  padding:10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f5f7fb;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  padding: 10px 14px;
+  max-width: 560px;
 }
-
+.tbIcon{ color: #94a3b8; }
 .tbSearchInput{
-  width:100%;
-  border:none;
-  outline:none;
-  background:transparent;
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-weight: 700;
+  color: #0f172a;
 }
 
 .tbRight{
-  display:flex;
-  justify-content:flex-end;
-  align-items:center;
-  gap:14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
+/* ✅ 기본 선명도 낮게, hover면 진하게 */
+.tbFaint{
+  opacity: .65;
+  transition: opacity .15s ease, transform .15s ease, filter .15s ease;
+}
+.tbFaint:hover{
+  opacity: 1;
+  filter: saturate(1.05);
+}
+.tbFaint:active{
+  transform: scale(.98);
+}
+
+/* Notification */
 .tbNoti{
-  width:40.59px; height:40.59px;
-  border:none;
-  border-radius:8px;
-  background:#FFFAF1;
-  cursor:pointer;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 0;
+  background: #fff7ed;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+}
+.tbNotiIcon{ color: #f59e0b; }
+.tbDot{
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #ef4444;
 }
 
-.tbProfile{
-  display:flex;
-  align-items:center;
-  gap:10px;
+/* Profile + menu */
+.tbProfileWrap{
+  position: relative;
+}
+
+.tbProfileBtn{
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 14px;
+}
+
+.tbProfileBtn.isOpen{
+  opacity: 1; /* 열렸을 땐 선명도 유지 */
 }
 
 .tbAvatar{
-  width:50.74px; height:50.74px;
-  border-radius:16px;
-  background:#D8D8D8;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  background-image: url("https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80");
   background-size: cover;
   background-position: center;
 }
 
-.tbMeta{ display:grid; line-height:1.1; }
-.tbName{ font-weight:500; font-size:15px; color:#151D48; }
-.tbRole{ font-weight:400; font-size:14px; color:#737791; }
-.tbChev{ color:#565656; }
+.tbMeta{
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+}
+.tbName{
+  font-size: 18px;
+  font-weight: 900;
+  color: #0f172a;
+}
+.tbRole{
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #64748b;
+}
 
-.tbIcon { color: rgba(32, 34, 36, 0.55); }
-.tbNotiIcon { color: #FFA412; }
-.tbChevIcon { color: #565656; }
+.tbChevIcon{
+  color: #94a3b8;
+  margin-left: 6px;
+  transition: transform .15s ease;
+}
+.tbChevIcon.rot{
+  transform: rotate(180deg);
+}
+
+/* Dropdown menu (두번째 이미지 느낌) */
+.tbMenu{
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 340px;
+  padding: 18px 18px;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(15, 23, 42, .12);
+  border: 1px solid #eef1f5;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  z-index: 50;
+}
+
+/* Dropdown menu item: ✅ 기본 배경색 동일 */
+.tbMenuItem{
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 18px;
+  border-radius: 18px;
+
+  background: #1f6f56;  /* ✅ 맨 위(마이페이지) 색으로 고정 */
+  color: #fff;
+
+  font-size: 22px;
+  font-weight: 900;
+
+  transition: transform .15s ease, filter .15s ease, opacity .15s ease;
+  opacity: .75;
+}
+
+.tbMenuItem:hover{
+  opacity: 1;
+  filter: saturate(1.05);
+}
+
+.tbMenuItem:disabled{
+  cursor: not-allowed;
+  opacity: .75;         /* disabled라도 배경색은 동일 */
+}
+
+
+.tbMenuIcon{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tbMenuText{
+  letter-spacing: -0.2px;
+}
+
+.tbAvatarImg{
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  object-fit: cover;
+  background: #e5e7eb;
+  flex: 0 0 auto;
+}
+
+/* ✅ 이미지 없을 때 이니셜 */
+.tbAvatarFallback{
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: #e8f5ea;
+  color: #1f6f56;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}

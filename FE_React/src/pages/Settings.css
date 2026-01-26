@@ -252,7 +252,7 @@
 .envDualSlider{
   position: relative;
   width: 100%;
-  height: 22px;
+  height: 28px;              /* ✅ thumb(16px) + 여유 */
   display: flex;
   align-items: center;
 }
@@ -282,20 +282,18 @@
 /* range 2개 겹치기: input 자체 트랙은 숨기고 thumb만 사용 */
 .envDualSlider input[type="range"]{
   position: absolute;
-  left: 0;
-  right: 0;
+  inset: 0;                  /* ✅ top/left/right/bottom 0 */
   width: 100%;
+  height: 100%;              /* ✅ envDualSlider 높이(28px)와 동일 */
   margin: 0;
   background: transparent;
   pointer-events: none;
   -webkit-appearance: none;
   appearance: none;
-
-  /* ✅ 핵심: 브라우저 기본 트랙/색을 안 보이게 */
   accent-color: transparent;
 }
 
-/* 트랙은 우리가 div로 그리므로 투명 */
+/* 트랙은 div로 그리므로 투명 */
 .envDualSlider input[type="range"]::-webkit-slider-runnable-track{
   height: 6px;
   background: transparent;
@@ -305,7 +303,7 @@
   background: transparent;
 }
 
-/* thumb만 보이게 */
+/* ✅ 핵심: thumb를 트랙 중앙에 맞추기 */
 .envDualSlider input[type="range"]::-webkit-slider-thumb{
   pointer-events: all;
   -webkit-appearance: none;
@@ -315,7 +313,12 @@
   background: #1f6f56;
   border: 2px solid #ffffff;
   box-shadow: 0 4px 10px rgba(0,0,0,.18);
+
+  /* ✅ (track 6px, thumb 16px) => (6-16)/2 = -5px */
+  margin-top: -5px;
 }
+
+/* Firefox: margin-top이 애매할 수 있어서 transform으로 보정 */
 .envDualSlider input[type="range"]::-moz-range-thumb{
   pointer-events: all;
   width: 16px;
@@ -324,6 +327,8 @@
   background: #1f6f56;
   border: 2px solid #ffffff;
   box-shadow: 0 4px 10px rgba(0,0,0,.18);
+
+  transform: translateY(-5px);
 }
 
 /* thumb 겹칠 때 드래그 우선순위 */
