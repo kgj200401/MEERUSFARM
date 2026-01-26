@@ -39,7 +39,11 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_staff = models.BooleanField(default=False)  # admin 접속용
 
     created_at = models.DateTimeField(auto_now_add=True)
-
+    profile_image = models.ImageField(
+        upload_to="profiles/",
+        null=True,
+        blank=True,
+    )
     objects = UserManager()
 
     USERNAME_FIELD = "email"

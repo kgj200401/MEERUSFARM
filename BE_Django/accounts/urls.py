@@ -1,8 +1,10 @@
 from django.urls import path, include
 from . import views
+from django.conf import settings
+from django.conf.urls.static import static
 
 me_patterns = [
-    # path("", views.MeView.as_view()),
+    path("", views.MeView.as_view()),
     # path("alarms/", views.MeAlarmsView.as_view()),
     # path("thresholds/", views.MeThresholdsView.as_view()),
 ]
@@ -20,3 +22,5 @@ urlpatterns = [
     path("me/", include((me_patterns, "accounts"), namespace="me")),
     path("auth/", include((auth_patterns, "accounts"), namespace="auth")),
 ]
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
