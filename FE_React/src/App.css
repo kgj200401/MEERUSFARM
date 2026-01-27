@@ -1,13 +1,15 @@
 .appShell{
   height:100%;
   display:grid;
-  grid-template-columns: 304px minmax(0, 1fr);
+  grid-template-columns: var(--sb-width, 260px) minmax(0, 1fr);
 }
 
 .appMain{
   min-width:0;
   display:flex;
   flex-direction:column;
+  background: #f6f7fb;
+  border-left: 1px solid #e5e9f2;
 }
 
 .appContent{
@@ -15,4 +17,5 @@
   min-height:0;
   overflow:auto;
   padding:24px;
+  background: #f6f7fb;
 }

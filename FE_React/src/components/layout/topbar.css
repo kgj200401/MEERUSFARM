@@ -5,7 +5,8 @@
   align-items: center;
   padding: 0 22px;
   gap: 18px;
-  background: transparent;
+  background: #fff;
+  border-bottom: 1px solid #e6ebf2;
 }
 
 /* Search */

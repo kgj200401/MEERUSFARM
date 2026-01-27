@@ -1,14 +1,14 @@
 import "./dashboard.css";
-import { metrics, actions, schedules, risks, sectors, logs } from "../mock/dashboardData";
+import { metrics, actions, schedules, risks, sectors, logs } from "./dashboardData";
 
-import MetricCards from "../components/dashboard/MetricCards.jsx";
-import ActionButtons from "../components/dashboard/ActionButtons.jsx";
-import ScheduleList from "../components/dashboard/ScheduleList.jsx";
-import RiskChart from "../components/dashboard/RiskChart.jsx";
-import SectorGrid from "../components/dashboard/SectorGrid.jsx";
-import LogTable from "../components/dashboard/LogTable.jsx";
+import MetricCards from "./MetricCards.jsx";
+import ActionButtons from "./ActionButtons.jsx";
+import ScheduleList from "./ScheduleList.jsx";
+import RiskChart from "./RiskChart.jsx";
+import SectorGrid from "./SectorGrid.jsx";
+import LogTable from "./LogTable.jsx";
 
-export default function Dashboard() {
+export default function DashboardPage() {
   return (
     <div className="dashPage">
       <div className="dashBreadcrumb">Pages / Dashboard</div>

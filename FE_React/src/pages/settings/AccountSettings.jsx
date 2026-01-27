@@ -233,8 +233,8 @@ export default function AccountSettings() {
           />
         </div>
 
-        <button type="button" className="acctSave" onClick={() => alert("설정 저장 (데모)")}>
-          설정 저장
+        <button type="button" className="acctSave" onClick={() => navigate("/settings")}>
+          돌아가기
         </button>
       </div>
     </div>

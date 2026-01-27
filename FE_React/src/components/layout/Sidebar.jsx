@@ -1,5 +1,6 @@
 import "./sidebar.css";
 import { NavLink } from "react-router-dom";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
   Bot,
@@ -15,19 +16,30 @@ const nav = [
   { key: "dashboard", label: "Dashboard", Icon: LayoutDashboard, path: "/dashboard" },
   { key: "robot", label: "Robot", Icon: Bot, path: "/robot"  }, // 아직 라우팅 없으면 disabled
   { key: "farm", label: "Farm", Icon: Sprout, path: "/farm" }, // ✅ 추가
-  { key: "gallery", label: "Gallery", Icon: GalleryIcon },
-  { key: "report", label: "Report", Icon: FileText },
-  { key: "faq", label: "FAQ", Icon: HelpCircle },
+  { key: "gallery", label: "Gallery", Icon: GalleryIcon, path: "/gallery" },
+  { key: "report", label: "Report", Icon: FileText, path: "/report" },
+  { key: "faq", label: "FAQ", Icon: HelpCircle, path: "/faq" },
   { key: "settings", label: "Settings", Icon: Settings, path: "/settings" },
 ];
 
 export default function Sidebar() {
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty("--sb-width", collapsed ? "88px" : "260px");
+  }, [collapsed]);
+
   return (
-    <aside className="sb">
-      <div className="sbBrand">
+    <aside className={`sb ${collapsed ? "collapsed" : ""}`}>
+      <button
+        type="button"
+        className="sbBrand"
+        onClick={() => setCollapsed((prev) => !prev)}
+        aria-label="Toggle sidebar"
+      >
         <div className="sbLogo" aria-hidden="true" />
         <div className="sbTitle">Meer us Farm</div>
-      </div>
+      </button>
 
       <nav className="sbNav">
         {nav.map(({ key, label, Icon, path }) => {

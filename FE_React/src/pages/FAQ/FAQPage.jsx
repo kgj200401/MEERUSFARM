@@ -1,0 +1,381 @@
+import { useMemo, useState } from "react";
+import "./faqPage.css";
+import {
+  LayoutGrid,
+  Bot,
+  AlertCircle,
+  UploadCloud,
+  Send,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Trash2,
+  Search,
+} from "lucide-react";
+
+const FAQ_TABS = [
+  {
+    key: "dashboard",
+    label: "대시보드",
+    faqs: [
+      {
+        id: "dash-1",
+        q: "대시보드에서 어떤 정보를 확인할 수 있나요?",
+        a: "실시간 환경 센서 데이터, 위험 지수, 최근 작업 로그, 섹터별 상태를 확인할 수 있습니다.",
+      },
+      {
+        id: "dash-2",
+        q: "위험 지수는 어떻게 계산되나요?",
+        a: "최근 24시간 환경 데이터와 병해충 감지 결과를 종합해 위험도를 산정합니다.",
+      },
+      {
+        id: "dash-3",
+        q: "그래프가 비어있을 때는 어떻게 해야 하나요?",
+        a: "센서 연결 상태를 확인한 후, 데이터 수집 주기 설정을 점검해주세요.",
+      },
+    ],
+  },
+  {
+    key: "robot",
+    label: "로봇",
+    faqs: [
+      {
+        id: "robot-1",
+        q: "로봇 순찰 주기는 어디서 설정하나요?",
+        a: "로봇 페이지에서 작업 일정 탭을 열어 주기를 설정할 수 있습니다.",
+      },
+      {
+        id: "robot-2",
+        q: "로봇이 연결되지 않을 때는 어떻게 하나요?",
+        a: "전원 상태와 네트워크 연결을 확인한 뒤 재부팅을 진행해주세요.",
+      },
+      {
+        id: "robot-3",
+        q: "배터리 잔량 알림을 받을 수 있나요?",
+        a: "설정 메뉴의 알림 섹션에서 배터리 알림을 활성화할 수 있습니다.",
+      },
+    ],
+  },
+  {
+    key: "issue",
+    label: "오류 및 문제",
+    faqs: [
+      {
+        id: "issue-1",
+        q: "센서 데이터가 끊기는 현상이 있어요.",
+        a: "센서 게이트웨이 연결 상태를 확인하고, 동일 현상 발생 시 로그를 제출해주세요.",
+      },
+      {
+        id: "issue-2",
+        q: "페이지 로딩이 느려요.",
+        a: "동시 접속이 많을 때 발생할 수 있습니다. 캐시 삭제 후 다시 시도해주세요.",
+      },
+      {
+        id: "issue-3",
+        q: "알림이 오지 않아요.",
+        a: "계정 알림 설정과 브라우저 알림 권한을 확인해주세요.",
+      },
+    ],
+  },
+  {
+    key: "update",
+    label: "업데이트",
+    faqs: [
+      {
+        id: "update-1",
+        q: "업데이트 내역은 어디서 확인하나요?",
+        a: "FAQ > 업데이트 탭에서 버전별 변경 사항을 확인할 수 있습니다.",
+      },
+      {
+        id: "update-2",
+        q: "업데이트 이후 설정이 초기화됐어요.",
+        a: "일부 기능 업데이트로 설정이 초기화될 수 있습니다. 백업 후 적용을 권장합니다.",
+      },
+      {
+        id: "update-3",
+        q: "앱을 새로고침해도 최신 버전이 아닙니다.",
+        a: "브라우저 캐시를 삭제하거나 강력 새로고침(Ctrl+Shift+R)을 실행해주세요.",
+      },
+    ],
+  },
+];
+
+const FAQ_CARDS = [
+  {
+    key: "dashboard",
+    title: "대시 보드 사용 설명",
+    desc: "대시 보드 화면 별 버튼과 기능에 대해 자주 질문하는 항목들을 볼 수 있습니다.",
+    Icon: LayoutGrid,
+  },
+  {
+    key: "robot",
+    title: "로봇 사용 설명",
+    desc: "로봇 기능과 작동 방법에 대해 자주 질문하는 항목들을 볼 수 있습니다.",
+    Icon: Bot,
+  },
+  {
+    key: "issue",
+    title: "오류 및 문제 발생",
+    desc: "오류 및 문제가 발생했을 때 자주 질문하는 항목들을 볼 수 있습니다.",
+    Icon: AlertCircle,
+  },
+  {
+    key: "update",
+    title: "업데이트",
+    desc: "업데이트된 로봇 및 대시보드 기능들을 버전 별로 볼 수 있습니다.",
+    Icon: UploadCloud,
+  },
+];
+
+export default function FAQPage() {
+  const [activeTab, setActiveTab] = useState("dashboard");
+  const [openId, setOpenId] = useState("dash-1");
+  const [viewMode, setViewMode] = useState("CATEGORY");
+  const [chatMode, setChatMode] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [inputValue, setInputValue] = useState("");
+  const [messages, setMessages] = useState([
+    {
+      id: "m1",
+      role: "bot",
+      text:
+        "It is a long established fact that a reader will be distracted by the readable content of a page when looking at its layout.",
+      time: "6:30 pm",
+    },
+    {
+      id: "m2",
+      role: "user",
+      text:
+        "There are many variations of passages of Lorem Ipsum available, but the majority have suffered alteration in some form, by injected humour.",
+      time: "6:34 pm",
+    },
+    {
+      id: "m3",
+      role: "bot",
+      text:
+        "The point of using Lorem Ipsum is that it has a more-or-less normal distribution of letters, as opposed to using 'Content here, content here'.",
+      time: "6:38 pm",
+    },
+  ]);
+
+  const active = useMemo(
+    () => FAQ_TABS.find((tab) => tab.key === activeTab) || FAQ_TABS[0],
+    [activeTab]
+  );
+
+  const onTabChange = (key) => {
+    const next = FAQ_TABS.find((tab) => tab.key === key) || FAQ_TABS[0];
+    setActiveTab(next.key);
+    setOpenId(next.faqs[0]?.id || "");
+  };
+
+  const sendMessage = () => {
+    const text = inputValue.trim();
+    if (!text) return;
+    setMessages((prev) => [
+      ...prev,
+      { id: `u-${Date.now()}`, role: "user", text, time: "now" },
+    ]);
+    setInputValue("");
+  };
+
+  return (
+    <div className="faqPage">
+      <div className="faqHeader">FAQ</div>
+
+      <div className="faqHero">
+        <div className="faqHeroCard">
+          <div className="faqHeroTitle">무엇을 도와드릴까요?</div>
+          <div className="faqHeroSub">스마트팜에 대해 궁금한 점을 물어보세요.</div>
+          <div className="faqHeroSearch">
+            <input type="text" placeholder="지금 바로 물어보기" />
+            <button
+              type="button"
+              className="faqHeroSend"
+              onClick={() => {
+                setChatMode(true);
+                setShowHistory(false);
+              }}
+            >
+              <Send size={18} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {chatMode ? (
+        <div className={`faqChatWrap ${showHistory ? "showHistory" : ""}`}>
+          {showHistory && (
+            <div
+              className="faqHistoryOverlay"
+              onClick={() => setShowHistory(false)}
+              role="presentation"
+            >
+              <aside className="faqHistory" onClick={(e) => e.stopPropagation()}>
+              <div className="faqHistoryTop">
+                <button
+                  type="button"
+                  className="faqHistoryToggle"
+                  onClick={() => setShowHistory(false)}
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <div className="faqHistoryTabs">
+                  <button
+                    type="button"
+                    className="faqHistoryTab"
+                    onClick={() => {
+                      setChatMode(false);
+                      setViewMode("CATEGORY");
+                      setShowHistory(false);
+                    }}
+                  >
+                    FAQ
+                  </button>
+                  <button type="button" className="faqHistoryTab active">Chatbot</button>
+                </div>
+              </div>
+
+              <div className="faqHistorySearch">
+                <Search size={14} />
+                <input type="text" placeholder="채팅 검색" />
+                <button type="button" className="faqHistoryFilter">≡</button>
+              </div>
+
+              <div className="faqHistoryTitle">채팅 기록</div>
+              <div className="faqHistoryList">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <button type="button" className="faqHistoryItem" key={`h-${idx}`}>
+                    <div className="faqHistoryIcon" />
+                    <div>
+                      <div className="faqHistoryName">딸기 병해충 분석</div>
+                      <div className="faqHistoryDate">2026년 1월 21일</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              <button type="button" className="faqHistoryNew">
+                새 채팅
+              </button>
+              </aside>
+            </div>
+          )}
+
+          <div className="faqChatPanel">
+            <div className="faqChatHeader">
+              <button
+                type="button"
+                className="faqHistoryToggle"
+                onClick={() => setShowHistory((v) => !v)}
+              >
+                <ChevronRight size={16} />
+              </button>
+              <div className="faqChatActions">
+                <button type="button" className="faqChatNew">
+                  <Plus size={16} />
+                  새 채팅
+                </button>
+                <button type="button" className="faqChatTrash">
+                  <Trash2 size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className="faqChatMessages">
+              {messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`faqChatBubble ${msg.role === "user" ? "user" : "bot"}`}
+                >
+                  <p>{msg.text}</p>
+                  <div className="faqChatMeta">{msg.time}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="faqChatInput">
+              <input
+                type="text"
+                placeholder="여기에 입력해주세요."
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+              />
+              <button type="button" className="faqChatSend" onClick={sendMessage}>
+                <Send size={16} />
+                보내기
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : viewMode === "CATEGORY" ? (
+        <div className="faqCardGrid">
+          {FAQ_CARDS.map(({ key, title, desc, Icon }) => (
+            <button
+              key={key}
+              type="button"
+              className={`faqInfoCard ${activeTab === key ? "active" : ""}`}
+              onClick={() => {
+                onTabChange(key);
+                setViewMode("FAQ");
+                setChatMode(false);
+              }}
+            >
+              <div className="faqCardIcon">
+                <Icon size={26} />
+              </div>
+              <div className="faqCardTitle">{title}</div>
+              <div className="faqCardDesc">{desc}</div>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="faqPanel">
+          <div className="faqPanelHeader">
+            <button
+              type="button"
+              className="faqBackBtn"
+              onClick={() => setViewMode("CATEGORY")}
+            >
+              <ChevronLeft size={18} />
+            </button>
+
+            <div className="faqTabs">
+              {FAQ_TABS.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  className={`faqTab ${activeTab === tab.key ? "active" : ""}`}
+                  onClick={() => onTabChange(tab.key)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="faqList">
+            {active.faqs.map((faq) => {
+              const isOpen = faq.id === openId;
+              return (
+                <button
+                  key={faq.id}
+                  type="button"
+                  className={`faqItem ${isOpen ? "open" : ""}`}
+                  onClick={() => setOpenId(isOpen ? "" : faq.id)}
+                >
+                  <div className="faqQuestion">
+                    <span>{faq.q}</span>
+                    <ChevronDown size={18} className={`faqChev ${isOpen ? "rot" : ""}`} />
+                  </div>
+                  {isOpen && <div className="faqAnswer">{faq.a}</div>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

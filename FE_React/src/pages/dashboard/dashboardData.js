@@ -1,15 +1,26 @@
+import {
+  Thermometer,
+  Droplets,
+  TestTubes,
+  Leaf,
+  Sun,
+  Clock3,
+  TriangleAlert,
+  Home,
+} from "lucide-react";
+
 export const metrics = [
-  { key: "temp", label: "온도", value: 20, unit: "°C" },
-  { key: "hum", label: "습도", value: 60, unit: "%" },
-  { key: "npk", label: "NPK", value: 1.5, unit: "dS/m" },
-  { key: "ph", label: "산도", value: 6, unit: "pH" },
-  { key: "lux", label: "조도", value: 600, unit: "μmol" },
+  { key: "temp", label: "온도", value: 20, unit: "°C", Icon: Thermometer, iconColor: "#ef4444", iconBg: "#fef2f2" },
+  { key: "hum", label: "습도", value: 60, unit: "%", Icon: Droplets, iconColor: "#3b82f6", iconBg: "#eff6ff" },
+  { key: "npk", label: "NPK", value: 1.5, unit: "dS/m", Icon: TestTubes, iconColor: "#f59e0b", iconBg: "#fff7ed" },
+  { key: "ph", label: "산도", value: 6, unit: "pH", Icon: Leaf, iconColor: "#22c55e", iconBg: "#ecfdf3" },
+  { key: "lux", label: "조도", value: 600, unit: "μmol", Icon: Sun, iconColor: "#f59e0b", iconBg: "#fff7ed" },
 ];
 
 export const actions = [
-  { key: "auto", label: "자동 모드" },
-  { key: "stop", label: "긴급 정지" },
-  { key: "return", label: "로봇 귀환" },
+  { key: "auto", label: "자동 모드", Icon: Clock3, iconColor: "#6366f1", iconBg: "#eef2ff" },
+  { key: "stop", label: "긴급 정지", Icon: TriangleAlert, iconColor: "#ef4444", iconBg: "#fef2f2" },
+  { key: "return", label: "로봇 귀환", Icon: Home, iconColor: "#f59e0b", iconBg: "#fff7ed" },
 ];
 
 export const schedules = [
