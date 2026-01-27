@@ -13,7 +13,7 @@ import {
 
 const nav = [
   { key: "dashboard", label: "Dashboard", Icon: LayoutDashboard, path: "/dashboard" },
-  { key: "robot", label: "Robot", Icon: Bot }, // 아직 라우팅 없으면 disabled
+  { key: "robot", label: "Robot", Icon: Bot, path: "/robot"  }, // 아직 라우팅 없으면 disabled
   { key: "farm", label: "Farm", Icon: Sprout, path: "/farm" }, // ✅ 추가
   { key: "gallery", label: "Gallery", Icon: GalleryIcon },
   { key: "report", label: "Report", Icon: FileText },

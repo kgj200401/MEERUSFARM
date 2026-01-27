@@ -5,6 +5,7 @@ import Login from "./pages/Login.jsx";
 
 import Settings from "./pages/Settings.jsx";
 import EnvironmentThresholdPanel from "./components/settings/EnvironmentThresholdPanel.jsx";
+import RobotPage from "./pages/robot/RobotPage.jsx";
 
 import AccountEdit from "./pages/settings/AccountEdit.jsx";
 import FarmSettings from "./pages/settings/FarmSettings.jsx";
@@ -40,7 +41,7 @@ export default function App() {
 
         {/* ✅ Farm 화면 (요청한 섹터 클릭/좌측 연동 포함 페이지) */}
         <Route path="/farm" element={<FarmPage />} />
-
+        <Route path="/robot" element={<RobotPage />} />
         {/* ✅ Settings 중첩 라우트 */}
         <Route path="/settings" element={<Settings />}>
           {/* ✅ /settings 기본 화면 */}
