@@ -8,9 +8,17 @@ const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || "http://127.0.0.1:8000";
 function normalizeImageUrl(url) {
   if (!url) return "";
   if (typeof url !== "string") return "";
+
+  // ✅ blob URL은 새로고침 후 무조건 깨지므로 "저장된 값"으로는 쓰지 않기
+  if (url.startsWith("blob:")) return "";
+
   if (url.startsWith("http://") || url.startsWith("https://")) return url;
   if (url.startsWith("/")) return `${API_ORIGIN}${url}`; // ✅ /media/... 보정
   return url;
+}
+
+function isBlobUrl(url) {
+  return typeof url === "string" && url.startsWith("blob:");
 }
 
 function IconBack() {
@@ -92,21 +100,49 @@ export default function AccountEdit() {
     setUser(getCurrentUser());
   }, []);
 
+  const fileInputRef = useRef(null);
+
+  const [avatarFile, setAvatarFile] = useState(null);
+
+  // ✅ 초기값은 "저장 가능한 URL(서버/절대경로)"만
   const initialName =
     user?.name || user?.full_name || user?.nickname || user?.username || "";
   const initialEmail =
     user?.email || user?.userEmail || user?.username || "";
-
   const initialAvatarUrl = normalizeImageUrl(
     user?.profile_image || user?.profileImage || user?.avatar || user?.avatarUrl || ""
   );
 
   const [name, setName] = useState(initialName);
   const [email] = useState(initialEmail);
-
-  const fileInputRef = useRef(null);
-  const [avatarFile, setAvatarFile] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState(initialAvatarUrl);
+
+  // ✅ user가 바뀌면(예: 저장 후 재진입) input/preview도 동기화
+  // 단, 지금 파일 선택 중(avatarFile 있음)이면 미리보기 유지
+  useEffect(() => {
+    if (avatarFile) return;
+
+    const nextName =
+      user?.name || user?.full_name || user?.nickname || user?.username || "";
+    const nextAvatar = normalizeImageUrl(
+      user?.profile_image || user?.profileImage || user?.avatar || user?.avatarUrl || ""
+    );
+
+    setName(nextName);
+    setAvatarPreview(nextAvatar);
+  }, [user, avatarFile]);
+
+  // ✅ avatarFile이 바뀌면 blob 미리보기 생성 + cleanup에서 revoke
+  useEffect(() => {
+    if (!avatarFile) return;
+
+    const url = URL.createObjectURL(avatarFile);
+    setAvatarPreview(url);
+
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [avatarFile]);
 
   const [currentPw, setCurrentPw] = useState("");
   const [newPw, setNewPw] = useState("");
@@ -123,15 +159,15 @@ export default function AccountEdit() {
     if (file.size > 3 * 1024 * 1024) return setError("이미지는 3MB 이하로 업로드해 주세요.");
 
     setError("");
-    setAvatarFile(file);
-
-    const url = URL.createObjectURL(file);
-    setAvatarPreview(url); // ✅ 선택 즉시 미리보기
+    setAvatarFile(file); // ✅ 미리보기는 useEffect에서 생성
   };
 
   const onRemoveAvatar = () => {
     setAvatarFile(null);
+
+    // ✅ blob이면 제거 시점에 img src를 즉시 끊어주면 깔끔
     setAvatarPreview("");
+
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -160,13 +196,19 @@ export default function AccountEdit() {
     try {
       const res = await api.patch("/api/me/", formData); // ✅ multipart 자동
 
-      // ✅ 서버가 내려준 user의 profile_image(상대/절대 모두 보정)
+      // ✅ 서버가 내려준 user 반영 + localStorage 저장(여기에 blob 저장 금지)
       if (res.data?.user) {
         const next = {
           ...res.data.user,
           profile_image: normalizeImageUrl(res.data.user.profile_image),
         };
+
         localStorage.setItem("user", JSON.stringify(next));
+        setUser(next);
+
+        // ✅ 저장 직후: 파일 선택 상태 해제(이때 blob revoke는 useEffect cleanup이 처리)
+        setAvatarFile(null);
+        setAvatarPreview(next.profile_image || "");
       }
 
       navigate("/settings/account");
@@ -207,7 +249,6 @@ export default function AccountEdit() {
                 src={avatarPreview}
                 alt="profile preview"
                 onError={() => {
-                  // ✅ 서버 URL이 깨지면 원인 확인용
                   console.log("IMG LOAD FAILED:", avatarPreview);
                 }}
               />

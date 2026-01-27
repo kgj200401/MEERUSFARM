@@ -13,7 +13,10 @@ import AlertsSettings from "./pages/settings/AlertsSettings.jsx";
 import AccountSettings from "./pages/settings/AccountSettings.jsx";
 import ProvisionSettings from "./pages/settings/ProvisionSettings.jsx";
 
+import FarmPage from "./pages/farm/FarmPage.jsx"; // ✅ 추가 (경로는 네 폴더에 맞게)
+
 import { isAuthed } from "./lib/auth";
+
 function PrivateRoute({ children }) {
   return isAuthed() ? children : <Navigate to="/login" replace />;
 }
@@ -32,7 +35,11 @@ export default function App() {
           </PrivateRoute>
         }
       >
+        {/* ✅ 기본 화면 */}
         <Route path="/dashboard" element={<Dashboard />} />
+
+        {/* ✅ Farm 화면 (요청한 섹터 클릭/좌측 연동 포함 페이지) */}
+        <Route path="/farm" element={<FarmPage />} />
 
         {/* ✅ Settings 중첩 라우트 */}
         <Route path="/settings" element={<Settings />}>
@@ -44,7 +51,7 @@ export default function App() {
           <Route path="robot" element={<RobotSettings />} />
           <Route path="alerts" element={<AlertsSettings />} />
           <Route path="account" element={<AccountSettings />} />
-          <Route path="account/edit" element={<AccountEdit />} />   {/* ✅ 추가 */}
+          <Route path="account/edit" element={<AccountEdit />} />
           <Route path="provision" element={<ProvisionSettings />} />
         </Route>
       </Route>
