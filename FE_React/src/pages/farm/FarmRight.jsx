@@ -1,3 +1,6 @@
+import { useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
+
 const ROWS = ["A", "B", "C"];
 const COLS = [1, 2, 3, 4];
 
@@ -61,63 +64,146 @@ function colorByMetric(metricKey, v) {
 }
 
 export default function FarmRight({
+  title = "섹터 별 상태",
   metricKey,
-  sectorEnvMap = {},   // ✅ undefined 방지
+  metricOptions,
+  onMetricChange,
+  sectorEnvMap = {},
   selectedSector,
   onSelectSector,
 }) {
+  const [metricOpen, setMetricOpen] = useState(false);
   const unit = unitOf(metricKey);
 
+  const selectedMetricLabel = useMemo(() => {
+    const found = metricOptions?.find((m) => m.key === metricKey);
+    return found?.label || metricKey;
+  }, [metricKey, metricOptions]);
+
+  const { rows, cols } = useMemo(() => {
+    const keys = Object.keys(sectorEnvMap || {});
+    if (keys.length === 0) return { rows: ROWS, cols: COLS };
+
+    const rowSet = new Set();
+    const colSet = new Set();
+
+    for (const k of keys) {
+      const [r, c] = k.split("-");
+      if (r) rowSet.add(r);
+      if (c) colSet.add(c);
+    }
+
+    const nextRows = rowSet.size
+      ? Array.from(rowSet).sort((a, b) => String(a).localeCompare(String(b)))
+      : ROWS;
+
+    const nextCols = colSet.size
+      ? Array.from(colSet)
+        .sort((a, b) => {
+          const na = Number(a);
+          const nb = Number(b);
+          if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
+          return String(a).localeCompare(String(b));
+        })
+        .map((c) => {
+          const n = Number(c);
+          return Number.isFinite(n) ? n : c;
+        })
+      : COLS;
+
+    return { rows: nextRows, cols: nextCols };
+  }, [sectorEnvMap]);
+
+  const gridTemplateColumns = useMemo(
+    () => `44px repeat(${cols.length || 1}, minmax(160px, 1fr))`,
+    [cols.length]
+  );
+
   return (
-    // ✅ 핵심 1) sectorPanel 클래스 추가
     <div className="panel sectorPanel" onClick={() => onSelectSector(null)}>
       <div className="panelHeader">
-        <div className="panelTitle">섹터 별 상태</div>
+        <div className="panelTitle">{title}</div>
+        {metricOptions?.length ? (
+          <div className="sectorMetricWrap" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="sectorMetricBtn"
+              onClick={() => setMetricOpen((v) => !v)}
+            >
+              {selectedMetricLabel}
+              <ChevronDown size={16} className={`sectorMetricChev ${metricOpen ? "open" : ""}`} />
+            </button>
+            {metricOpen && (
+              <div className="sectorMetricMenu">
+                {metricOptions.map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    className={`sectorMetricItem ${m.key === metricKey ? "active" : ""}`}
+                    onClick={() => {
+                      onMetricChange?.(m.key);
+                      setMetricOpen(false);
+                    }}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : null}
       </div>
 
-      {/* ✅ 핵심 2) 이 래퍼가 flex:1을 먹게 하려면 grid에도 클래스 유지 */}
-      <div className="sectorGrid" onClick={(e) => e.stopPropagation()}>
-        <div className="sectorGridTop">
-          <div />
-          {COLS.map((c) => (
-            <div key={c} className="sectorColLabel">{c}</div>
+      <div
+        className="sectorGrid"
+        onClick={(e) => {
+          e.stopPropagation();
+          setMetricOpen(false);
+        }}
+      >
+        <div className="sectorGridInner">
+          <div className="sectorGridTop" style={{ gridTemplateColumns }}>
+            <div />
+            {cols.map((c) => (
+              <div key={c} className="sectorColLabel">{c}</div>
+            ))}
+          </div>
+
+          {rows.map((r) => (
+            <div key={r} className="sectorRow" style={{ gridTemplateColumns }}>
+              <div className="sectorRowLabel">{r}</div>
+
+              {cols.map((c) => {
+                const key = `${r}-${c}`;
+                const env = sectorEnvMap?.[key] ?? null;
+                const value = env?.[metricKey];
+
+                const hasSelection = !!selectedSector;
+                const isSelected = selectedSector === key;
+
+                const cellClass = hasSelection
+                  ? (isSelected ? colorByMetric(metricKey, value) : "cellGray")
+                  : colorByMetric(metricKey, value);
+
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`sectorCellBtn ${cellClass} ${isSelected ? "active" : ""}`}
+                    onClick={() => onSelectSector(key)}
+                  >
+                    {(!hasSelection || isSelected) ? (
+                      <div className="sectorCellValue">
+                        {fmt(metricKey, value)}
+                        {fmt(metricKey, value) ? unit : ""}
+                      </div>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
           ))}
         </div>
-
-        {ROWS.map((r) => (
-          <div key={r} className="sectorRow">
-            <div className="sectorRowLabel">{r}</div>
-
-            {COLS.map((c) => {
-              const key = `${r}-${c}`;
-              const env = sectorEnvMap?.[key] ?? null;
-              const value = env?.[metricKey];
-
-              const hasSelection = !!selectedSector;
-              const isSelected = selectedSector === key;
-
-              const cellClass = hasSelection
-                ? (isSelected ? colorByMetric(metricKey, value) : "cellGray")
-                : colorByMetric(metricKey, value);
-
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  className={`sectorCellBtn ${cellClass} ${isSelected ? "active" : ""}`}
-                  onClick={() => onSelectSector(key)}
-                >
-                  {(!hasSelection || isSelected) ? (
-                    <div className="sectorCellValue">
-                      {fmt(metricKey, value)}
-                      {fmt(metricKey, value) ? unit : ""}
-                    </div>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        ))}
       </div>
 
       <div className="sectorHint">

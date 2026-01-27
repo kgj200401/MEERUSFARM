@@ -1,6 +1,7 @@
 import "./sidebar.css";
 import { NavLink } from "react-router-dom";
 import { useEffect, useState } from "react";
+import MiniSidebar from "./MiniSidebar.jsx";
 import {
   LayoutDashboard,
   Bot,
@@ -28,6 +29,10 @@ export default function Sidebar() {
   useEffect(() => {
     document.documentElement.style.setProperty("--sb-width", collapsed ? "88px" : "260px");
   }, [collapsed]);
+
+  if (collapsed) {
+    return <MiniSidebar nav={nav} onExpand={() => setCollapsed(false)} />;
+  }
 
   return (
     <aside className={`sb ${collapsed ? "collapsed" : ""}`}>

@@ -245,11 +245,63 @@
 }
 .panelTitle{ font-size: 20px; font-weight: 1000; color:#0f172a; }
 
+.sectorMetricWrap{
+  position: relative;
+}
+.sectorMetricBtn{
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 0;
+  background: #eef2ff;
+  color: #1f2a44;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.sectorMetricChev{
+  transition: transform .15s ease;
+}
+.sectorMetricChev.open{
+  transform: rotate(180deg);
+}
+.sectorMetricMenu{
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 140px;
+  background: #fff;
+  border: 1px solid #eef1f5;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(15,23,42,.12);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  z-index: 20;
+}
+.sectorMetricItem{
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-weight: 900;
+  color: #334155;
+  cursor: pointer;
+}
+.sectorMetricItem:hover{ background: #f6f7fb; }
+.sectorMetricItem.active{
+  background: #1f6f56;
+  color: #fff;
+}
+
 /* ===== Sector grid ===== */
 .sectorGridTop, .sectorRow{
   display:grid;
-  grid-template-columns: 44px repeat(4, 1fr);
-  gap: 16px;
+  gap: 32px;
   align-items:center;
 }
 .sectorColLabel, .sectorRowLabel{
@@ -337,6 +389,21 @@
 /* ✅ 섹터 그리드가 커지도록 */
 .sectorPanel .sectorGrid{
   flex: 1;
+}
+
+/* âœ… ì„¹í„° ì˜ì—­ë§Œ ìˆ˜í‰ ìŠ¤í¬ë¡¤í•„ìš”ì‹œ */
+.sectorGrid{
+  overflow-x: auto;
+  overflow-y: auto;
+  padding-bottom: 6px;
+}
+
+.sectorGridInner{
+  min-width: 100%;
+  width: max-content;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
 }
 
 /* ✅ 로그 패널은 일정 높이(또는 최소 높이) 유지 */

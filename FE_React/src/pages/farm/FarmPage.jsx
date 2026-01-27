@@ -11,7 +11,7 @@ const MOCK_FARMS = [
   { id: 3, name: "Farm3" },
 ];
 
-const MOCK_SECTOR_ENV = {
+export const MOCK_SECTOR_ENV = {
   1: {
     "A-1": { pest: 12, temp: 23, humid: 61, npk: 1.4, ph: 6.1, light: 580 },
     "A-2": { pest: 30, temp: 25, humid: 70, npk: 1.5, ph: 6.0, light: 600 },
@@ -35,7 +35,7 @@ const MOCK_LOGS = [
   { id: 4, title: "장애물 발견", workType: "기타 이슈", farmId: 1, farmName: "Farm1", sector: "C-4", at: "2026-01-19 07:03:40" },
 ];
 
-const METRIC_KEYS = ["pest", "temp", "humid", "npk", "ph", "light"];
+export const METRIC_KEYS = ["pest", "temp", "humid", "npk", "ph", "light"];
 
 function minMaxOfFarm(farmId) {
   const map = MOCK_SECTOR_ENV[farmId] || {};

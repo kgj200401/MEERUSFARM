@@ -131,13 +131,8 @@ export default function ReportPage() {
 
   useEffect(() => {
     const next = parseYMD(selectedDate);
-    if (
-      next.getFullYear() !== monthCursor.getFullYear() ||
-      next.getMonth() !== monthCursor.getMonth()
-    ) {
-      setMonthCursor(new Date(next.getFullYear(), next.getMonth(), 1));
-    }
-  }, [selectedDate, monthCursor]);
+    setMonthCursor(new Date(next.getFullYear(), next.getMonth(), 1));
+  }, [selectedDate]);
 
   const farms = MOCK_FARMS;
   const dayMetaMap = MOCK_DAY_META[farmId] || {};

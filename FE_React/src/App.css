@@ -2,6 +2,8 @@
   height:100%;
   display:grid;
   grid-template-columns: var(--sb-width, 260px) minmax(0, 1fr);
+  min-width: 0;
+  overflow-x: hidden;
 }
 
 .appMain{
@@ -10,12 +12,15 @@
   flex-direction:column;
   background: #f6f7fb;
   border-left: 1px solid #e5e9f2;
+  overflow-x: hidden;
 }
 
 .appContent{
   flex:1;
   min-height:0;
-  overflow:auto;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding:24px;
   background: #f6f7fb;
 }

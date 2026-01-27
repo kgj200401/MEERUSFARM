@@ -8,6 +8,7 @@
   flex-direction:column;
   gap:16px;
   min-width:0;
+  overflow:hidden;
 }
 
 .scHead{ display:flex; align-items:center; justify-content:space-between; }
@@ -24,7 +25,14 @@
   cursor:pointer;
 }
 
-.scList{ display:grid; gap:14px; }
+.scList{
+  display:grid;
+  gap:14px;
+  overflow:auto;
+  padding-right:6px;
+  flex:1;
+  min-height:0;
+}
 
 .scRow{
   height:83px;
@@ -57,3 +65,10 @@
 
 .scMid{ font-weight:700; font-size:16px; justify-self:center; }
 .scRight{ font-size:16px; justify-self:end; }
+
+.scEmpty{
+  font-size:14px;
+  font-weight:800;
+  color:#94a3b8;
+  padding:10px 4px;
+}

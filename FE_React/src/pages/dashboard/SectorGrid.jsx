@@ -29,20 +29,22 @@ export default function SectorGrid({ title, cells }) {
         <button className="sgFilter" type="button">습도 ▾</button>
       </div>
 
-      <div className="sgGrid" style={{ gridTemplateColumns: `repeat(${maxCol || 1}, minmax(180px, 1fr))` }}>
-        {rendered.map((x) =>
-          x.cell ? (
-            <button
-              key={x.key}
-              className={`sgCell ${x.cell.status}`}
-              type="button"
-            >
-              {x.cell.label}
-            </button>
-          ) : (
-            <div key={x.key} className="sgEmpty" />
-          )
-        )}
+      <div className="sgGridScroll">
+        <div className="sgGrid" style={{ gridTemplateColumns: `repeat(${maxCol || 1}, minmax(180px, 1fr))` }}>
+          {rendered.map((x) =>
+            x.cell ? (
+              <button
+                key={x.key}
+                className={`sgCell ${x.cell.status}`}
+                type="button"
+              >
+                {x.cell.label}
+              </button>
+            ) : (
+              <div key={x.key} className="sgEmpty" />
+            )
+          )}
+        </div>
       </div>
     </div>
   );

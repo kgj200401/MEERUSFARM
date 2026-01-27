@@ -1,14 +1,15 @@
 .faqPage{
   width: 100%;
-  padding: 16px;
+  padding: 24px 28px;
   min-height: calc(100vh - 90px);
+  --faq-content-width: min(70vw, 1400px);
 }
 
 .faqHeader{
   font-size: 22px;
   font-weight: 1000;
   color: #1f2a44;
-  margin-bottom: 16px;
+  margin: 8px 0 18px;
 }
 
 /* ===== Hero ===== */
@@ -18,13 +19,14 @@
   margin-bottom: 18px;
 }
 .faqHeroCard{
-  width: min(1040px, 100%);
+  width: var(--faq-content-width);
   background: #fff;
   border: 1px solid #eef1f5;
   border-radius: 20px;
-  padding: 26px 32px;
+  padding: 30px 36px;
   box-shadow: 0 10px 28px rgba(15,23,42,.06);
   text-align: center;
+  min-height: 200px;
 }
 .faqHeroTitle{
   font-size: 22px;
@@ -39,7 +41,7 @@
 }
 .faqHeroSearch{
   margin: 18px auto 0;
-  width: min(420px, 100%);
+  width: min(520px, 100%);
   background: #fff;
   border: 1px solid #e5e7eb;
   border-radius: 12px;
@@ -72,11 +74,11 @@
 
 /* ===== Cards ===== */
 .faqCardGrid{
-  width: min(1040px, 100%);
+  width: var(--faq-content-width);
   margin: 0 auto 18px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 18px;
 }
 .faqInfoCard{
   background: #fff;
@@ -87,7 +89,7 @@
   box-shadow: 0 10px 24px rgba(15,23,42,.06);
   cursor: pointer;
   transition: transform .12s ease, box-shadow .12s ease;
-  min-height: 120px;
+  min-height: 140px;
 }
 .faqInfoCard:hover{
   transform: translateY(-2px);
@@ -127,7 +129,7 @@
   border-radius: 20px;
   padding: 18px;
   box-shadow: 0 10px 28px rgba(15,23,42,.06);
-  width: min(1040px, 100%);
+  width: var(--faq-content-width);
   margin: 0 auto;
 }
 .faqPanelHeader{
@@ -212,11 +214,12 @@
 
 /* ===== Chatbot ===== */
 .faqChatWrap{
-  width: min(1040px, 100%);
+  width: var(--faq-content-width);
   margin: 0 auto;
   position: relative;
   display: block;
-  height: 520px;
+  height: 70vh;
+  min-height: 520px;
 }
 .faqHistoryOverlay{
   position: absolute;

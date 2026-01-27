@@ -1,0 +1,179 @@
+.detailPage{
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.detailHeader{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.detailTitle{
+  font-size: 22px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.detailSub{
+  font-size: 13px;
+  color: #64748b;
+  margin-top: 4px;
+}
+
+.detailActions{
+  display: flex;
+  gap: 8px;
+}
+
+.detailGhost{
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.detailPrimary{
+  border: 0;
+  background: #1f6f56;
+  color: #fff;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.detailGrid{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.detailCard{
+  background: #fff;
+  border: 1px solid #eef1f5;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 10px 24px rgba(15,23,42,.06);
+}
+
+.detailCardTitle{
+  font-size: 16px;
+  font-weight: 900;
+  color: #0f172a;
+  margin-bottom: 12px;
+}
+
+.detailForm{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.detailField{
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 800;
+}
+
+.detailField input,
+.detailField select{
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  padding: 0 10px;
+  font-weight: 800;
+  color: #0f172a;
+  background: #fff;
+}
+
+.scheduleList{
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 360px;
+  overflow: auto;
+  padding-right: 6px;
+}
+
+.scheduleRow{
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) 64px;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid #eef1f5;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.scheduleRow select,
+.scheduleRow input{
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  padding: 0 10px;
+  font-weight: 800;
+  color: #0f172a;
+  background: #fff;
+}
+
+.scheduleRemove{
+  height: 38px;
+  border-radius: 10px;
+  border: 0;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.scheduleAdd{
+  margin-top: 10px;
+  border: 0;
+  background: #1f6f56;
+  color: #fff;
+  font-weight: 900;
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.scheduleEmpty{
+  font-size: 12px;
+  font-weight: 900;
+  color: #94a3b8;
+  padding: 6px 2px;
+}
+
+.detailTextarea{
+  width: 100%;
+  min-height: 220px;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  padding: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+  background: #f8fafc;
+}
+
+.detailHint{
+  margin-top: 10px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+@media (max-width: 900px){
+  .detailGrid{ grid-template-columns: 1fr; }
+  .detailForm{ grid-template-columns: 1fr; }
+}

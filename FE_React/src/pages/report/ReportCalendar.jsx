@@ -9,6 +9,22 @@ function toYMD(date) {
   return `${y}-${m}-${d}`;
 }
 
+function getKstYMD() {
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const parts = fmt.formatToParts(new Date());
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  return {
+    ymd: `${map.year}-${map.month}-${map.day}`,
+    year: Number(map.year),
+    month: Number(map.month),
+  };
+}
+
 function buildMonthGrid(year, month) {
   const firstDay = new Date(year, month, 1);
   const startIndex = (firstDay.getDay() + 6) % 7;
@@ -42,9 +58,9 @@ export default function ReportCalendar({
   const onNextMonth = () => onMonthChange(new Date(year, month + 1, 1));
 
   const jumpToday = () => {
-    const today = new Date();
-    onMonthChange(new Date(today.getFullYear(), today.getMonth(), 1));
-    onDateSelect(toYMD(today));
+    const kst = getKstYMD();
+    onMonthChange(new Date(kst.year, kst.month - 1, 1));
+    onDateSelect(kst.ymd);
   };
 
   return (

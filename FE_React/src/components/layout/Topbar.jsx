@@ -1,16 +1,34 @@
 import "./topbar.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Bell, ChevronDown, User, LayoutGrid, Circle } from "lucide-react";
+import { Search, Bell, ChevronDown, User, LayoutGrid, Circle, ImageUp, ChevronLeft } from "lucide-react";
 
 export default function Topbar({ user }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState(null); // null | "upload" | "farms" | "robots"
+  const [uploadStatus, setUploadStatus] = useState("idle"); // idle | processing | done
   const wrapRef = useRef(null);
 
   const displayName = user?.name || user?.username || "User";
   const role = user?.role || "Admin";
   const avatarUrl = user?.profileImageUrl || user?.profile_image || user?.avatarUrl || "";
+
+  const farms = useMemo(
+    () => user?.farms || user?.farmList || user?.farm_list || [
+      { id: "F1", name: "Farm 1" },
+      { id: "F2", name: "Farm 2" },
+    ],
+    [user]
+  );
+
+  const robots = useMemo(
+    () => user?.robots || user?.robotList || user?.robot_list || [
+      { id: "R1", name: "로봇 1", farmName: "Farm 1", working: true },
+      { id: "R2", name: "로봇 2", farmName: "Farm 2", working: false },
+    ],
+    [user]
+  );
 
   const initials = displayName
     .split(" ")
@@ -23,10 +41,16 @@ export default function Topbar({ user }) {
   useEffect(() => {
     const onDown = (e) => {
       if (!wrapRef.current) return;
-      if (!wrapRef.current.contains(e.target)) setOpen(false);
+      if (!wrapRef.current.contains(e.target)) {
+        setOpen(false);
+        setPanel(null);
+      }
     };
     const onKey = (e) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        setPanel(null);
+      }
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
@@ -36,9 +60,33 @@ export default function Topbar({ user }) {
     };
   }, []);
 
+  const onImageUploadChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadStatus("processing");
+    // TODO: 병해충 확률 분석용 업로드 로직 연결
+    // 예: uploadPestImage(file)
+    console.log("upload image:", file);
+  };
+
   const goAccount = () => {
     setOpen(false);
+    setPanel(null);
     navigate("/settings/account"); // ✅ http://localhost:5173/settings/account
+  };
+
+  const goFarmDetail = (farmId) => {
+    if (!farmId) return;
+    setOpen(false);
+    setPanel(null);
+    navigate(`/farm/${farmId}`);
+  };
+
+  const goRobotDetail = (robotId) => {
+    if (!robotId) return;
+    setOpen(false);
+    setPanel(null);
+    navigate(`/robot/${robotId}`);
   };
 
   return (
@@ -82,38 +130,134 @@ export default function Topbar({ user }) {
 
           {open && (
             <div className="tbMenu" role="menu">
-              {/* ✅ 마이페이지 -> /settings/account */}
-              <button className="tbMenuItem" type="button" role="menuitem" onClick={goAccount}>
-                <span className="tbMenuIcon"><User size={18} /></span>
-                <span className="tbMenuText">마이페이지</span>
-              </button>
+              {!panel && (
+                <>
+                  <button className="tbMenuItem" type="button" role="menuitem" onClick={goAccount}>
+                    <span className="tbMenuIcon"><User size={18} /></span>
+                    <span className="tbMenuText">마이페이지</span>
+                  </button>
 
-              <button
-                className="tbMenuItem tbMenuItemDisabled"
-                type="button"
-                role="menuitem"
-                onClick={(e) => {
-                  e.preventDefault();
-                  // 아직 라우팅 없어서 클릭 막음
-                }}
-                aria-disabled="true"
-              >
-                <span className="tbMenuIcon"><LayoutGrid size={18} /></span>
-                <span className="tbMenuText">농장 목록</span>
-              </button>
+                  <button
+                    className="tbMenuItem"
+                    type="button"
+                    role="menuitem"
+                    onClick={() => setPanel("upload")}
+                  >
+                    <span className="tbMenuIcon"><ImageUp size={18} /></span>
+                    <span className="tbMenuText">이미지 업로드</span>
+                  </button>
 
-              <button
-                className="tbMenuItem tbMenuItemDisabled"
-                type="button"
-                role="menuitem"
-                onClick={(e) => {
-                  e.preventDefault();
-                }}
-                aria-disabled="true"
-              >
-                <span className="tbMenuIcon"><Circle size={18} /></span>
-                <span className="tbMenuText">로봇 목록</span>
-              </button>
+                  <button
+                    className="tbMenuItem"
+                    type="button"
+                    role="menuitem"
+                    onClick={() => setPanel("farms")}
+                  >
+                    <span className="tbMenuIcon"><LayoutGrid size={18} /></span>
+                    <span className="tbMenuText">농장 목록</span>
+                  </button>
+
+                  <button
+                    className="tbMenuItem"
+                    type="button"
+                    role="menuitem"
+                    onClick={() => setPanel("robots")}
+                  >
+                    <span className="tbMenuIcon"><Circle size={18} /></span>
+                    <span className="tbMenuText">로봇 목록</span>
+                  </button>
+                </>
+              )}
+
+              {panel && (
+                <div className="tbPanel">
+                  <button
+                    type="button"
+                    className="tbPanelBack"
+                    onClick={() => setPanel(null)}
+                  >
+                    <ChevronLeft size={16} />
+                    <span>뒤로</span>
+                  </button>
+
+                  {panel === "upload" && (
+                    <div className="tbPanelBody">
+                      <div className="tbPanelTitle">이미지 업로드</div>
+                      <p className="tbPanelDesc">
+                        사용자가 직접 촬영한 사진을 업로드하면 AI가 병해충 확률을 분석합니다.
+                        분석 중에는 종료하지 말고 잠시만 기다려 주세요.
+                      </p>
+                      <label className="tbUploadBtn" htmlFor="tbPestImageUpload">
+                        이미지 선택
+                      </label>
+                      <input
+                        id="tbPestImageUpload"
+                        className="tbFileInput"
+                        type="file"
+                        accept="image/*"
+                        onChange={onImageUploadChange}
+                      />
+                      {uploadStatus === "processing" && (
+                        <div className="tbUploadStatus">
+                          <span className="tbSpinner" aria-hidden="true" />
+                          AI 분석 중입니다. 잠시만 기다려 주세요.
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {panel === "farms" && (
+                    <div className="tbPanelBody">
+                      <div className="tbPanelTitle">농장 목록</div>
+                      <div className="tbList">
+                        {farms.length === 0 ? (
+                          <div className="tbEmpty">연결된 농장이 없습니다.</div>
+                        ) : (
+                          farms.map((f) => (
+                            <button
+                              key={f.id || f.name}
+                              type="button"
+                              className="tbListRow tbListRowBtn"
+                              onClick={() => goFarmDetail(f.id || f.farmId)}
+                            >
+                              <span className="tbListTitle">{f.name || "Farm"}</span>
+                              <span className="tbListSub">{f.id || f.farmId || "-"}</span>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {panel === "robots" && (
+                    <div className="tbPanelBody">
+                      <div className="tbPanelTitle">로봇 목록</div>
+                      <div className="tbList">
+                        {robots.length === 0 ? (
+                          <div className="tbEmpty">등록된 로봇이 없습니다.</div>
+                        ) : (
+                          robots.map((r) => (
+                            <button
+                              key={r.id || r.name}
+                              type="button"
+                              className="tbListRow tbListRowBtn"
+                              onClick={() => goRobotDetail(r.id || r.robotId)}
+                            >
+                              <div className="tbListMain">
+                                <span className="tbListTitle">{r.name || "로봇"}</span>
+                                <span className="tbListSub">{r.farmName || r.farm || "농장 미지정"}</span>
+                              </div>
+                              <span className={`tbBadge ${r.working ? "isOn" : "isOff"}`}>
+                                {r.working ? "작업중" : "대기중"}
+                              </span>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -25,11 +25,21 @@
   cursor:pointer;
 }
 
+.sgGridScroll{
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: auto;
+  padding-bottom: 6px;
+}
+
 .sgGrid{
   flex:1;
   display:grid;
   gap:18px;
   align-content:start;
+  min-width: 100%;
+  width: max-content;
 }
 
 .sgCell{

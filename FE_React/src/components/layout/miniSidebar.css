@@ -1,0 +1,66 @@
+.msb{
+  width: 100%;
+  height: 100vh;
+  background: #fff;
+  border-right: 1px solid #e2e7f0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 10px;
+  gap: 12px;
+}
+
+.msbBrand{
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  border: 0;
+  background: #f6f7fb;
+  display: grid;
+  place-items: center;
+  position: relative;
+  cursor: pointer;
+}
+
+.msbLogo{
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #1f6f56;
+}
+
+
+.msbNav{
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  width: 100%;
+  align-items: center;
+}
+
+.msbItem{
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: #8b93a6;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+
+.msbItem:hover{
+  background: #f6f7fb;
+}
+
+.msbItem.active{
+  background: #1f6f56;
+  color: #fff;
+}
+
+.msbSignout{
+  margin-top: 6px;
+}

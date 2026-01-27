@@ -24,9 +24,10 @@ export const actions = [
 ];
 
 export const schedules = [
-  { id: 1, title: "1번 농장 순찰", robotName: "1번 로봇", etaText: "30분 후", isActive: true },
-  { id: 2, title: "1번 농장 정밀 순찰", robotName: "1번 로봇", etaText: "4시간 30분 후" },
-  { id: 3, title: "1번 농장 순찰", robotName: "1번 로봇", etaText: "10시간 30분 후" },
+  { id: 1, title: "1번 농장 순찰", robotName: "1번 로봇", etaText: "30분 후", startAt: "2026-01-27T09:30:00", isActive: true },
+  { id: 2, title: "1번 농장 정밀 순찰", robotName: "1번 로봇", etaText: "4시간 30분 후", startAt: "2026-01-27T13:30:00" },
+  { id: 3, title: "1번 농장 순찰", robotName: "1번 로봇", etaText: "10시간 30분 후", startAt: "2026-01-27T19:30:00" },
+  { id: 4, title: "배터리 충전", robotName: "2번 로봇", etaText: "1시간 후", startAt: "2026-01-27T10:00:00" },
 ];
 
 export const risks = [
@@ -37,21 +38,6 @@ export const risks = [
   { dayLabel: "17", value: 77 },
   { dayLabel: "18", value: 95 },
   { dayLabel: "19", value: 35 },
-];
-
-export const sectors = [
-  { id: 1, row: 1, col: 1, status: "good", label: "A-1" },
-  { id: 2, row: 1, col: 2, status: "bad", label: "A-2" },
-  { id: 3, row: 1, col: 3, status: "good", label: "A-3" },
-  { id: 4, row: 1, col: 4, status: "bad", label: "A-4" },
-  { id: 5, row: 2, col: 1, status: "bad", label: "B-1" },
-  { id: 6, row: 2, col: 2, status: "good", label: "B-2" },
-  { id: 7, row: 2, col: 3, status: "warn", label: "B-3" },
-  { id: 8, row: 2, col: 4, status: "good", label: "B-4" },
-  { id: 9, row: 3, col: 1, status: "good", label: "C-1" },
-  { id: 10, row: 3, col: 2, status: "good", label: "C-2" },
-  { id: 11, row: 3, col: 3, status: "warn", label: "C-3" },
-  { id: 12, row: 3, col: 4, status: "good", label: "C-4" },
 ];
 
 export const logs = [
