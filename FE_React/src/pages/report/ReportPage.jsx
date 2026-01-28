@@ -4,106 +4,7 @@ import ReportHeader from "./ReportHeader";
 import SummaryReportPanel from "./SummaryReportPanel";
 import ReportCalendar from "./ReportCalendar";
 import SmartFarmAnalysisReport from "./SmartFarmAnalysisReport";
-
-const MOCK_FARMS = [
-  { id: "F1", name: "Farm 1" },
-  { id: "F2", name: "Farm 2" },
-];
-
-const MOCK_DAY_META = {
-  F1: {
-    "2026-01-08": { level: "warn", label: "병해충 발생 45%" },
-    "2026-01-09": { level: "warn", label: "병해충 발생 48%" },
-    "2026-01-10": { level: "warn", label: "병해충 발생 50%" },
-    "2026-01-11": { level: "danger", label: "병해충 발생 80%" },
-  },
-  F2: {
-    "2026-01-14": { level: "warn", label: "습도 위험 68%" },
-    "2026-01-18": { level: "danger", label: "병해충 발생 72%" },
-  },
-};
-
-const MOCK_SUMMARY = {
-  F1: {
-    "2026-01-11": {
-      status: "위험 (조치 필요)",
-      tone: "danger",
-      items: [
-        { time: "06:00", title: "딸기 병해충 순찰", sub: "이상 없음", level: "ok" },
-        { time: "09:00", title: "배터리 충전", sub: "이상 없음", level: "ok" },
-        { time: "12:00", title: "딸기 병해충 순찰", sub: "이상 없음", level: "ok" },
-        { time: "12:20", title: "습도 78% 1시간 지속", sub: "3일 연속", level: "warn" },
-        { time: "15:30", title: "배터리 충전", sub: "이상 없음", level: "ok" },
-        { time: "18:00", title: "딸기 병해충 순찰", sub: "잿빛 곰팡이병 증상 출현", level: "danger" },
-        { time: "22:00", title: "배터리 충전", sub: "이상 없음", level: "ok" },
-      ],
-    },
-    "2026-01-10": {
-      status: "주의",
-      tone: "warn",
-      items: [
-        { time: "07:10", title: "병해충 순찰", sub: "발생률 50% 경고", level: "warn" },
-        { time: "11:00", title: "급수 점검", sub: "이상 없음", level: "ok" },
-        { time: "17:40", title: "습도 점검", sub: "상승 추세", level: "warn" },
-      ],
-    },
-  },
-  F2: {
-    "2026-01-18": {
-      status: "위험 (조치 필요)",
-      tone: "danger",
-      items: [
-        { time: "08:20", title: "병해충 탐지", sub: "발생률 72%", level: "danger" },
-        { time: "10:30", title: "환경 센서 점검", sub: "습도 76%", level: "warn" },
-      ],
-    },
-  },
-};
-
-const MOCK_ANALYSIS = {
-  F1: {
-    "2026-01-11": {
-      summary: {
-        title: "3줄 요약",
-        lines: [
-          "금일 오후 온실 A동 B-1 구역에서 초기 단계의 잿빛 곰팡이병 증상이 포착되었습니다.",
-          "최근 3일간 지속된 과습 환경(평균 습도 78%)이 병원균 번식의 주요 원인으로 추정됩니다.",
-          "감염 발생 후 24시간 내 방제 조치 시행 및 환경 개선이 필요합니다.",
-        ],
-      },
-      detection: {
-        title: "1. 상세 감지 개요",
-        lines: [
-          "자율 주행 로봇(AMR-01)이 오전 병해충 순찰 루트를 수행하던 중 B-1 구역 4번 베드에서 이상 징후를 감지했습니다.",
-        ],
-        list: [
-          { label: "감지 방식", value: "고해상도 RGB 카메라 및 다분광 이미지 활용" },
-          { label: "AI 분석 결과", value: "병명: 잿빛 곰팡이병 (Gray Mold)" },
-          { label: "확신도", value: "98.5%" },
-          { label: "진행 단계", value: "초기~중기" },
-          { label: "병반 크기", value: "약 2cm 내외" },
-        ],
-      },
-      environment: {
-        title: "2. 환경 데이터 분석",
-        lines: [
-          "최근 3일간의 환경 센서 데이터 분석 결과:",
-          "평균 습도 78%, 야간 결로 빈도가 높아 병원균 확산 조건이 형성되었습니다.",
-        ],
-      },
-      images: [
-        {
-          id: "img-1",
-          url: "https://images.unsplash.com/photo-1457530378978-8bac673b8062?auto=format&fit=crop&w=1200&q=80",
-        },
-        {
-          id: "img-2",
-          url: "https://images.unsplash.com/photo-1483794344563-d27a8d18014e?auto=format&fit=crop&w=1200&q=80",
-        },
-      ],
-    },
-  },
-};
+import { fetchFarms, fetchReportsByFarm, fetchReport } from "../../lib/dataApi";
 
 function parseYMD(ymd) {
   return new Date(`${ymd}T00:00:00`);
@@ -116,46 +17,143 @@ function formatYMD(date) {
   return `${y}-${m}-${d}`;
 }
 
-function getDefaultDateForFarm(farmId) {
-  const farmSummary = MOCK_SUMMARY[farmId] || {};
-  const keys = Object.keys(farmSummary);
-  if (keys.length > 0) return keys[0];
-  return formatYMD(new Date());
-}
-
 export default function ReportPage() {
-  const [farmId, setFarmId] = useState("F1");
-  const [selectedDate, setSelectedDate] = useState(getDefaultDateForFarm("F1"));
+  const [farms, setFarms] = useState([]);
+  const [farmId, setFarmId] = useState(null);
+  const [selectedDate, setSelectedDate] = useState(formatYMD(new Date()));
   const [viewMode, setViewMode] = useState("CALENDAR");
-  const [monthCursor, setMonthCursor] = useState(parseYMD(selectedDate));
+  const [monthCursor, setMonthCursor] = useState(parseYMD(formatYMD(new Date())));
+  const [reports, setReports] = useState([]);
+  const [reportDetail, setReportDetail] = useState(null);
+
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      try {
+        const list = await fetchFarms();
+        const normalized = list.map((f) => ({
+          id: f.farmId || f.id,
+          name: f.name || f.address || `Farm ${f.farmId || f.id}`,
+        }));
+        if (mounted) {
+          setFarms(normalized);
+          setFarmId(normalized[0]?.id || null);
+        }
+      } catch {
+        if (mounted) setFarms([]);
+      }
+    };
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!farmId) return;
+    let mounted = true;
+    const load = async () => {
+      try {
+        const res = await fetchReportsByFarm(farmId);
+        const list = res?.reports || [];
+        if (mounted) setReports(list);
+      } catch {
+        if (mounted) setReports([]);
+      }
+    };
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, [farmId]);
 
   useEffect(() => {
     const next = parseYMD(selectedDate);
     setMonthCursor(new Date(next.getFullYear(), next.getMonth(), 1));
   }, [selectedDate]);
 
-  const farms = MOCK_FARMS;
-  const dayMetaMap = MOCK_DAY_META[farmId] || {};
+  const dayMetaMap = useMemo(() => {
+    const map = {};
+    reports.forEach((r) => {
+      const date = (r.createdAt || r.create_time || "").toString().slice(0, 10);
+      if (!date) return;
+      map[date] = {
+        level: "warn",
+        label: r.risk ? `위험도: ${r.risk}` : "리포트 있음",
+      };
+    });
+    return map;
+  }, [reports]);
+
+  useEffect(() => {
+    const match = reports.find((r) => String(r.createdAt || "").startsWith(selectedDate));
+    if (!match?.reportId) {
+      setReportDetail(null);
+      return;
+    }
+    let mounted = true;
+    const load = async () => {
+      try {
+        const detail = await fetchReport(match.reportId);
+        if (mounted) setReportDetail(detail);
+      } catch {
+        if (mounted) setReportDetail(null);
+      }
+    };
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, [reports, selectedDate]);
 
   const summary = useMemo(() => {
-    const farmSummary = MOCK_SUMMARY[farmId] || {};
-    return farmSummary[selectedDate] || {
-      status: "정상",
-      tone: "ok",
-      items: [{ time: "09:00", title: "요약 데이터 없음", sub: "데이터를 수집 중입니다.", level: "ok" }],
+    if (!reportDetail) {
+      return {
+        status: "데이터 없음",
+        tone: "ok",
+        items: [{ time: "-", title: "리포트 데이터가 없습니다.", sub: "데이터를 수집 중입니다.", level: "ok" }],
+      };
+    }
+    return {
+      status: reportDetail.risk || "정상",
+      tone: "warn",
+      items: [{ time: "-", title: reportDetail.content || "리포트 내용 없음", sub: "", level: "warn" }],
     };
-  }, [farmId, selectedDate]);
+  }, [reportDetail]);
 
   const analysis = useMemo(() => {
-    const farmAnalysis = MOCK_ANALYSIS[farmId] || {};
-    return farmAnalysis[selectedDate] || null;
-  }, [farmId, selectedDate]);
+    if (!reportDetail) return null;
+    return {
+      summary: {
+        title: "3줄 요약",
+        lines: [reportDetail.content || "리포트 내용이 없습니다."],
+      },
+      detection: {
+        title: "상세 감지 개요",
+        lines: [],
+        list: [],
+      },
+      environment: {
+        title: "환경 데이터 분석",
+        lines: [],
+      },
+      images: [],
+    };
+  }, [reportDetail]);
 
   const shiftDate = (diff) => {
     const next = parseYMD(selectedDate);
     next.setDate(next.getDate() + diff);
     setSelectedDate(formatYMD(next));
   };
+
+  if (!farmId) {
+    return (
+      <div className="reportPage">
+        <div>농장 데이터가 없습니다.</div>
+      </div>
+    );
+  }
 
   return (
     <div className="reportPage">
@@ -164,7 +162,7 @@ export default function ReportPage() {
         farmId={farmId}
         onFarmChange={(next) => {
           setFarmId(next);
-          setSelectedDate(getDefaultDateForFarm(next));
+          setSelectedDate(formatYMD(new Date()));
           setViewMode("CALENDAR");
         }}
       />

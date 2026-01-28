@@ -1,22 +1,25 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MapPin, Bot, Scissors, Plus } from "lucide-react";
+import { api } from "../../lib/api";
+import {
+  fetchFarms,
+  fetchSectors,
+  fetchRobotsByFarm,
+  createFarm,
+  createRobot,
+  createSector,
+  updateFarm,
+} from "../../lib/dataApi";
 
 function sendSerialWarning(serial) {
-  // TODO: 실제 경고 로그 API 엔드포인트로 교체
-  fetch("/api/logs/warn", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
+  api
+    .post("/api/logs/warn", {
       type: "DUPLICATE_SERIAL",
       message: "중복 시리얼 넘버 입력",
       serial,
-    }),
-  }).catch(() => {});
-}
-
-function makeId(prefix) {
-  return `${prefix}-${Math.random().toString(36).slice(2, 9)}`;
+    })
+    .catch(() => {});
 }
 
 export default function ProvisionSettings() {
@@ -26,6 +29,7 @@ export default function ProvisionSettings() {
   const [farms, setFarms] = useState([]);
   const [robots, setRobots] = useState([]);
   const [sectors, setSectors] = useState([]);
+  const [loading, setLoading] = useState(false);
 
   const [farmModalOpen, setFarmModalOpen] = useState(false);
   const [robotModalOpen, setRobotModalOpen] = useState(false);
@@ -38,6 +42,7 @@ export default function ProvisionSettings() {
     showCancel: false,
     onConfirm: null,
   });
+
   const openAlert = (message, title = "알림") => {
     setUiModal({
       open: true,
@@ -83,6 +88,68 @@ export default function ProvisionSettings() {
     column: 1,
   });
 
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      setLoading(true);
+      try {
+        const farmList = await fetchFarms();
+        if (!mounted) return;
+        const normalized = farmList.map((f) => ({
+          id: f.farmId || f.id,
+          name: f.name || f.address || `Farm ${f.farmId || f.id}`,
+          address: f.address || "",
+          row: f.row || 1,
+          column: f.column || 1,
+          floors: f.floors || 1,
+        }));
+        setFarms(normalized);
+
+        const sectorChunks = await Promise.all(
+          normalized.map(async (f) => {
+            const res = await fetchSectors(f.id);
+            const list = res?.sectors || [];
+            return list.map((s) => ({
+              id: s.sectorId || s.id,
+              name: s.name,
+              farmId: f.id,
+              row: s.row || 1,
+              column: s.col || 1,
+            }));
+          })
+        );
+        if (mounted) setSectors(sectorChunks.flat());
+
+        const robotChunks = await Promise.all(
+          normalized.map(async (f) => {
+            const res = await fetchRobotsByFarm(f.id);
+            const list = res?.robots || [];
+            return list.map((r) => ({
+              id: r.robotId || r.id,
+              name: r.name || r.SN || `Robot ${r.robotId || r.id}`,
+              serial: r.SN || "",
+              farmId: f.id,
+              mode: r.mode || "Auto",
+            }));
+          })
+        );
+        if (mounted) setRobots(robotChunks.flat());
+      } catch (e) {
+        if (mounted) {
+          setFarms([]);
+          setSectors([]);
+          setRobots([]);
+        }
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const currentFarm = useMemo(
     () => farms.find((f) => f.id === sectorForm.farmId),
     [farms, sectorForm.farmId]
@@ -96,26 +163,48 @@ export default function ProvisionSettings() {
     setFarmModalOpen(true);
   };
 
-  const openRobotModal = () => {
-    if (farms.length === 0) {
+  const ensureFarms = async () => {
+    if (farms.length > 0) return farms;
+    try {
+      const farmList = await fetchFarms();
+      const normalized = farmList.map((f) => ({
+        id: f.farmId || f.id,
+        name: f.name || f.address || `Farm ${f.farmId || f.id}`,
+        address: f.address || "",
+        row: f.row || 1,
+        column: f.column || 1,
+        floors: f.floors || 1,
+      }));
+      setFarms(normalized);
+      return normalized;
+    } catch {
+      setFarms([]);
+      return [];
+    }
+  };
+
+  const openRobotModal = async () => {
+    const list = await ensureFarms();
+    if (list.length === 0) {
       openAlert("농장을 먼저 추가해 주세요.");
       return;
     }
     setRobotForm((prev) => ({
       ...prev,
-      farmId: prev.farmId || farms[0]?.id || "",
+      farmId: prev.farmId || list[0]?.id || "",
     }));
     setRobotModalOpen(true);
   };
 
-  const openSectorModal = () => {
-    if (farms.length === 0) {
+  const openSectorModal = async () => {
+    const list = await ensureFarms();
+    if (list.length === 0) {
       openAlert("농장을 먼저 추가해 주세요.");
       return;
     }
     setSectorForm((prev) => ({
       ...prev,
-      farmId: prev.farmId || farms[0]?.id || "",
+      farmId: prev.farmId || list[0]?.id || "",
     }));
     setSectorModalOpen(true);
   };
@@ -134,26 +223,38 @@ export default function ProvisionSettings() {
     setSectorForm((prev) => ({ ...prev, [key]: value }));
   };
 
-  const addFarm = () => {
-    if (!farmForm.name || !farmForm.address) return;
-    setFarms((prev) => [
-      ...prev,
-      {
-        id: makeId("F"),
-        name: farmForm.name,
+  const addFarm = async () => {
+    if (!farmForm.address) return;
+    try {
+      const payload = {
+        name: farmForm.name || farmForm.address,
         address: farmForm.address,
         row: farmForm.row,
         column: farmForm.column,
-      },
-    ]);
-    setFarmForm({ name: "", address: "", row: 3, column: 4 });
-    setAddressInput("");
-    setFarmModalOpen(false);
+        floors: 1,
+      };
+      const res = await createFarm(payload);
+      const farmId = res?.farmId;
+      const newFarm = {
+        id: farmId,
+        name: farmForm.name || farmForm.address,
+        address: farmForm.address,
+        row: farmForm.row,
+        column: farmForm.column,
+        floors: 1,
+      };
+      setFarms((prev) => [...prev, newFarm]);
+      setFarmForm({ name: "", address: "", row: 3, column: 4 });
+      setAddressInput("");
+      setFarmModalOpen(false);
+    } catch (e) {
+      openAlert("농장 추가에 실패했습니다.");
+    }
   };
 
-  const addRobot = () => {
+  const addRobot = async () => {
     const serial = robotForm.serial.trim();
-    if (!robotForm.name || !serial || !robotForm.farmId) return;
+    if (!serial || !robotForm.farmId) return;
 
     const dup = robots.some((r) => r.serial.toLowerCase() === serial.toLowerCase());
     if (dup) {
@@ -162,18 +263,34 @@ export default function ProvisionSettings() {
       return;
     }
 
-    setRobots((prev) => [
-      ...prev,
-      {
-        id: makeId("R"),
-        name: robotForm.name,
-        serial,
+    try {
+      const res = await createRobot({
         farmId: robotForm.farmId,
+        name: robotForm.name || serial,
+        SN: serial,
         mode: robotForm.mode,
-      },
-    ]);
-    setRobotForm({ name: "", serial: "", farmId: farms[0]?.id || "", mode: "Auto" });
-    setRobotModalOpen(false);
+      });
+      const robotId = res?.robotId;
+      setRobots((prev) => [
+        ...prev,
+        {
+          id: robotId,
+          name: robotForm.name || serial,
+          serial,
+          farmId: robotForm.farmId,
+          mode: robotForm.mode,
+        },
+      ]);
+      setRobotForm({ name: "", serial: "", farmId: farms[0]?.id || "", mode: "Auto" });
+      setRobotModalOpen(false);
+    } catch (e) {
+      if (e?.response?.status === 409) {
+        openAlert("중복되는 시리얼 넘버입니다.");
+        sendSerialWarning(serial);
+      } else {
+        openAlert("로봇 추가에 실패했습니다.");
+      }
+    }
   };
 
   const confirmSectorAdd = () => {
@@ -199,23 +316,11 @@ export default function ProvisionSettings() {
       return;
     }
 
-    setSectors((prev) => [
-      ...prev,
-      {
-        id: makeId("S"),
-        name: sectorForm.name,
-        farmId: sectorForm.farmId,
-        row: sectorForm.row,
-        column: sectorForm.column,
-      },
-    ]);
-    setSectorForm({ name: "", farmId: farms[0]?.id || "", row: 1, column: 1 });
-    setSectorModalOpen(false);
+    addSector(false);
   };
 
   const proceedSectorAdd = () => {
     if (!currentFarm) return;
-
     const duplicateSpot = sectors.some(
       (s) =>
         String(s.farmId) === String(sectorForm.farmId) &&
@@ -227,32 +332,51 @@ export default function ProvisionSettings() {
       setSectorConfirmOpen(false);
       return;
     }
+    addSector(true);
+  };
 
-    setFarms((prev) =>
-      prev.map((f) =>
-        f.id === currentFarm.id
-          ? {
-            ...f,
-            row: Math.max(f.row, sectorForm.row),
-            column: Math.max(f.column, sectorForm.column),
-          }
-          : f
-      )
-    );
-
-    setSectors((prev) => [
-      ...prev,
-      {
-        id: makeId("S"),
+  const addSector = async (expand) => {
+    try {
+      const res = await createSector(sectorForm.farmId, {
         name: sectorForm.name,
-        farmId: sectorForm.farmId,
         row: sectorForm.row,
-        column: sectorForm.column,
-      },
-    ]);
-    setSectorConfirmOpen(false);
-    setSectorModalOpen(false);
-    setSectorForm({ name: "", farmId: farms[0]?.id || "", row: 1, column: 1 });
+        col: sectorForm.column,
+      });
+      const sectorId = res?.sectorId;
+      if (expand) {
+        await updateFarm(sectorForm.farmId, {
+          row: Math.max(currentFarm.row, sectorForm.row),
+          column: Math.max(currentFarm.column, sectorForm.column),
+        });
+        setFarms((prev) =>
+          prev.map((f) =>
+            f.id === currentFarm.id
+              ? {
+                ...f,
+                row: Math.max(f.row, sectorForm.row),
+                column: Math.max(f.column, sectorForm.column),
+              }
+              : f
+          )
+        );
+      }
+      setSectors((prev) => [
+        ...prev,
+        {
+          id: sectorId,
+          name: sectorForm.name,
+          farmId: sectorForm.farmId,
+          row: sectorForm.row,
+          column: sectorForm.column,
+        },
+      ]);
+      setSectorConfirmOpen(false);
+      setSectorModalOpen(false);
+      setSectorForm({ name: "", farmId: farms[0]?.id || "", row: 1, column: 1 });
+    } catch (e) {
+      openAlert("섹터 추가에 실패했습니다.");
+      setSectorConfirmOpen(false);
+    }
   };
 
   const sectorTags = useMemo(
@@ -336,8 +460,10 @@ export default function ProvisionSettings() {
           </button>
         </div>
 
-        {robots.length === 0 ? (
-          <div className="provInfoBox">등록된 로봇이 없습니다. 로봇을 추가해 주세요.</div>
+        {loading ? (
+          <div className="provInfoBox">데이터를 불러오는 중입니다.</div>
+        ) : robots.length === 0 ? (
+          <div className="provInfoBox">등록된 로봇 데이터가 없습니다.</div>
         ) : (
           <div className="provList">
             {robots.map((r) => (
@@ -401,8 +527,13 @@ export default function ProvisionSettings() {
                       gridColumn: s.column,
                     }}
                     onClick={() => {
-                      openConfirm(`"${s.name}" 섹터를 삭제할까요?`, () => {
-                        setSectors((prev) => prev.filter((x) => x.id !== s.id));
+                      openConfirm(`"${s.name}" 섹터를 삭제할까요?`, async () => {
+                        try {
+                          await api.delete(`/api/farms/${s.farmId}/sectors/${s.id}`);
+                          setSectors((prev) => prev.filter((x) => x.id !== s.id));
+                        } catch (e) {
+                          openAlert("섹터 삭제에 실패했습니다.");
+                        }
                       }, "섹터 삭제");
                     }}
                   >
@@ -417,7 +548,7 @@ export default function ProvisionSettings() {
           <div className="provTagsTitle">등록된 섹터 ({sectorTags.length}개)</div>
           <div className="provTagRow">
             {sectorTags.length === 0 ? (
-              <span className="provTag">등록된 섹터가 없습니다.</span>
+              <span className="provTag">등록된 섹터 데이터가 없습니다.</span>
             ) : (
               sectorTags.map((name, idx) => (
                 <span

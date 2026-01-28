@@ -4,6 +4,9 @@ from django.db import IntegrityError, transaction
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.contrib.auth.hashers import check_password
+from django.contrib.auth.tokens import PasswordResetTokenGenerator
+from django.utils.http import urlsafe_base64_decode
+from django.utils.encoding import force_str
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -12,12 +15,30 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.permissions import IsAuthenticated
+from .models import UserSetting
+from .serializers import MeAlarmsSerializer, MeThresholdsSerializer
 
 User = get_user_model()
 
 def issue_jwt_tokens(user):
     refresh = RefreshToken.for_user(user)
     return str(refresh.access_token), str(refresh)
+
+def _default_thresholds():
+    def _range_from_mid(mid):
+        return {"min": round(mid * 0.95, 3), "max": round(mid * 1.05, 3), "mid": mid}
+
+    return {
+        "temperature_threshold": {"min": 20, "max": 25, "mid": 22.5},
+        "humidity_threshold": {"min": 40, "max": 60, "mid": 50},
+        "ph_threshold": {"min": 7.5, "max": 8.5, "mid": 8.0},
+        "illumination_threshold": {"min": 500, "max": 600, "mid": 550},
+        "npk_threshold": {
+            "n": _range_from_mid(59.5),
+            "p": _range_from_mid(14.3),
+            "k": _range_from_mid(26.2),
+        },
+    }
 
 class LoginView(APIView):
     def post(self, request):
@@ -59,6 +80,105 @@ class LoginView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+class SignupView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        data = request.data or {}
+        email = data.get("email")
+        password = data.get("password")
+        name = data.get("name")
+        phone = data.get("phone")
+
+        if not email or not password or not name or not phone:
+            return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
+
+        if User.objects.filter(email=email).exists():
+            return Response({"error": "Email already exists"}, status=status.HTTP_400_BAD_REQUEST)
+
+        if User.objects.filter(phone=phone).exists():
+            return Response({"error": "Phone already exists"}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            validate_password(password)
+        except ValidationError:
+            return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = User.objects.create_user(email=email, password=password, name=name, phone=phone)
+        UserSetting.objects.create(user=user, **_default_thresholds())
+        return Response({"message": "Success", "userId": user.id}, status=status.HTTP_201_CREATED)
+
+
+class LogoutView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        data = request.data or {}
+        refresh_token = data.get("refreshToken")
+        if not refresh_token:
+            return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            RefreshToken(refresh_token)
+        except Exception:
+            return Response({"error": "Unauthorized"}, status=status.HTTP_401_UNAUTHORIZED)
+        return Response({"message": "Success"}, status=status.HTTP_200_OK)
+
+
+class LogoutAllView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        return Response({"message": "Success"}, status=status.HTTP_200_OK)
+
+
+class PasswordResetRequestAPI(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        data = request.data or {}
+        email = data.get("email")
+        if not email:
+            return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Always return success to avoid user enumeration.
+        return Response(
+            {"message": "If the account exists, an email has been sent."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class PasswordResetConfirmAPI(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        data = request.data or {}
+        uid = data.get("uid")
+        token = data.get("token")
+        new_password = data.get("newPassword")
+
+        if not uid or not token or not new_password:
+            return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            user_id = force_str(urlsafe_base64_decode(uid))
+            user = User.objects.get(id=user_id)
+        except Exception:
+            return Response({"error": "Invalid token"}, status=status.HTTP_400_BAD_REQUEST)
+
+        generator = PasswordResetTokenGenerator()
+        if not generator.check_token(user, token):
+            return Response({"error": "Invalid token"}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            validate_password(new_password, user=user)
+        except ValidationError:
+            return Response({"error": "Invalid password"}, status=status.HTTP_400_BAD_REQUEST)
+
+        user.set_password(new_password)
+        user.save(update_fields=["password"])
+        return Response({"message": "Success"}, status=status.HTTP_200_OK)
+
 
 class RefreshView(APIView):
     def post(self, request):
@@ -194,4 +314,111 @@ class MeView(APIView):
         u = request.user
         u.is_active = False
         u.save(update_fields=["is_active"])
+        return Response({"message": "Success"}, status=status.HTTP_200_OK)
+
+
+class MeAlarmsView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def _get_setting(self, user):
+        setting, _ = UserSetting.objects.get_or_create(user=user)
+        return setting
+
+    def get(self, request):
+        setting = self._get_setting(request.user)
+        data = MeAlarmsSerializer(setting).data
+        return Response(
+            {
+                "userId": request.user.id,
+                "alarms": data["alarms"],
+                "updatedAt": data["updated_at"],
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def patch(self, request):
+        setting = self._get_setting(request.user)
+        data = request.data or {}
+        mapping = {
+            "all": "all_alarm",
+            "batteryIssue": "battery_issue_alarm",
+            "obstacle": "obstacle_alarm",
+            "temperatureRisk": "temperature_risk_alarm",
+            "humidityRisk": "humidity_risk_alarm",
+            "soilMoistureLow": "soil_moisture_low_alarm",
+        }
+        update_fields = []
+        for key, field in mapping.items():
+            if key in data:
+                setattr(setting, field, bool(data.get(key)))
+                update_fields.append(field)
+        if update_fields:
+            setting.save(update_fields=update_fields + ["updated_at"])
+        return Response({"message": "Success"}, status=status.HTTP_200_OK)
+
+
+class MeThresholdsView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def _get_setting(self, user):
+        setting, created = UserSetting.objects.get_or_create(user=user)
+        if created:
+            defaults = _default_thresholds()
+            for k, v in defaults.items():
+                setattr(setting, k, v)
+            setting.save(update_fields=list(defaults.keys()) + ["updated_at"])
+        return setting
+
+    def get(self, request):
+        setting = self._get_setting(request.user)
+        data = MeThresholdsSerializer(setting).data
+        return Response(
+            {
+                "userId": request.user.id,
+                "thresholds": data["thresholds"],
+                "updatedAt": data["updated_at"],
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def patch(self, request):
+        setting = self._get_setting(request.user)
+        data = request.data or {}
+        mapping = {
+            "temperature": "temperature_threshold",
+            "humidity": "humidity_threshold",
+            "soilMoisture": "soil_moisture_threshold",
+            "ph": "ph_threshold",
+            "npk": "npk_threshold",
+            "illumination": "illumination_threshold",
+        }
+
+        def _range_from_mid(mid):
+            return {"min": round(mid * 0.95, 3), "max": round(mid * 1.05, 3), "mid": mid}
+
+        def _range_from_minmax(min_val, max_val):
+            mid = (float(min_val) + float(max_val)) / 2
+            return {"min": float(min_val), "max": float(max_val), "mid": mid}
+
+        update_fields = []
+        for key, field in mapping.items():
+            if key not in data:
+                continue
+            value = data.get(key) or {}
+            if key == "npk":
+                if isinstance(value, dict) and all(k in value for k in ["n", "p", "k"]):
+                    value = {
+                        "n": _range_from_mid(float(value.get("n"))),
+                        "p": _range_from_mid(float(value.get("p"))),
+                        "k": _range_from_mid(float(value.get("k"))),
+                    }
+            else:
+                if isinstance(value, dict) and "mid" in value:
+                    value = _range_from_mid(float(value.get("mid")))
+                elif isinstance(value, dict) and "min" in value and "max" in value:
+                    value = _range_from_minmax(value.get("min"), value.get("max"))
+            setattr(setting, field, value)
+            update_fields.append(field)
+        if update_fields:
+            setting.save(update_fields=update_fields + ["updated_at"])
         return Response({"message": "Success"}, status=status.HTTP_200_OK)

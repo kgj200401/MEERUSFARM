@@ -1,0 +1,3 @@
+/api/f ar ms/{f ar m_ id }/sect ors
+GET /api/r obots/{robot_id}/routes
+GET /api/f aqs/{faq_id}

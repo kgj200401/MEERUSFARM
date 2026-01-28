@@ -1,15 +1,18 @@
 from rest_framework import serializers
-from .models import Robot
+from .models import Robot, Schedule, RobotLog, RobotRoute, RobotSetting
 from farms.models import Farm
 
 
 class RobotCreateSerializer(serializers.ModelSerializer):
     farmId = serializers.IntegerField(write_only=True)
+    rodotMode = serializers.CharField(source="rodot_mode", required=False)
+    modeTime = serializers.JSONField(source="mode_time", required=False)
 
     class Meta:
         model = Robot
         fields = [
             "farmId",
+            "name",
             "SN",
             "battery",
             "status",
@@ -17,6 +20,8 @@ class RobotCreateSerializer(serializers.ModelSerializer):
             "last_inspection_at",
             "rodot_mode",
             "mode_time",
+            "rodotMode",
+            "modeTime",
         ]
 
     def validate_farmId(self, farm_id: int):
@@ -51,6 +56,7 @@ class RobotDetailSerializer(serializers.ModelSerializer):
         fields = [
             "robotId",
             "farmId",
+            "name",
             "SN",
             "battery",
             "status",
@@ -61,3 +67,50 @@ class RobotDetailSerializer(serializers.ModelSerializer):
             "createdAt",
         ]
         read_only_fields = ["robotId", "farmId", "createdAt"]
+
+
+class RobotModeSerializer(serializers.ModelSerializer):
+    robotId = serializers.IntegerField(source="id", read_only=True)
+    rodotMode = serializers.CharField(source="rodot_mode", required=False)
+    modeTime = serializers.JSONField(source="mode_time", required=False)
+
+    class Meta:
+        model = Robot
+        fields = ["robotId", "mode", "rodotMode", "modeTime"]
+
+
+class ScheduleSerializer(serializers.ModelSerializer):
+    scheduleId = serializers.IntegerField(source="id", read_only=True)
+    patrolMode = serializers.CharField(source="mode")
+
+    class Meta:
+        model = Schedule
+        fields = ["scheduleId", "patrolMode", "time"]
+
+
+class RobotLogSerializer(serializers.ModelSerializer):
+    logId = serializers.IntegerField(source="id", read_only=True)
+    type = serializers.CharField(source="category")
+    progressionRate = serializers.FloatField(source="progression_rate", required=False)
+    createdAt = serializers.DateTimeField(source="create_time", read_only=True)
+
+    class Meta:
+        model = RobotLog
+        fields = ["logId", "title", "content", "type", "progressionRate", "createdAt"]
+
+
+class RobotRouteSerializer(serializers.ModelSerializer):
+    routeId = serializers.IntegerField(source="id", read_only=True)
+
+    class Meta:
+        model = RobotRoute
+        fields = ["routeId", "x", "y", "z", "created_at"]
+
+
+class RobotSettingSerializer(serializers.ModelSerializer):
+    robotId = serializers.IntegerField(source="robot_id", read_only=True)
+    updatedAt = serializers.DateTimeField(source="updated_at", read_only=True)
+
+    class Meta:
+        model = RobotSetting
+        fields = ["robotId", "settings", "thresholds", "updatedAt"]

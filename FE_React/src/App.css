@@ -24,3 +24,69 @@
   padding:24px;
   background: #f6f7fb;
 }
+
+.globalModal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.globalModalCard {
+  width: min(520px, 92vw);
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 24px 26px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+}
+
+.globalModalTitle {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: #1f2937;
+}
+
+.globalModalMessage {
+  font-size: 14px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.globalModalActions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+  gap: 10px;
+}
+
+.globalModalGhost {
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.globalModalGhost:hover {
+  background: #f8fafc;
+}
+
+.globalModalPrimary {
+  border: none;
+  background: #1f6f54;
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.globalModalPrimary:hover {
+  background: #185843;
+}

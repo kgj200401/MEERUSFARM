@@ -2,33 +2,22 @@ import "./topbar.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Bell, ChevronDown, User, LayoutGrid, Circle, ImageUp, ChevronLeft } from "lucide-react";
+import { fetchFarms, fetchRobotsByFarm } from "../../lib/dataApi";
 
 export default function Topbar({ user }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState(null); // null | "upload" | "farms" | "robots"
   const [uploadStatus, setUploadStatus] = useState("idle"); // idle | processing | done
+  const [farms, setFarms] = useState([]);
+  const [robots, setRobots] = useState([]);
+  const [loadingFarms, setLoadingFarms] = useState(false);
+  const [loadingRobots, setLoadingRobots] = useState(false);
   const wrapRef = useRef(null);
 
   const displayName = user?.name || user?.username || "User";
   const role = user?.role || "Admin";
   const avatarUrl = user?.profileImageUrl || user?.profile_image || user?.avatarUrl || "";
-
-  const farms = useMemo(
-    () => user?.farms || user?.farmList || user?.farm_list || [
-      { id: "F1", name: "Farm 1" },
-      { id: "F2", name: "Farm 2" },
-    ],
-    [user]
-  );
-
-  const robots = useMemo(
-    () => user?.robots || user?.robotList || user?.robot_list || [
-      { id: "R1", name: "로봇 1", farmName: "Farm 1", working: true },
-      { id: "R2", name: "로봇 2", farmName: "Farm 2", working: false },
-    ],
-    [user]
-  );
 
   const initials = displayName
     .split(" ")
@@ -60,19 +49,82 @@ export default function Topbar({ user }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!open || panel !== "farms") return;
+    let mounted = true;
+    const load = async () => {
+      setLoadingFarms(true);
+      try {
+        const list = await fetchFarms();
+        if (!mounted) return;
+        const normalized = list.map((f) => ({
+          id: f.farmId || f.id,
+          name: f.name || f.address || `Farm ${f.farmId || f.id}`,
+          address: f.address || "",
+        }));
+        setFarms(normalized);
+      } catch {
+        if (mounted) setFarms([]);
+      } finally {
+        if (mounted) setLoadingFarms(false);
+      }
+    };
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, [open, panel]);
+
+  useEffect(() => {
+    if (!open || panel !== "robots") return;
+    let mounted = true;
+    const load = async () => {
+      setLoadingRobots(true);
+      try {
+        const farmList = farms.length
+          ? farms
+          : (await fetchFarms()).map((f) => ({
+              id: f.farmId || f.id,
+              name: f.name || f.address || `Farm ${f.farmId || f.id}`,
+              address: f.address || "",
+            }));
+        if (mounted && farms.length === 0) setFarms(farmList);
+        const robotChunks = await Promise.all(
+          farmList.map(async (f) => {
+            const res = await fetchRobotsByFarm(f.id);
+            const list = res?.robots || [];
+            return list.map((r) => ({
+              id: r.robotId || r.id,
+              name: r.SN || `Robot ${r.robotId || r.id}`,
+              farmName: f.name,
+              working: ["RUNNING", "AUTO"].includes((r.status || "").toUpperCase()),
+            }));
+          })
+        );
+        if (mounted) setRobots(robotChunks.flat());
+      } catch {
+        if (mounted) setRobots([]);
+      } finally {
+        if (mounted) setLoadingRobots(false);
+      }
+    };
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, [open, panel, farms]);
+
   const onImageUploadChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadStatus("processing");
-    // TODO: 병해충 확률 분석용 업로드 로직 연결
-    // 예: uploadPestImage(file)
     console.log("upload image:", file);
   };
 
   const goAccount = () => {
     setOpen(false);
     setPanel(null);
-    navigate("/settings/account"); // ✅ http://localhost:5173/settings/account
+    navigate("/settings/account");
   };
 
   const goFarmDetail = (farmId) => {
@@ -210,8 +262,10 @@ export default function Topbar({ user }) {
                     <div className="tbPanelBody">
                       <div className="tbPanelTitle">농장 목록</div>
                       <div className="tbList">
-                        {farms.length === 0 ? (
-                          <div className="tbEmpty">연결된 농장이 없습니다.</div>
+                        {loadingFarms ? (
+                          <div className="tbEmpty">불러오는 중...</div>
+                        ) : farms.length === 0 ? (
+                          <div className="tbEmpty">연결된 농장 데이터가 없습니다.</div>
                         ) : (
                           farms.map((f) => (
                             <button
@@ -220,7 +274,10 @@ export default function Topbar({ user }) {
                               className="tbListRow tbListRowBtn"
                               onClick={() => goFarmDetail(f.id || f.farmId)}
                             >
-                              <span className="tbListTitle">{f.name || "Farm"}</span>
+                              <div className="tbListMain">
+                                <span className="tbListTitle">{f.name || "Farm"}</span>
+                                <span className="tbListSub">{f.address || "-"}</span>
+                              </div>
                               <span className="tbListSub">{f.id || f.farmId || "-"}</span>
                             </button>
                           ))
@@ -233,8 +290,10 @@ export default function Topbar({ user }) {
                     <div className="tbPanelBody">
                       <div className="tbPanelTitle">로봇 목록</div>
                       <div className="tbList">
-                        {robots.length === 0 ? (
-                          <div className="tbEmpty">등록된 로봇이 없습니다.</div>
+                        {loadingRobots ? (
+                          <div className="tbEmpty">불러오는 중...</div>
+                        ) : robots.length === 0 ? (
+                          <div className="tbEmpty">등록된 로봇 데이터가 없습니다.</div>
                         ) : (
                           robots.map((r) => (
                             <button
@@ -245,7 +304,7 @@ export default function Topbar({ user }) {
                             >
                               <div className="tbListMain">
                                 <span className="tbListTitle">{r.name || "로봇"}</span>
-                                <span className="tbListSub">{r.farmName || r.farm || "농장 미지정"}</span>
+                                <span className="tbListSub">{r.farmName || "농장 미지정"}</span>
                               </div>
                               <span className={`tbBadge ${r.working ? "isOn" : "isOff"}`}>
                                 {r.working ? "작업중" : "대기중"}

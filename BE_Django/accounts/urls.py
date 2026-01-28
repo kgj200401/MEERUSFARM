@@ -5,18 +5,18 @@ from django.conf.urls.static import static
 
 me_patterns = [
     path("", views.MeView.as_view()),
-    # path("alarms/", views.MeAlarmsView.as_view()),
-    # path("thresholds/", views.MeThresholdsView.as_view()),
+    path("alarms/", views.MeAlarmsView.as_view()),
+    path("thresholds/", views.MeThresholdsView.as_view()),
 ]
 
 auth_patterns = [
-    # path("signup/", views.Signup.as_view()),
+    path("signup/", views.SignupView.as_view()),
     path("login/", views.LoginView.as_view()),
-    # path("logout/", views.LogoutView.as_view()),
-    path("api/auth/refresh/", views.RefreshView.as_view()),
-    # path("logout-all/", views.LogoutAllView.as_view()),
-    # path("password/reset-request/", views.PasswordResetRequestAPI.as_view()),
-    # path("password/reset-confirm/", views.PasswordResetConfirmAPI.as_view()),
+    path("logout/", views.LogoutView.as_view()),
+    path("logout-all/", views.LogoutAllView.as_view()),
+    path("password/reset-request/", views.PasswordResetRequestAPI.as_view()),
+    path("password/reset-confirm/", views.PasswordResetConfirmAPI.as_view()),
+    path("refresh/", views.RefreshView.as_view()),
 ]
 
 urlpatterns = [

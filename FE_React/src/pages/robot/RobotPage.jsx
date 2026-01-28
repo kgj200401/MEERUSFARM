@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import "./robotPage.css";
 
 import RobotHeader from "./RobotHeader";
@@ -7,56 +7,137 @@ import RobotWorkLog from "./RobotWorkLog";
 import RobotSchedule from "./RobotSchedule";
 import RobotModeTime from "./RobotModeTime";
 import RobotModal from "./RobotModal";
+import {
+  fetchFarms,
+  fetchRobotsByFarm,
+  fetchRobotLogs,
+  fetchRobotSchedules,
+  robotActionPause,
+  robotActionReturn,
+  updateRobot,
+} from "../../lib/dataApi";
 
-/** ===== mock 데이터(나중에 API로 교체) ===== */
-const MOCK_FARMS = [
-  { id: "ALL", name: "전체" },
-  { id: "F1", name: "농장 1" },
-  { id: "F2", name: "농장 2" },
-];
-
-const MOCK_ROBOTS = [
-  { id: "R1", name: "로봇 1", farmId: "F1", farmName: "농장 1", status: "AUTO", statusLabel: "자동 작업중" },
-  { id: "R2", name: "로봇 2", farmId: "F1", farmName: "농장 1", status: "CHARGING", statusLabel: "충전중" },
-  { id: "R3", name: "로봇 3", farmId: "F2", farmName: "농장 2", status: "AUTO", statusLabel: "자동 작업중" },
-  { id: "R4", name: "로봇 4", farmId: "F2", farmName: "농장 2", status: "CHARGING", statusLabel: "충전중" },
-];
-
-const MOCK_LOGS = [
-  { id: 1, title: "딸기 병해충 순찰", work: "순찰", date: "2026-01-20 13:10:20", status: "Completed", progress: 100 },
-  { id: 2, title: "배터리 충전", work: "충전", date: "2026-01-20 11:10:20", status: "Waiting", progress: 35 },
-  { id: 3, title: "장애물 회피", work: "회피", date: "2026-01-20 10:10:20", status: "At risk", progress: 68 },
-];
-
-const MOCK_SCHEDULE = [
-  { id: 1, time: "06:00", title: "딸기 병해충 순찰", sub: "- 이상 없음, 2시간 20분 소요", badge: "Completed" },
-  { id: 2, time: "09:00", title: "배터리 충전", sub: "- 이상 없음, 1시간 소요", badge: "Completed" },
-  { id: 3, time: "12:00", title: "딸기 병해충 순찰", sub: "- 작업 중, 1시간 20분 소요 중", badge: "In progress" },
-  { id: 4, time: "15:30", title: "배터리 충전", sub: "- 1시간 소요 예정", badge: "Waiting" },
-  { id: 5, time: "18:00", title: "딸기 병해충 순찰", sub: "- 2시간 20분 소요 예정", badge: "At risk" },
-];
+function statusLabel(status) {
+  switch ((status || "").toUpperCase()) {
+    case "AUTO":
+      return "자동 작업중";
+    case "RUNNING":
+      return "작업중";
+    case "PAUSED":
+      return "일시 정지";
+    case "RETURNING":
+      return "복귀중";
+    case "CHARGING":
+      return "충전중";
+    default:
+      return "대기중";
+  }
+}
 
 export default function RobotPage() {
-  const [selectedRobotId, setSelectedRobotId] = useState("R1");
+  const [farms, setFarms] = useState([{ id: "ALL", name: "전체" }]);
+  const [robots, setRobots] = useState([]);
+  const [selectedRobotId, setSelectedRobotId] = useState(null);
+  const [logs, setLogs] = useState([]);
+  const [schedules, setSchedules] = useState([]);
 
-  // 모달 상태
+  // modal state
   const [modal, setModal] = useState(null);
-  // modal = { type: "AUTO_SELECT" | "AUTO_CONFIRM" | "RETURN_SELECT" | "RETURN_CONFIRM" | "STOP_SELECT" | "STOP_CONFIRM", payload: {...} }
-
-  // 선택 상태(모달에서 공유)
   const [farmFilter, setFarmFilter] = useState("ALL");
-  const [onlyWorking, setOnlyWorking] = useState(false);   // (AUTO/STOP) 자동 작업중만
-  const [onlyInWork, setOnlyInWork] = useState(false);     // (RETURN) 작업중만 (원하면 조건 바꿔도 됨)
+  const [onlyWorking, setOnlyWorking] = useState(false);
+  const [onlyInWork, setOnlyInWork] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
 
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      try {
+        const farmList = await fetchFarms();
+        const normalized = farmList.map((f) => ({
+          id: f.farmId || f.id,
+          name: f.name || f.address || `Farm ${f.farmId || f.id}`,
+        }));
+        if (!mounted) return;
+        setFarms([{ id: "ALL", name: "전체" }, ...normalized]);
+
+        const robotChunks = await Promise.all(
+          normalized.map(async (f) => {
+            const res = await fetchRobotsByFarm(f.id);
+            const list = res?.robots || [];
+            return list.map((r) => ({
+              id: r.robotId || r.id,
+              name: r.name || r.SN || `Robot ${r.robotId || r.id}`,
+              farmId: f.id,
+              farmName: f.name,
+              status: r.status || "IDLE",
+              statusLabel: statusLabel(r.status),
+              mode: r.mode || "Auto",
+            }));
+          })
+        );
+        if (mounted) {
+          const flat = robotChunks.flat();
+          setRobots(flat);
+          setSelectedRobotId(flat[0]?.id || null);
+        }
+      } catch {
+        if (mounted) {
+          setRobots([]);
+          setSelectedRobotId(null);
+        }
+      }
+    };
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedRobotId) return;
+    let mounted = true;
+    const load = async () => {
+      try {
+        const logRes = await fetchRobotLogs(selectedRobotId);
+        const logItems = (logRes?.logs || []).map((l) => ({
+          id: l.logId || l.id,
+          title: l.title,
+          work: l.type || l.category,
+          date: (l.createdAt || "").toString().replace("T", " ").slice(0, 19),
+          status: l.progressionRate > 70 ? "At risk" : l.progressionRate > 30 ? "Waiting" : "Completed",
+          progress: l.progressionRate ?? 0,
+        }));
+        const scheduleRes = await fetchRobotSchedules(selectedRobotId);
+        const scheduleItems = (scheduleRes?.schedules || []).map((s) => ({
+          id: s.scheduleId || s.id,
+          time: (s.time || "").toString().slice(11, 16) || "-",
+          title: "정기 순찰",
+          sub: "- 예정 작업",
+          badge: "Waiting",
+        }));
+        if (mounted) {
+          setLogs(logItems);
+          setSchedules(scheduleItems);
+        }
+      } catch {
+        if (mounted) {
+          setLogs([]);
+          setSchedules([]);
+        }
+      }
+    };
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, [selectedRobotId]);
+
   const selectedRobot = useMemo(
-    () => MOCK_ROBOTS.find((r) => r.id === selectedRobotId) || MOCK_ROBOTS[0],
-    [selectedRobotId]
+    () => robots.find((r) => r.id === selectedRobotId) || robots[0],
+    [selectedRobotId, robots]
   );
 
-  /** ===== 모달 오픈 헬퍼 ===== */
   const openSelectModal = (action) => {
-    // 초기화
     setFarmFilter("ALL");
     setOnlyWorking(false);
     setOnlyInWork(false);
@@ -70,23 +151,17 @@ export default function RobotPage() {
   const closeModal = () => setModal(null);
 
   const filteredRobots = useMemo(() => {
-    let list = [...MOCK_ROBOTS];
-
-    if (farmFilter !== "ALL") list = list.filter((r) => r.farmId === farmFilter);
-
-    // AUTO/STOP: 자동 작업중만
-    if (onlyWorking) list = list.filter((r) => r.status === "AUTO");
-
-    // RETURN: 작업중만(여기서는 AUTO를 작업중으로 가정)
-    if (onlyInWork) list = list.filter((r) => r.status === "AUTO");
-
+    let list = [...robots];
+    if (farmFilter !== "ALL") list = list.filter((r) => String(r.farmId) === String(farmFilter));
+    if (onlyWorking) list = list.filter((r) => r.status === "AUTO" || r.status === "RUNNING");
+    if (onlyInWork) list = list.filter((r) => r.status === "AUTO" || r.status === "RUNNING");
     return list;
-  }, [farmFilter, onlyWorking, onlyInWork]);
+  }, [farmFilter, onlyWorking, onlyInWork, robots]);
 
   const selectedRobots = useMemo(() => {
-    const map = new Map(MOCK_ROBOTS.map((r) => [r.id, r]));
+    const map = new Map(robots.map((r) => [r.id, r]));
     return selectedIds.map((id) => map.get(id)).filter(Boolean);
-  }, [selectedIds]);
+  }, [selectedIds, robots]);
 
   const toggleOne = (id) => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -100,7 +175,6 @@ export default function RobotPage() {
 
   const goConfirm = () => {
     if (!selectedIds.length) return;
-
     if (modal?.type === "AUTO_SELECT") setModal({ type: "AUTO_CONFIRM" });
     if (modal?.type === "RETURN_SELECT") setModal({ type: "RETURN_CONFIRM" });
     if (modal?.type === "STOP_SELECT") setModal({ type: "STOP_CONFIRM" });
@@ -112,28 +186,29 @@ export default function RobotPage() {
     if (modal?.type === "STOP_CONFIRM") setModal({ type: "STOP_SELECT" });
   };
 
-  const onConfirmFinal = () => {
-    // ✅ 여기서 API 호출로 바꾸면 됨
-    if (modal?.type === "AUTO_CONFIRM") {
-      console.log("자동모드 전환:", selectedIds);
+  const onConfirmFinal = async () => {
+    try {
+      if (modal?.type === "AUTO_CONFIRM") {
+        await Promise.all(selectedIds.map((id) => updateRobot(id, { mode: "Auto" })));
+      }
+      if (modal?.type === "RETURN_CONFIRM") {
+        await Promise.all(selectedIds.map((id) => robotActionReturn(id)));
+      }
+      if (modal?.type === "STOP_CONFIRM") {
+        await Promise.all(selectedIds.map((id) => robotActionPause(id)));
+      }
+    } finally {
+      closeModal();
     }
-    if (modal?.type === "RETURN_CONFIRM") {
-      console.log("로봇 귀환:", selectedIds);
-    }
-    if (modal?.type === "STOP_CONFIRM") {
-      console.log("긴급 정지:", selectedIds);
-    }
-
-    closeModal();
   };
+
+  if (!selectedRobot) {
+    return <div className="robotPage">로봇 데이터가 없습니다.</div>;
+  }
 
   return (
     <div className="robotPage">
-      <RobotHeader
-        robots={MOCK_ROBOTS}
-        selectedRobotId={selectedRobotId}
-        onChangeRobot={setSelectedRobotId}
-      />
+      <RobotHeader robots={robots} selectedRobotId={selectedRobotId} onChangeRobot={setSelectedRobotId} />
 
       <RobotActionCards
         robot={selectedRobot}
@@ -144,19 +219,18 @@ export default function RobotPage() {
 
       <div className="robotGrid">
         <div className="robotLeftCol">
-          <RobotWorkLog logs={MOCK_LOGS} />
+          <RobotWorkLog logs={logs} />
           <RobotModeTime />
         </div>
 
         <div className="robotRightCol">
-          <RobotSchedule items={MOCK_SCHEDULE} />
+          <RobotSchedule items={schedules} />
         </div>
       </div>
 
-      {/* ===== 모달 ===== */}
       <RobotModal
         modalType={modal?.type}
-        farms={MOCK_FARMS}
+        farms={farms}
         robots={filteredRobots}
         selectedIds={selectedIds}
         selectedRobots={selectedRobots}

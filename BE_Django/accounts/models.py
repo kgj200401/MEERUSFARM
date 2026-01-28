@@ -73,6 +73,7 @@ class UserSetting(models.Model):
     soil_moisture_threshold = models.JSONField(default=dict, blank=True)
     ph_threshold = models.JSONField(default=dict, blank=True)
     npk_threshold = models.JSONField(default=dict, blank=True)
+    illumination_threshold = models.JSONField(default=dict, blank=True)
 
     updated_at = models.DateTimeField(auto_now=True)
 
