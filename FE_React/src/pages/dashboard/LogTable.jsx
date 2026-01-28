@@ -15,7 +15,9 @@ export default function LogTable({ title, items }) {
       </div>
 
       <div className="lgList">
-        {items.map((r) => (
+        {items.length === 0 ? (
+          <div className="lgEmpty">현재 값이 없습니다.</div>
+        ) : items.map((r) => (
           <button key={r.id} className="lgRow" type="button">
             <div className="lgTitle">{r.title}</div>
             <div className="lgType">

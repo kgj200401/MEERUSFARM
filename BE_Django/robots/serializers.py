@@ -5,6 +5,8 @@ from farms.models import Farm
 
 class RobotCreateSerializer(serializers.ModelSerializer):
     farmId = serializers.IntegerField(write_only=True)
+    rodotMode = serializers.CharField(source="rodot_mode", required=False)
+    modeTime = serializers.JSONField(source="mode_time", required=False)
 
     class Meta:
         model = Robot
@@ -17,6 +19,8 @@ class RobotCreateSerializer(serializers.ModelSerializer):
             "last_inspection_at",
             "rodot_mode",
             "mode_time",
+            "rodotMode",
+            "modeTime",
         ]
 
     def validate_farmId(self, farm_id: int):
@@ -41,6 +45,7 @@ class RobotCreateSerializer(serializers.ModelSerializer):
 class RobotDetailSerializer(serializers.ModelSerializer):
     robotId = serializers.IntegerField(source="id", read_only=True)
     farmId = serializers.IntegerField(source="farm_id", read_only=True)
+    userId = serializers.IntegerField(source="user_id", read_only=True)
     lastInspectionAt = serializers.DateTimeField(source="last_inspection_at", allow_null=True, required=False)
     rodotMode = serializers.CharField(source="rodot_mode", required=False)
     modeTime = serializers.JSONField(source="mode_time", required=False)
@@ -51,6 +56,7 @@ class RobotDetailSerializer(serializers.ModelSerializer):
         fields = [
             "robotId",
             "farmId",
+            "userId",
             "SN",
             "battery",
             "status",

@@ -1,36 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "./robotDetail.css";
-
-const MOCK_FARMS = [
-  { id: "F1", name: "Farm 1" },
-  { id: "F2", name: "Farm 2" },
-];
-
-const MOCK_ROBOTS = [
-  {
-    id: "R1",
-    name: "로봇 1",
-    farmId: "F1",
-    mode: "Auto",
-  },
-  {
-    id: "R2",
-    name: "로봇 2",
-    farmId: "F2",
-    mode: "Manual",
-  },
-];
-
-const MOCK_SCHEDULES = {
-  R1: [
-    { id: "S1", mode: "PATROL", time: "2026-01-27T09:30" },
-    { id: "S2", mode: "RETURN", time: "2026-01-27T13:30" },
-  ],
-  R2: [
-    { id: "S3", mode: "PATROL", time: "2026-01-27T10:00" },
-  ],
-};
+import { api } from "../../lib/api";
 
 function makeId() {
   return `S-${Math.random().toString(36).slice(2, 8)}`;
@@ -39,22 +10,61 @@ function makeId() {
 export default function RobotDetailPage() {
   const navigate = useNavigate();
   const { robotId } = useParams();
+  const [robot, setRobot] = useState(null);
+  const [farms, setFarms] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const robot = useMemo(
-    () => MOCK_ROBOTS.find((r) => String(r.id) === String(robotId)) || MOCK_ROBOTS[0],
-    [robotId]
-  );
-
-  const [form, setForm] = useState(() => ({
-    name: robot?.name || "",
-    farmId: robot?.farmId || "",
-    mode: robot?.mode || "Auto",
-  }));
-
-  const [schedules, setSchedules] = useState(() => {
-    const list = MOCK_SCHEDULES[robot?.id] || [];
-    return list.map((s) => ({ ...s }));
+  const [form, setForm] = useState({
+    name: "",
+    farmId: "",
+    mode: "Auto",
   });
+
+  const [schedules, setSchedules] = useState([]);
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const [robotRes, farmsRes, schedRes] = await Promise.all([
+          api.get(`/api/robots/${robotId}`),
+          api.get("/api/farms"),
+          api.get(`/api/robots/${robotId}/schedule`),
+        ]);
+
+        const robotData = robotRes.data || {};
+        const farmList = (farmsRes.data?.farms || []).map((f) => ({
+          id: f.farmId ?? f.id,
+          name: f.name || f.address || `Farm ${f.farmId ?? f.id}`,
+        }));
+
+        const schedList = (schedRes.data?.schedules || []).map((s) => ({
+          id: s.scheduleId,
+          mode: s.patrolMode,
+          time: s.time ? s.time.slice(0, 16) : "",
+        }));
+
+        if (!alive) return;
+        setRobot(robotData);
+        setFarms(farmList);
+        setForm({
+          name: robotData.name || "",
+          farmId: robotData.farmId || "",
+          mode: robotData.mode || "Auto",
+        });
+        setSchedules(schedList);
+      } catch (err) {
+        if (!alive) return;
+        setRobot(null);
+        setFarms([]);
+        setSchedules([]);
+      } finally {
+        if (alive) setLoading(false);
+      }
+    };
+    if (robotId) load();
+    return () => { alive = false; };
+  }, [robotId]);
 
   const onChange = (key) => (e) => {
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
@@ -78,13 +88,40 @@ export default function RobotDetailPage() {
   };
 
   const onSave = () => {
-    // TODO: API 연동
-    // robot: { name, farmId, mode }
-    // schedules: [{ id, mode, time }]
-    console.log("save robot:", robotId, form, schedules);
+    const run = async () => {
+      try {
+        await api.patch(`/api/robots/${robotId}`, {
+          name: form.name,
+          farmId: form.farmId,
+          mode: form.mode,
+        });
+
+        const newItems = schedules.filter((s) => !s.id && s.time);
+        for (const s of newItems) {
+          await api.post(`/api/robots/${robotId}/schedule`, {
+            patrolMode: s.mode,
+            time: s.time,
+          });
+        }
+
+        const robotRes = await api.get(`/api/robots/${robotId}`);
+        const schedRes = await api.get(`/api/robots/${robotId}/schedule`);
+        setRobot(robotRes.data || null);
+        setSchedules(
+          (schedRes.data?.schedules || []).map((s) => ({
+            id: s.scheduleId,
+            mode: s.patrolMode,
+            time: s.time ? s.time.slice(0, 16) : "",
+          }))
+        );
+      } catch (err) {
+        console.log("save robot error:", err?.response?.status, err?.response?.data);
+      }
+    };
+    run();
   };
 
-  if (!robot) {
+  if (!robot && !loading) {
     return (
       <div className="detailPage">
         <div className="detailCard">로봇을 찾을 수 없습니다.</div>
@@ -97,7 +134,7 @@ export default function RobotDetailPage() {
       <div className="detailHeader">
         <div>
           <div className="detailTitle">로봇 상세</div>
-          <div className="detailSub">Robot ID: {robot.id}</div>
+          <div className="detailSub">Robot ID: {robot?.robotId ?? robot?.id}</div>
         </div>
         <div className="detailActions">
           <button type="button" className="detailGhost" onClick={() => navigate(-1)}>
@@ -120,7 +157,7 @@ export default function RobotDetailPage() {
             <label className="detailField">
               <span>농장</span>
               <select value={form.farmId} onChange={onChange("farmId")}>
-                {MOCK_FARMS.map((f) => (
+                {farms.map((f) => (
                   <option key={f.id} value={f.id}>{f.name}</option>
                 ))}
               </select>

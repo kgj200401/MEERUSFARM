@@ -1,67 +1,62 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "./farmDetail.css";
-
-const MOCK_FARMS = [
-  {
-    id: "F1",
-    address: "경상북도 청도군",
-    row: 3,
-    column: 4,
-    floors: 1,
-    environment: {
-      totalTemperature: 23.5,
-      totalHumidity: 66,
-      illumination: 580,
-      pH: 6.1,
-      NPK: 1.6,
-      pest: 18,
-    },
-  },
-  {
-    id: "F2",
-    address: "전라남도 담양군",
-    row: 4,
-    column: 5,
-    floors: 2,
-    environment: {
-      totalTemperature: 22.2,
-      totalHumidity: 70,
-      illumination: 610,
-      pH: 6.0,
-      NPK: 1.5,
-      pest: 25,
-    },
-  },
-];
+import { api } from "../../lib/api";
 
 export default function FarmDetailPage() {
   const navigate = useNavigate();
   const { farmId } = useParams();
+  const [farm, setFarm] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const farm = useMemo(
-    () => MOCK_FARMS.find((f) => String(f.id) === String(farmId)) || MOCK_FARMS[0],
-    [farmId]
-  );
+  const [form, setForm] = useState({
+    address: "",
+    row: 1,
+    column: 1,
+    floors: 1,
+  });
 
-  const [form, setForm] = useState(() => ({
-    address: farm?.address || "",
-    row: farm?.row || 1,
-    column: farm?.column || 1,
-    floors: farm?.floors || 1,
-  }));
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const res = await api.get(`/api/farms/${farmId}`);
+        if (!alive) return;
+        const data = res.data || {};
+        setFarm(data);
+        setForm({
+          address: data.address || "",
+          row: data.row || 1,
+          column: data.column || 1,
+          floors: data.floors || 1,
+        });
+      } catch (err) {
+        if (!alive) return;
+        setFarm(null);
+      } finally {
+        if (alive) setLoading(false);
+      }
+    };
+    if (farmId) load();
+    return () => { alive = false; };
+  }, [farmId]);
 
   const onChange = (key) => (e) => {
     const value = e.target.type === "number" ? Number(e.target.value) : e.target.value;
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
-  const onSave = () => {
-    // TODO: API 연동 (FarmDetailSerializer 기준)
-    console.log("save farm:", farmId, form);
+  const onSave = async () => {
+    try {
+      await api.patch(`/api/farms/${farmId}`, form);
+      const res = await api.get(`/api/farms/${farmId}`);
+      setFarm(res.data || null);
+    } catch (err) {
+      console.log("save farm error:", err?.response?.status, err?.response?.data);
+    }
   };
 
-  if (!farm) {
+  if (!farm && !loading) {
     return (
       <div className="detailPage">
         <div className="detailCard">농장을 찾을 수 없습니다.</div>
@@ -74,7 +69,7 @@ export default function FarmDetailPage() {
       <div className="detailHeader">
         <div>
           <div className="detailTitle">농장 상세</div>
-          <div className="detailSub">Farm ID: {farm.id}</div>
+          <div className="detailSub">Farm ID: {farm?.farmId ?? farm?.id}</div>
         </div>
         <div className="detailActions">
           <button type="button" className="detailGhost" onClick={() => navigate(-1)}>
@@ -114,27 +109,27 @@ export default function FarmDetailPage() {
           <div className="detailStats">
             <div className="detailStat">
               <span>온도</span>
-              <strong>{farm.environment?.totalTemperature ?? "-"}°C</strong>
+              <strong>{farm?.environment?.totalTemperature ?? "-"}°C</strong>
             </div>
             <div className="detailStat">
               <span>습도</span>
-              <strong>{farm.environment?.totalHumidity ?? "-"}%</strong>
+              <strong>{farm?.environment?.totalHumidity ?? "-"}%</strong>
             </div>
             <div className="detailStat">
               <span>조도</span>
-              <strong>{farm.environment?.illumination ?? "-"} μmol</strong>
+              <strong>{farm?.environment?.illumination ?? "-"} μmol</strong>
             </div>
             <div className="detailStat">
               <span>pH</span>
-              <strong>{farm.environment?.pH ?? "-"}</strong>
+              <strong>{farm?.environment?.pH ?? "-"}</strong>
             </div>
             <div className="detailStat">
               <span>NPK</span>
-              <strong>{farm.environment?.NPK ?? "-"}</strong>
+              <strong>{farm?.environment?.NPK ?? "-"}</strong>
             </div>
             <div className="detailStat">
               <span>병해충</span>
-              <strong>{farm.environment?.pest ?? "-"}%</strong>
+              <strong>{farm?.environment?.pest ?? "-"}%</strong>
             </div>
           </div>
           <div className="detailHint">환경 수치는 센서 측정값으로 저장 대상이 아닙니다.</div>

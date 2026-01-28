@@ -6,6 +6,17 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
+.metricEmpty{
+  grid-column: 1 / -1;
+  padding: 18px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--border);
+  text-align: center;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
 /* 화면이 줄어들면 자동으로 3열/2열/1열로 */
 @media (max-width: 1400px){
   .metricGrid{

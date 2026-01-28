@@ -9,7 +9,9 @@ export default function RiskChart({ title, points, rangeLabel }) {
       </div>
 
       <div className="rkChart">
-        {points.map((p) => (
+        {points.length === 0 ? (
+          <div className="rkEmpty">현재 값이 없습니다.</div>
+        ) : points.map((p) => (
           <div key={p.dayLabel} className="rkBarWrap">
             <div className="rkBar" style={{ height: `${Math.max(0, Math.min(100, p.value))}%` }} />
             <div className="rkDay">{p.dayLabel}</div>

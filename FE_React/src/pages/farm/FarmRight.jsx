@@ -80,6 +80,11 @@ export default function FarmRight({
     return found?.label || metricKey;
   }, [metricKey, metricOptions]);
 
+  const hasData = useMemo(
+    () => Object.keys(sectorEnvMap || {}).length > 0,
+    [sectorEnvMap]
+  );
+
   const { rows, cols } = useMemo(() => {
     const keys = Object.keys(sectorEnvMap || {});
     if (keys.length === 0) return { rows: ROWS, cols: COLS };
@@ -154,6 +159,9 @@ export default function FarmRight({
         ) : null}
       </div>
 
+      {!hasData ? (
+        <div className="sectorEmpty">현재 값이 없습니다.</div>
+      ) : (
       <div
         className="sectorGrid"
         onClick={(e) => {
@@ -205,6 +213,7 @@ export default function FarmRight({
           ))}
         </div>
       </div>
+      )}
 
       <div className="sectorHint">
         섹터 클릭: 좌측 값 변경 · 빈 공간 클릭: 전체(모든 섹터) 보기

@@ -41,3 +41,13 @@
   background: linear-gradient(180deg, #EF5C36 5.56%, rgba(241,189,200,0.28) 100%);
 }
 .rkDay{ font-weight:700; font-size:20px; color:#B0BBD5; }
+
+.rkEmpty{
+  grid-column: 1 / -1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  font-weight: 800;
+}

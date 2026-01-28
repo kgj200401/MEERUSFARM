@@ -1,44 +1,14 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./farmPage.css";
 import FarmHeader from "./FarmHeader";
 import FarmLeftInfo from "./FarmLeftInfo";
 import FarmRight from "./FarmRight";
 import LogsPanel from "./LogsPanel"; // ✅ 추가
-
-const MOCK_FARMS = [
-  { id: 1, name: "Farm1" },
-  { id: 2, name: "Farm2" },
-  { id: 3, name: "Farm3" },
-];
-
-export const MOCK_SECTOR_ENV = {
-  1: {
-    "A-1": { pest: 12, temp: 23, humid: 61, npk: 1.4, ph: 6.1, light: 580 },
-    "A-2": { pest: 30, temp: 25, humid: 70, npk: 1.5, ph: 6.0, light: 600 },
-    "A-3": { pest: 18, temp: 22, humid: 55, npk: 1.7, ph: 6.2, light: 520 },
-    "A-4": { pest: 16, temp: 21, humid: 59, npk: 1.6, ph: 6.1, light: 560 },
-    "B-1": { pest: 50, temp: 24, humid: 62, npk: 1.5, ph: 6.0, light: 610 },
-    "B-2": { pest: 22, temp: 23, humid: 58, npk: 1.4, ph: 6.1, light: 590 },
-    "B-3": { pest: 18, temp: 21, humid: 57, npk: 1.6, ph: 6.2, light: 540 },
-    "B-4": { pest: 9, temp: 20, humid: 53, npk: 1.5, ph: 6.0, light: 500 },
-    "C-1": { pest: 3, temp: 20, humid: 50, npk: 1.3, ph: 5.9, light: 480 },
-    "C-2": { pest: 4, temp: 20, humid: 51, npk: 1.4, ph: 6.0, light: 490 },
-    "C-3": { pest: 7, temp: 21, humid: 52, npk: 1.4, ph: 6.0, light: 510 },
-    "C-4": { pest: 9, temp: 22, humid: 54, npk: 1.5, ph: 6.1, light: 520 },
-  },
-};
-
-const MOCK_LOGS = [
-  { id: 1, title: "잿빛 곰팡이병 방제 작업 시작", workType: "방제", farmId: 1, farmName: "Farm1", sector: "전체", at: "2026-01-19 07:50:20" },
-  { id: 2, title: "잿빛 곰팡이병 증상 출현", workType: "병해충", farmId: 1, farmName: "Farm1", sector: "A-3", at: "2026-01-19 07:30:20" },
-  { id: 3, title: "습도 70% 이상 1시간 경과", workType: "스마트팜 환경", farmId: 1, farmName: "Farm1", sector: "B-1", at: "2026-01-19 07:50:20" },
-  { id: 4, title: "장애물 발견", workType: "기타 이슈", farmId: 1, farmName: "Farm1", sector: "C-4", at: "2026-01-19 07:03:40" },
-];
+import { api } from "../../lib/api";
 
 export const METRIC_KEYS = ["pest", "temp", "humid", "npk", "ph", "light"];
 
-function minMaxOfFarm(farmId) {
-  const map = MOCK_SECTOR_ENV[farmId] || {};
+function minMaxOfFarm(map) {
   const sectors = Object.values(map);
   if (sectors.length === 0) return null;
 
@@ -62,47 +32,131 @@ function minMaxOfFarm(farmId) {
 }
 
 export default function FarmPage() {
-  const [selectedFarmId, setSelectedFarmId] = useState(1);
+  const [farms, setFarms] = useState([]);
+  const [selectedFarmId, setSelectedFarmId] = useState(null);
   const [selectedSector, setSelectedSector] = useState(null);
   const [metricKey, setMetricKey] = useState("pest");
-
-  const farms = MOCK_FARMS;
+  const [sectorEnvMap, setSectorEnvMap] = useState({});
+  const [farmLogs, setFarmLogs] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   const selectedFarm = useMemo(
-    () => farms.find((f) => f.id === selectedFarmId) || farms[0],
+    () => farms.find((f) => f.id === selectedFarmId) || farms[0] || null,
     [farms, selectedFarmId]
   );
 
-  const sectorEnvMap = useMemo(
-    () => MOCK_SECTOR_ENV[selectedFarm.id] || {},
-    [selectedFarm]
-  );
+  useEffect(() => {
+    let alive = true;
+    const loadFarms = async () => {
+      try {
+        const res = await api.get("/api/farms");
+        const list = (res.data?.farms || []).map((f) => ({
+          id: f.farmId ?? f.id,
+          name: f.name || f.address || `Farm ${f.farmId ?? f.id}`,
+          address: f.address,
+        }));
+        if (!alive) return;
+        setFarms(list);
+        setSelectedFarmId(list[0]?.id ?? null);
+      } catch (err) {
+        if (!alive) return;
+        setFarms([]);
+        setSelectedFarmId(null);
+      } finally {
+        if (alive) setLoading(false);
+      }
+    };
+    loadFarms();
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedFarm?.id) {
+      setSectorEnvMap({});
+      setFarmLogs([]);
+      return;
+    }
+
+    let alive = true;
+    const loadFarmData = async () => {
+      try {
+        const [sectorsRes, logsRes] = await Promise.all([
+          api.get(`/api/farms/${selectedFarm.id}/sectors`),
+          api.get(`/api/farms/${selectedFarm.id}/logs`),
+        ]);
+
+        const sectors = sectorsRes.data?.sectors || [];
+        const nextMap = {};
+        sectors.forEach((s) => {
+          const key = s.name || `${s.row}-${s.col}`;
+          const npk = s.soilNpk;
+          let npkValue = null;
+          if (npk && typeof npk === "object") {
+            const vals = [npk.n, npk.p, npk.k].filter((v) => typeof v === "number");
+            npkValue = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+          } else if (typeof npk === "number") {
+            npkValue = npk;
+          }
+
+          nextMap[key] = {
+            pest: s.pest,
+            temp: s.temperature,
+            humid: s.humidity,
+            npk: npkValue,
+            ph: s.soilPh,
+            light: s.illumination,
+          };
+        });
+
+        const logs = logsRes.data?.logs || [];
+        const formattedLogs = logs.map((l) => ({
+          id: l.logId,
+          title: l.title,
+          workType: l.category,
+          farmId: l.farmId,
+          farmName: selectedFarm.name,
+          sector: l.sectorId ? String(l.sectorId) : "전체",
+          at: l.createdAt?.replace("T", " ") || l.createdAt || "",
+        }));
+
+        if (!alive) return;
+        setSectorEnvMap(nextMap);
+        setFarmLogs(formattedLogs);
+      } catch (err) {
+        if (!alive) return;
+        setSectorEnvMap({});
+        setFarmLogs([]);
+      }
+    };
+
+    loadFarmData();
+    return () => { alive = false; };
+  }, [selectedFarm?.id, selectedFarm?.name]);
 
   const leftValue = useMemo(() => {
+    if (!selectedFarm) return null;
     if (selectedSector) {
       const env = sectorEnvMap[selectedSector];
       return { mode: "SINGLE", single: env || null };
     }
-    return { mode: "RANGE", range: minMaxOfFarm(selectedFarm.id) };
+    return { mode: "RANGE", range: minMaxOfFarm(sectorEnvMap) };
   }, [selectedFarm, selectedSector, sectorEnvMap]);
-
-  const farmLogs = useMemo(
-    () => MOCK_LOGS.filter((l) => l.farmId === selectedFarm.id),
-    [selectedFarm]
-  );
 
   return (
     <div className="panel sectorPanel" > 
       <div className="farmPage">
         <FarmHeader
           farms={farms}
-          selectedFarmId={selectedFarm.id}
+          selectedFarmId={selectedFarm?.id}
           onFarmChange={(id) => {
             setSelectedFarmId(id);
             setSelectedSector(null);
           }}
         />
 
+        {!loading && farms.length === 0 ? (
+          <div className="farmEmpty">현재 값이 없습니다.</div>
+        ) : (
         <div className="farmLayout">
           <FarmLeftInfo
             metricKey={metricKey}
@@ -122,6 +176,7 @@ export default function FarmPage() {
             <LogsPanel logs={farmLogs} isAll={false} />
           </div>
         </div>
+        )}
       </div>
     </div>
   );

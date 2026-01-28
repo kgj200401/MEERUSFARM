@@ -2,24 +2,41 @@ import "./topbar.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Bell, ChevronDown, User, LayoutGrid, Circle, ImageUp, ChevronLeft } from "lucide-react";
+import { api } from "../../lib/api";
 
 export default function Topbar({ user }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState(null); // null | "upload" | "farms" | "robots"
   const [uploadStatus, setUploadStatus] = useState("idle"); // idle | processing | done
+  const [farmList, setFarmList] = useState(null);
   const wrapRef = useRef(null);
 
   const displayName = user?.name || user?.username || "User";
   const role = user?.role || "Admin";
   const avatarUrl = user?.profileImageUrl || user?.profile_image || user?.avatarUrl || "";
 
+  useEffect(() => {
+    let alive = true;
+    const loadFarms = async () => {
+      try {
+        const res = await api.get("/api/farms");
+        const list = (res.data?.farms || []).map((f) => ({
+          id: f.farmId ?? f.id,
+          name: f.name || f.address || `Farm ${f.farmId ?? f.id}`,
+        }));
+        if (alive) setFarmList(list);
+      } catch (err) {
+        if (alive) setFarmList([]);
+      }
+    };
+    loadFarms();
+    return () => { alive = false; };
+  }, []);
+
   const farms = useMemo(
-    () => user?.farms || user?.farmList || user?.farm_list || [
-      { id: "F1", name: "Farm 1" },
-      { id: "F2", name: "Farm 2" },
-    ],
-    [user]
+    () => (farmList ?? user?.farms ?? user?.farmList ?? user?.farm_list ?? []),
+    [farmList, user]
   );
 
   const robots = useMemo(

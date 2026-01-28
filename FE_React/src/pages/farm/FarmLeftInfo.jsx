@@ -24,6 +24,11 @@ function fmt(metricKey, v) {
 }
 
 export default function FarmLeftInfo({ metricKey, onSelectMetric, valueModel }) {
+  const isEmpty =
+    !valueModel ||
+    (valueModel.mode === "RANGE" && !valueModel.range) ||
+    (valueModel.mode === "SINGLE" && !valueModel.single);
+
   const getValueText = (k) => {
     if (!valueModel) return "-";
 
@@ -39,6 +44,7 @@ export default function FarmLeftInfo({ metricKey, onSelectMetric, valueModel }) 
 
   return (
     <div className="farmLeft">
+      {isEmpty ? <div className="leftEmpty">현재 값이 없습니다.</div> : null}
       <div className="leftStack">
         {METRICS.map((m) => {
           const active = metricKey === m.key;

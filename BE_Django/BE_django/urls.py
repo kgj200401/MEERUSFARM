@@ -8,6 +8,9 @@ urlpatterns = [
     path("api/", include("accounts.urls")),
     path("api/", include("robots.urls")),
     path("api/", include("farms.urls")),
+    path("api/", include("faqs.urls")),
+    path("api/", include("chats.urls")),
+    path("api/", include("reports.urls")),
     
 ]
 if settings.DEBUG:

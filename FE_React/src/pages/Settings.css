@@ -29,6 +29,7 @@
 .settingsLeftInner{
   display: flex;
   flex-direction: column;
+  gap: 18px;
 }
 
 .settingsItem{
@@ -36,13 +37,24 @@
   border: 0;
   background: transparent;
   text-align: left;
-  padding: 16px 12px;
+  padding: 20px 12px;
   display: grid;
   grid-template-columns: 56px 1fr 56px;
   gap: 14px;
   cursor: pointer;
   border-radius: 14px;
   transition: background .15s ease;
+  position: relative;
+}
+
+.settingsItem + .settingsItem::before{
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: -9px;
+  height: 1px;
+  background: #eef1f5;
 }
 
 .settingsItem:hover{

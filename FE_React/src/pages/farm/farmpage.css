@@ -422,3 +422,34 @@
 .farmPage{
   min-height: calc(100vh - 90px); /* Topbar 높이에 맞게 값 조정 */
 }
+
+.leftEmpty{
+  margin: 4px 6px 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #64748b;
+  font-weight: 900;
+  font-size: 12px;
+}
+
+.sectorEmpty{
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  color: #94a3b8;
+  font-weight: 1000;
+}
+
+.farmEmpty{
+  margin-top: 18px;
+  padding: 18px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid #eef1f5;
+  color: #94a3b8;
+  font-weight: 1000;
+  text-align: center;
+}
