@@ -2,15 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MapPin, Bot, Scissors, Plus } from "lucide-react";
 import { api } from "../../lib/api";
-import {
-  fetchFarms,
-  fetchSectors,
-  fetchRobotsByFarm,
-  createFarm,
-  createRobot,
-  createSector,
-  updateFarm,
-} from "../../lib/dataApi";
+import { fetchFarms } from "../../lib/dataApi";
 
 function sendSerialWarning(serial) {
   api
@@ -87,73 +79,126 @@ export default function ProvisionSettings() {
     row: 1,
     column: 1,
   });
+  const [selectedFarmId, setSelectedFarmId] = useState("");
+
+  const loadAll = async (mountedRef) => {
+    setLoading(true);
+    try {
+      const farmList = await fetchFarms();
+      if (!mountedRef.current) return;
+      const normalized = farmList.map((f) => ({
+        id: f.farmId || f.id,
+        name: f.name || f.address || `Farm ${f.farmId || f.id}`,
+        address: f.address || "",
+        row: f.row || 1,
+        column: f.column || 1,
+        floors: f.floors || 1,
+      }));
+      setFarms(normalized);
+
+      const sectorChunks = await Promise.all(
+        normalized.map(async (f) => {
+          const res = await api.get(`/api/farms/${f.id}/sectors`);
+          const list = res.data?.sectors || [];
+          return list.map((s) => ({
+            id: s.sectorId || s.id,
+            name: s.name,
+            farmId: f.id,
+            row: s.row || 1,
+            column: s.col || 1,
+          }));
+        })
+      );
+      if (mountedRef.current) setSectors(sectorChunks.flat());
+
+      const robotChunks = await Promise.all(
+        normalized.map(async (f) => {
+          const res = await api.get(`/api/robots/farms/${f.id}`);
+          const list = res.data?.robots || [];
+          return list.map((r) => ({
+            id: r.robotId || r.id,
+            name: r.name || r.SN || `Robot ${r.robotId || r.id}`,
+            serial: r.SN || "",
+            farmId: f.id,
+            mode: r.mode || "Auto",
+          }));
+        })
+      );
+      if (mountedRef.current) setRobots(robotChunks.flat());
+    } catch (e) {
+      if (mountedRef.current) {
+        setFarms([]);
+        setSectors([]);
+        setRobots([]);
+      }
+    } finally {
+      if (mountedRef.current) setLoading(false);
+    }
+  };
 
   useEffect(() => {
+    const mountedRef = { current: true };
+    loadAll(mountedRef);
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onFocus = () => {
+      const mountedRef = { current: true };
+      loadAll(mountedRef);
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, []);
+
+  const currentFarm = useMemo(
+    () => farms.find((f) => String(f.id) === String(sectorForm.farmId)),
+    [farms, sectorForm.farmId]
+  );
+  const selectedFarm = useMemo(
+    () => farms.find((f) => String(f.id) === String(selectedFarmId)),
+    [farms, selectedFarmId]
+  );
+
+  useEffect(() => {
+    if (!sectorModalOpen || !sectorForm.farmId) return;
     let mounted = true;
     const load = async () => {
-      setLoading(true);
       try {
-        const farmList = await fetchFarms();
+        const res = await api.get(`/api/farms/${sectorForm.farmId}/sectors`);
+        const list = res.data?.sectors || [];
         if (!mounted) return;
-        const normalized = farmList.map((f) => ({
-          id: f.farmId || f.id,
-          name: f.name || f.address || `Farm ${f.farmId || f.id}`,
-          address: f.address || "",
-          row: f.row || 1,
-          column: f.column || 1,
-          floors: f.floors || 1,
-        }));
-        setFarms(normalized);
-
-        const sectorChunks = await Promise.all(
-          normalized.map(async (f) => {
-            const res = await fetchSectors(f.id);
-            const list = res?.sectors || [];
-            return list.map((s) => ({
-              id: s.sectorId || s.id,
-              name: s.name,
-              farmId: f.id,
-              row: s.row || 1,
-              column: s.col || 1,
-            }));
-          })
-        );
-        if (mounted) setSectors(sectorChunks.flat());
-
-        const robotChunks = await Promise.all(
-          normalized.map(async (f) => {
-            const res = await fetchRobotsByFarm(f.id);
-            const list = res?.robots || [];
-            return list.map((r) => ({
-              id: r.robotId || r.id,
-              name: r.name || r.SN || `Robot ${r.robotId || r.id}`,
-              serial: r.SN || "",
-              farmId: f.id,
-              mode: r.mode || "Auto",
-            }));
-          })
-        );
-        if (mounted) setRobots(robotChunks.flat());
-      } catch (e) {
-        if (mounted) {
-          setFarms([]);
-          setSectors([]);
-          setRobots([]);
-        }
-      } finally {
-        if (mounted) setLoading(false);
-      }
+        setSectors((current) => {
+          const others = current.filter((s) => String(s.farmId) !== String(sectorForm.farmId));
+          const mapped = list.map((s) => ({
+            id: s.sectorId || s.id,
+            name: s.name,
+            farmId: sectorForm.farmId,
+            row: s.row || 1,
+            column: s.col || 1,
+          }));
+          return [...others, ...mapped];
+        });
+      } catch {}
     };
     load();
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [sectorModalOpen, sectorForm.farmId]);
 
-  const currentFarm = useMemo(
-    () => farms.find((f) => f.id === sectorForm.farmId),
-    [farms, sectorForm.farmId]
-  );
+  useEffect(() => {
+    if (!sectorForm.farmId) return;
+    setSelectedFarmId(String(sectorForm.farmId));
+  }, [sectorForm.farmId]);
+
+  useEffect(() => {
+    if (selectedFarmId) return;
+    if (farms.length === 0) return;
+    setSelectedFarmId(String(farms[0].id));
+  }, [farms, selectedFarmId]);
 
   const openFarmModal = () => {
     setFarmForm((prev) => ({
@@ -202,10 +247,28 @@ export default function ProvisionSettings() {
       openAlert("농장을 먼저 추가해 주세요.");
       return;
     }
+    const nextFarmId = sectorForm.farmId || list[0]?.id || "";
     setSectorForm((prev) => ({
       ...prev,
-      farmId: prev.farmId || list[0]?.id || "",
+      farmId: nextFarmId,
     }));
+    setSelectedFarmId(String(nextFarmId));
+    // 선택된 농장의 섹터 배치를 팝업에서 바로 볼 수 있도록 갱신
+    try {
+      const res = await api.get(`/api/farms/${nextFarmId}/sectors`);
+      const sectorList = res.data?.sectors || [];
+      setSectors((current) => {
+        const others = current.filter((s) => String(s.farmId) !== String(nextFarmId));
+        const mapped = sectorList.map((s) => ({
+          id: s.sectorId || s.id,
+          name: s.name,
+          farmId: nextFarmId,
+          row: s.row || 1,
+          column: s.col || 1,
+        }));
+        return [...others, ...mapped];
+      });
+    } catch {}
     setSectorModalOpen(true);
   };
 
@@ -233,8 +296,8 @@ export default function ProvisionSettings() {
         column: farmForm.column,
         floors: 1,
       };
-      const res = await createFarm(payload);
-      const farmId = res?.farmId;
+      const res = await api.post("/api/farms", payload);
+      const farmId = res.data?.farmId;
       const newFarm = {
         id: farmId,
         name: farmForm.name || farmForm.address,
@@ -264,13 +327,13 @@ export default function ProvisionSettings() {
     }
 
     try {
-      const res = await createRobot({
+      const res = await api.post("/api/robots", {
         farmId: robotForm.farmId,
         name: robotForm.name || serial,
         SN: serial,
         mode: robotForm.mode,
       });
-      const robotId = res?.robotId;
+      const robotId = res.data?.robotId;
       setRobots((prev) => [
         ...prev,
         {
@@ -337,14 +400,14 @@ export default function ProvisionSettings() {
 
   const addSector = async (expand) => {
     try {
-      const res = await createSector(sectorForm.farmId, {
+      const res = await api.post(`/api/farms/${sectorForm.farmId}/sectors`, {
         name: sectorForm.name,
         row: sectorForm.row,
         col: sectorForm.column,
       });
-      const sectorId = res?.sectorId;
+      const sectorId = res.data?.sectorId;
       if (expand) {
-        await updateFarm(sectorForm.farmId, {
+        await api.patch(`/api/farms/${sectorForm.farmId}`, {
           row: Math.max(currentFarm.row, sectorForm.row),
           column: Math.max(currentFarm.column, sectorForm.column),
         });
@@ -384,12 +447,12 @@ export default function ProvisionSettings() {
     [sectors]
   );
 
-  const mapFarm = currentFarm || farms[0];
+  const mapFarm = selectedFarm || currentFarm || farms[0];
   const sectorRows = sectors
-    .filter((s) => s.farmId === mapFarm?.id)
+    .filter((s) => String(s.farmId) === String(mapFarm?.id))
     .map((s) => Number(s.row) || 1);
   const sectorCols = sectors
-    .filter((s) => s.farmId === mapFarm?.id)
+    .filter((s) => String(s.farmId) === String(mapFarm?.id))
     .map((s) => Number(s.column) || 1);
 
   const maxRow = Math.max(1, ...sectorRows);
@@ -517,7 +580,7 @@ export default function ProvisionSettings() {
               }}
             >
               {sectors
-                .filter((s) => s.farmId === mapFarm?.id)
+                .filter((s) => String(s.farmId) === String(mapFarm?.id))
                 .map((s, idx) => (
                   <div
                     key={s.id}
@@ -666,6 +729,7 @@ export default function ProvisionSettings() {
                 <input type="number" min="1" value={sectorForm.column} onChange={onSectorChange("column")} />
               </label>
             </div>
+
             <div className="provModalActions">
               <button type="button" className="provModalGhost" onClick={() => setSectorModalOpen(false)}>
                 취소

@@ -11,14 +11,63 @@ import FarmRight from "../farm/FarmRight.jsx";
 import LogTable from "./LogTable.jsx";
 import { fetchFarms, fetchSectors, fetchFarmLogs, fetchRobotsByFarm, fetchRobotSchedules } from "../../lib/dataApi";
 
+function normalizeNpk(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "number") return value;
+  if (typeof value === "object") {
+    if (typeof value.n === "number") return value.n;
+    if (typeof value.N === "number") return value.N;
+    const n = value.n ?? value.N;
+    const p = value.p ?? value.P;
+    const k = value.k ?? value.K;
+    const nums = [n, p, k].filter((v) => typeof v === "number");
+    if (nums.length) return nums.reduce((a, b) => a + b, 0) / nums.length;
+  }
+  return null;
+}
+
+function normalizeNpkObj(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "number") {
+    return { n: value, p: value, k: value, avg: value };
+  }
+  if (typeof value === "object") {
+    const n = value.n ?? value.N;
+    const p = value.p ?? value.P;
+    const k = value.k ?? value.K;
+    const nums = [n, p, k].filter((v) => typeof v === "number");
+    if (nums.length) {
+      const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
+      return { n, p, k, avg };
+    }
+  }
+  return null;
+}
+
+function rowLabelFromNumber(n) {
+  let num = Number(n);
+  if (!Number.isFinite(num) || num <= 0) return "";
+  let label = "";
+  while (num > 0) {
+    const rem = (num - 1) % 26;
+    label = String.fromCharCode(65 + rem) + label;
+    num = Math.floor((num - 1) / 26);
+  }
+  return label;
+}
+
 function buildSectorEnvMap(sectors) {
   const map = {};
   sectors.forEach((s) => {
-    map[s.name] = {
+    const rowLabel = rowLabelFromNumber(s.row);
+    const col = s.col ?? s.column;
+    const key = rowLabel && col ? `${rowLabel}-${col}` : s.name;
+    map[key] = {
       pest: s.pest ?? 0,
       temp: s.temperature ?? 0,
       humid: s.humidity ?? 0,
-      npk: typeof s.soilNpk === "number" ? s.soilNpk : s.soilNpk?.n ?? 0,
+      npk: normalizeNpk(s.soilNpk),
+      npkObj: normalizeNpkObj(s.soilNpk),
       ph: s.soilPh ?? 0,
       light: s.illumination ?? 0,
     };
@@ -43,6 +92,21 @@ function toEtaText(startAt) {
   const hours = Math.floor(mins / 60);
   const remain = mins % 60;
   return `${hours}시간 ${remain}분 후`;
+}
+
+function formatNpkValue(value) {
+  if (value === null || value === undefined) return "-";
+  if (typeof value === "number") return value.toFixed(1);
+  if (typeof value === "object") {
+    const n = value.N ?? value.n;
+    const p = value.P ?? value.p;
+    const k = value.K ?? value.k;
+    const parts = [n, p, k].map((v) =>
+      typeof v === "number" ? v.toFixed(1) : "-"
+    );
+    return parts.join(":");
+  }
+  return "-";
 }
 
 export default function DashboardPage() {
@@ -77,6 +141,8 @@ export default function DashboardPage() {
           id: f.farmId || f.id,
           name: f.name || f.address || `Farm ${f.farmId || f.id}`,
           environment: f.environment || {},
+          row: f.row ?? 0,
+          column: f.column ?? 0,
         }));
         if (!mounted) return;
         setFarms(normalized);
@@ -101,7 +167,7 @@ export default function DashboardPage() {
         const metricItems = [
           { key: "temp", label: "온도", value: env.totalTemperature ?? "-", unit: "°C", Icon: Thermometer, iconColor: "#ef4444", iconBg: "#fef2f2" },
           { key: "hum", label: "습도", value: env.totalHumidity ?? "-", unit: "%", Icon: Droplets, iconColor: "#3b82f6", iconBg: "#eff6ff" },
-          { key: "npk", label: "NPK", value: env.NPK ?? "-", unit: "dS/m", Icon: TestTubes, iconColor: "#f59e0b", iconBg: "#fff7ed" },
+          { key: "npk", label: "NPK", value: formatNpkValue(env.NPK), unit: "%", Icon: TestTubes, iconColor: "#f59e0b", iconBg: "#fff7ed" },
           { key: "ph", label: "산도", value: env.pH ?? "-", unit: "pH", Icon: Leaf, iconColor: "#22c55e", iconBg: "#ecfdf3" },
           { key: "lux", label: "조도", value: env.illumination ?? "-", unit: "μmol", Icon: Sun, iconColor: "#f59e0b", iconBg: "#fff7ed" },
         ];
@@ -134,7 +200,7 @@ export default function DashboardPage() {
             return items.map((s) => ({
               id: s.scheduleId || s.id,
               title: `${farm?.name || "Farm"} 순찰`,
-              robotName: r.SN || `Robot ${r.robotId || r.id}`,
+              robotName: (() => { const rawName = (r.name || "").trim(); const serial = (r.SN || "").trim(); return rawName && rawName !== serial ? rawName : `Robot ${r.robotId || r.id}`; })(),
               startAt: s.time,
               etaText: toEtaText(s.time),
               isActive: false,
@@ -156,6 +222,11 @@ export default function DashboardPage() {
       mounted = false;
     };
   }, [selectedFarmId, farms]);
+
+  const selectedFarm = useMemo(
+    () => farms.find((f) => f.id === selectedFarmId) || farms[0],
+    [farms, selectedFarmId]
+  );
 
   if (!selectedFarmId) {
     return (
@@ -183,6 +254,8 @@ export default function DashboardPage() {
           sectorEnvMap={sectorEnvMap}
           selectedSector={selectedSector}
           onSelectSector={setSelectedSector}
+          maxRows={selectedFarm?.row}
+          maxCols={selectedFarm?.column}
         />
         <RiskChart title="병해충 위험도" points={riskPoints} rangeLabel="7 Days" />
       </div>
@@ -195,3 +268,4 @@ export default function DashboardPage() {
     </div>
   );
 }
+

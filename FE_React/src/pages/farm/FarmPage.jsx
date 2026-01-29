@@ -13,18 +13,58 @@ function normalizeNpk(value) {
   if (typeof value === "number") return value;
   if (typeof value === "object") {
     if (typeof value.n === "number") return value.n;
+    if (typeof value.N === "number") return value.N;
+    const n = value.n ?? value.N;
+    const p = value.p ?? value.P;
+    const k = value.k ?? value.K;
+    const nums = [n, p, k].filter((v) => typeof v === "number");
+    if (nums.length) return nums.reduce((a, b) => a + b, 0) / nums.length;
   }
   return null;
+}
+
+function normalizeNpkObj(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "number") {
+    return { n: value, p: value, k: value, avg: value };
+  }
+  if (typeof value === "object") {
+    const n = value.n ?? value.N;
+    const p = value.p ?? value.P;
+    const k = value.k ?? value.K;
+    const nums = [n, p, k].filter((v) => typeof v === "number");
+    if (nums.length) {
+      const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
+      return { n, p, k, avg };
+    }
+  }
+  return null;
+}
+
+function rowLabelFromNumber(n) {
+  let num = Number(n);
+  if (!Number.isFinite(num) || num <= 0) return "";
+  let label = "";
+  while (num > 0) {
+    const rem = (num - 1) % 26;
+    label = String.fromCharCode(65 + rem) + label;
+    num = Math.floor((num - 1) / 26);
+  }
+  return label;
 }
 
 function buildSectorEnvMap(sectors) {
   const map = {};
   sectors.forEach((s) => {
-    map[s.name] = {
+    const rowLabel = rowLabelFromNumber(s.row);
+    const col = s.col ?? s.column;
+    const key = rowLabel && col ? `${rowLabel}-${col}` : s.name;
+    map[key] = {
       pest: s.pest ?? 0,
       temp: s.temperature ?? 0,
       humid: s.humidity ?? 0,
       npk: normalizeNpk(s.soilNpk),
+      npkObj: normalizeNpkObj(s.soilNpk),
       ph: s.soilPh ?? 0,
       light: s.illumination ?? 0,
     };
@@ -55,6 +95,28 @@ function minMaxOfFarm(sectorEnvMap) {
   return init;
 }
 
+function avgNpkFromMap(sectorEnvMap) {
+  const values = Object.values(sectorEnvMap || {});
+  if (values.length === 0) return null;
+  const numsN = [];
+  const numsP = [];
+  const numsK = [];
+  values.forEach((v) => {
+    const obj = v?.npkObj;
+    if (!obj) return;
+    if (typeof obj.n === "number") numsN.push(obj.n);
+    if (typeof obj.p === "number") numsP.push(obj.p);
+    if (typeof obj.k === "number") numsK.push(obj.k);
+  });
+  if (!numsN.length && !numsP.length && !numsK.length) return null;
+  const avg = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
+  return {
+    n: numsN.length ? avg(numsN) : null,
+    p: numsP.length ? avg(numsP) : null,
+    k: numsK.length ? avg(numsK) : null,
+  };
+}
+
 export default function FarmPage() {
   const [farms, setFarms] = useState([]);
   const [selectedFarmId, setSelectedFarmId] = useState(null);
@@ -75,6 +137,8 @@ export default function FarmPage() {
           id: f.farmId || f.id,
           name: f.name || f.address || `Farm ${f.farmId || f.id}`,
           address: f.address || "",
+          row: f.row ?? 0,
+          column: f.column ?? 0,
         }));
         setFarms(normalized);
         setSelectedFarmId(normalized[0]?.id || null);
@@ -137,7 +201,11 @@ export default function FarmPage() {
       const env = sectorEnvMap[selectedSector];
       return { mode: "SINGLE", single: env || null };
     }
-    return { mode: "RANGE", range: minMaxOfFarm(sectorEnvMap) };
+    return {
+      mode: "RANGE",
+      range: minMaxOfFarm(sectorEnvMap),
+      npkRatio: avgNpkFromMap(sectorEnvMap),
+    };
   }, [selectedSector, sectorEnvMap]);
 
   if (loading && farms.length === 0) {
@@ -177,6 +245,8 @@ export default function FarmPage() {
               sectorEnvMap={sectorEnvMap}
               selectedSector={selectedSector}
               onSelectSector={setSelectedSector}
+              maxRows={selectedFarm?.row}
+              maxCols={selectedFarm?.column}
             />
 
             <LogsPanel logs={farmLogs} isAll={false} />

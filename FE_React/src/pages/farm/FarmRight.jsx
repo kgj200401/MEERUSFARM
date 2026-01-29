@@ -4,12 +4,24 @@ import { ChevronDown } from "lucide-react";
 const ROWS = ["A", "B", "C"];
 const COLS = [1, 2, 3, 4];
 
+function rowLabelFromNumber(n) {
+  let num = Number(n);
+  if (!Number.isFinite(num) || num <= 0) return "";
+  let label = "";
+  while (num > 0) {
+    const rem = (num - 1) % 26;
+    label = String.fromCharCode(65 + rem) + label;
+    num = Math.floor((num - 1) / 26);
+  }
+  return label;
+}
+
 function unitOf(metricKey) {
   switch (metricKey) {
     case "pest": return "%";
     case "temp": return "°C";
     case "humid": return "%";
-    case "npk": return "ds/m";
+    case "npk": return "%";
     case "ph": return "pH";
     case "light": return "μmol";
     default: return "";
@@ -20,6 +32,28 @@ function fmt(metricKey, v) {
   if (v === null || v === undefined) return "";
   if (metricKey === "ph" || metricKey === "npk") return Number(v).toFixed(1);
   return String(v);
+}
+
+function fmtNpkRatio(obj) {
+  if (!obj) return "";
+  const toNum = (val) => (val === null || val === undefined ? null : Number(val));
+  const n = toNum(obj.n);
+  const p = toNum(obj.p);
+  const k = toNum(obj.k);
+  if (n === null && p === null && k === null) return "";
+  const fmtVal = (val) => (val === null || Number.isNaN(val) ? "-" : Number(val).toFixed(1));
+  return `${fmtVal(n)}:${fmtVal(p)}:${fmtVal(k)}`;
+}
+
+function npkValueForColor(env) {
+  if (!env) return null;
+  const obj = env.npkObj;
+  if (obj && typeof obj.avg === "number") return obj.avg;
+  if (obj) {
+    const nums = [obj.n, obj.p, obj.k].filter((v) => typeof v === "number");
+    if (nums.length) return nums.reduce((a, b) => a + b, 0) / nums.length;
+  }
+  return typeof env.npk === "number" ? env.npk : null;
 }
 
 function colorByMetric(metricKey, v) {
@@ -71,6 +105,8 @@ export default function FarmRight({
   sectorEnvMap = {},
   selectedSector,
   onSelectSector,
+  maxRows,
+  maxCols,
 }) {
   const [metricOpen, setMetricOpen] = useState(false);
   const unit = unitOf(metricKey);
@@ -86,6 +122,18 @@ export default function FarmRight({
   );
 
   const { rows, cols } = useMemo(() => {
+    const safeMaxRows = Number(maxRows) > 0 ? Number(maxRows) : null;
+    const safeMaxCols = Number(maxCols) > 0 ? Number(maxCols) : null;
+    if (safeMaxRows || safeMaxCols) {
+      const nextRows = safeMaxRows
+        ? Array.from({ length: safeMaxRows }, (_, i) => rowLabelFromNumber(i + 1))
+        : ROWS;
+      const nextCols = safeMaxCols
+        ? Array.from({ length: safeMaxCols }, (_, i) => i + 1)
+        : COLS;
+      return { rows: nextRows, cols: nextCols };
+    }
+
     const keys = Object.keys(sectorEnvMap || {});
     if (keys.length === 0) return { rows: ROWS, cols: COLS };
 
@@ -117,7 +165,7 @@ export default function FarmRight({
       : COLS;
 
     return { rows: nextRows, cols: nextCols };
-  }, [sectorEnvMap]);
+  }, [sectorEnvMap, maxRows, maxCols]);
 
   const gridTemplateColumns = useMemo(
     () => `44px repeat(${cols.length || 1}, minmax(160px, 1fr))`,
@@ -171,7 +219,7 @@ export default function FarmRight({
       >
         <div className="sectorGridInner">
           <div className="sectorGridTop" style={{ gridTemplateColumns }}>
-            <div />
+            <div className="sectorCorner" />
             {cols.map((c) => (
               <div key={c} className="sectorColLabel">{c}</div>
             ))}
@@ -185,13 +233,15 @@ export default function FarmRight({
                 const key = `${r}-${c}`;
                 const env = sectorEnvMap?.[key] ?? null;
                 const value = env?.[metricKey];
+                const npkRatio = metricKey === "npk" ? fmtNpkRatio(env?.npkObj) : "";
+                const metricValueForColor = metricKey === "npk" ? npkValueForColor(env) : value;
 
                 const hasSelection = !!selectedSector;
                 const isSelected = selectedSector === key;
 
                 const cellClass = hasSelection
-                  ? (isSelected ? colorByMetric(metricKey, value) : "cellGray")
-                  : colorByMetric(metricKey, value);
+                  ? (isSelected ? colorByMetric(metricKey, metricValueForColor) : "cellGray")
+                  : colorByMetric(metricKey, metricValueForColor);
 
                 return (
                   <button
@@ -202,8 +252,12 @@ export default function FarmRight({
                   >
                     {(!hasSelection || isSelected) ? (
                       <div className="sectorCellValue">
-                        {fmt(metricKey, value)}
-                        {fmt(metricKey, value) ? unit : ""}
+                        {metricKey === "npk"
+                          ? npkRatio
+                          : fmt(metricKey, value)}
+                        {metricKey === "npk"
+                          ? "%"
+                          : (fmt(metricKey, value) ? unit : "")}
                       </div>
                     ) : null}
                   </button>

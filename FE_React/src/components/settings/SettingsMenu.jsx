@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api } from "../../lib/api";
 
 function IconPlant() {
   return (
@@ -70,6 +71,40 @@ function Chevron() {
 export default function SettingsMenu() {
   const [alertsOn, setAlertsOn] = useState(true);
 
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      try {
+        const res = await api.get("/api/me/alarms");
+        const all = res?.data?.alarms?.all;
+        if (!mounted) return;
+        setAlertsOn(typeof all === "boolean" ? all : true);
+      } catch {
+        if (mounted) setAlertsOn(true);
+      }
+    };
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const onToggleAll = async (next) => {
+    setAlertsOn(next);
+    try {
+      await api.patch("/api/me/alarms", {
+        all: next,
+        batteryIssue: next,
+        obstacle: next,
+        temperatureRisk: next,
+        humidityRisk: next,
+        soilMoistureLow: next,
+      });
+    } catch {
+      // no-op
+    }
+  };
+
   const items = [
     { to: "farm", title: "스마트팜 설정", desc: "스마트팜 기본 설정", icon: <IconPlant /> },
     { to: "robot", title: "로봇 설정", desc: "자동화 및 제어 설정", icon: <IconRobot /> },
@@ -107,7 +142,7 @@ export default function SettingsMenu() {
                   <input
                     type="checkbox"
                     checked={alertsOn}
-                    onChange={(e) => setAlertsOn(e.target.checked)}
+                    onChange={(e) => onToggleAll(e.target.checked)}
                   />
                   <span className="settingsToggleTrack" />
                 </label>

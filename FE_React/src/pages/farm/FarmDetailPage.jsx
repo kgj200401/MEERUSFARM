@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "./farmDetail.css";
-import { fetchFarm, updateFarm } from "../../lib/dataApi";
+import { fetchFarm, updateFarm, deleteFarm } from "../../lib/dataApi";
 
 export default function FarmDetailPage() {
   const navigate = useNavigate();
@@ -57,6 +57,16 @@ export default function FarmDetailPage() {
     }
   };
 
+  const onDelete = async () => {
+    if (!window.confirm("이 농장을 삭제할까요? 관련 섹터/데이터가 함께 삭제됩니다.")) return;
+    try {
+      await deleteFarm(farmId);
+      navigate("/farm");
+    } catch {
+      // no-op
+    }
+  };
+
   if (loading && !farm) {
     return (
       <div className="detailPage">
@@ -74,6 +84,21 @@ export default function FarmDetailPage() {
   }
 
   const env = farm.environment || {};
+  const npkText = (() => {
+    const value = env.NPK;
+    if (value === null || value === undefined) return "-";
+    if (typeof value === "number") return value.toFixed(1);
+    if (typeof value === "object") {
+      const n = value.N ?? value.n;
+      const p = value.P ?? value.p;
+      const k = value.K ?? value.k;
+      const parts = [n, p, k].map((v) =>
+        typeof v === "number" ? v.toFixed(1) : "-"
+      );
+      return parts.join(":");
+    }
+    return "-";
+  })();
 
   return (
     <div className="detailPage">
@@ -85,6 +110,9 @@ export default function FarmDetailPage() {
         <div className="detailActions">
           <button type="button" className="detailGhost" onClick={() => navigate(-1)}>
             뒤로가기
+          </button>
+          <button type="button" className="detailDanger" onClick={onDelete}>
+            삭제
           </button>
           <button type="button" className="detailPrimary" onClick={onSave}>
             저장
@@ -140,7 +168,7 @@ export default function FarmDetailPage() {
             </div>
             <div className="detailStat">
               <span>NPK</span>
-              <strong>{env.NPK ?? "-"}</strong>
+              <strong>{npkText}</strong>
             </div>
             <div className="detailStat">
               <span>병해충</span>

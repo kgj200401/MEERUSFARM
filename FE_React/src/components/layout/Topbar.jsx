@@ -95,7 +95,7 @@ export default function Topbar({ user }) {
             const list = res?.robots || [];
             return list.map((r) => ({
               id: r.robotId || r.id,
-              name: r.SN || `Robot ${r.robotId || r.id}`,
+              name: r.name || r.SN || `Robot ${r.robotId || r.id}`,
               farmName: f.name,
               working: ["RUNNING", "AUTO"].includes((r.status || "").toUpperCase()),
             }));

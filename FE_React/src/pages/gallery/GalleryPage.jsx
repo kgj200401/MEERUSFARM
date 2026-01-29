@@ -1,13 +1,56 @@
 import { useEffect, useMemo, useState } from "react";
 import "./galleryPage.css";
-import { fetchFarms, fetchSectors, fetchSectorPhotos } from "../../lib/dataApi";
+import { fetchFarms, fetchSectors, fetchSectorPhotos, deletePhoto } from "../../lib/dataApi";
 
 export default function GalleryPage() {
+  const fallbackPhotos = useMemo(
+    () => [
+      {
+        id: "fallback-1",
+        imageUrl: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80",
+        status: "SAMPLE",
+        createdAt: "2026-01-29T09:00:00",
+      },
+      {
+        id: "fallback-2",
+        imageUrl: "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=1200&q=80",
+        status: "SAMPLE",
+        createdAt: "2026-01-29T09:10:00",
+      },
+      {
+        id: "fallback-3",
+        imageUrl: "https://images.unsplash.com/photo-1446071103084-c257b5f70672?auto=format&fit=crop&w=1200&q=80",
+        status: "SAMPLE",
+        createdAt: "2026-01-29T09:20:00",
+      },
+      {
+        id: "fallback-4",
+        imageUrl: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80",
+        status: "SAMPLE",
+        createdAt: "2026-01-29T09:30:00",
+      },
+      {
+        id: "fallback-5",
+        imageUrl: "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=80",
+        status: "SAMPLE",
+        createdAt: "2026-01-29T09:40:00",
+      },
+      {
+        id: "fallback-6",
+        imageUrl: "https://images.unsplash.com/photo-1470770903676-69b98201ea1c?auto=format&fit=crop&w=1200&q=80",
+        status: "SAMPLE",
+        createdAt: "2026-01-29T09:50:00",
+      },
+    ],
+    []
+  );
+
   const [farms, setFarms] = useState([]);
   const [selectedFarmId, setSelectedFarmId] = useState(null);
-  const [sectors, setSectors] = useState([]);
+  const [farmMenuOpen, setFarmMenuOpen] = useState(false);
+  const [sectorGalleries, setSectorGalleries] = useState([]);
   const [selectedSectorId, setSelectedSectorId] = useState(null);
-  const [photos, setPhotos] = useState([]);
+  const [selectedPhotoIdx, setSelectedPhotoIdx] = useState(0);
 
   useEffect(() => {
     let mounted = true;
@@ -39,12 +82,46 @@ export default function GalleryPage() {
         const res = await fetchSectors(selectedFarmId);
         const list = res?.sectors || [];
         if (!mounted) return;
-        setSectors(list);
-        setSelectedSectorId(list[0]?.sectorId || list[0]?.id || null);
+
+        const galleries = await Promise.all(
+          list.map(async (s) => {
+            const sectorId = s.sectorId || s.id;
+            try {
+              const photosRes = await fetchSectorPhotos(sectorId);
+              const raw = photosRes?.photos || [];
+              const photos = raw.length
+                ? raw
+                : fallbackPhotos.map((p) => ({
+                    ...p,
+                    id: `${sectorId}-${p.id}`,
+                  }));
+              return {
+                sectorId,
+                name: s.name,
+                photos,
+              };
+            } catch {
+              return {
+                sectorId,
+                name: s.name,
+                photos: fallbackPhotos.map((p) => ({
+                  ...p,
+                  id: `${sectorId}-${p.id}`,
+                })),
+              };
+            }
+          })
+        );
+
+        if (!mounted) return;
+        setSectorGalleries(galleries);
+        setSelectedSectorId(null);
+        setSelectedPhotoIdx(0);
       } catch {
         if (mounted) {
-          setSectors([]);
+          setSectorGalleries([]);
           setSelectedSectorId(null);
+          setSelectedPhotoIdx(0);
         }
       }
     };
@@ -52,67 +129,215 @@ export default function GalleryPage() {
     return () => {
       mounted = false;
     };
-  }, [selectedFarmId]);
-
-  useEffect(() => {
-    if (!selectedSectorId) return;
-    let mounted = true;
-    const load = async () => {
-      try {
-        const res = await fetchSectorPhotos(selectedSectorId);
-        const list = res?.photos || [];
-        if (mounted) setPhotos(list);
-      } catch {
-        if (mounted) setPhotos([]);
-      }
-    };
-    load();
-    return () => {
-      mounted = false;
-    };
-  }, [selectedSectorId]);
+  }, [selectedFarmId, fallbackPhotos]);
 
   const farmOptions = useMemo(() => farms, [farms]);
-  const sectorOptions = useMemo(
-    () => sectors.map((s) => ({ id: s.sectorId || s.id, name: s.name })),
-    [sectors]
+  const selectedFarm = useMemo(
+    () => farms.find((f) => f.id === selectedFarmId) || farms[0],
+    [farms, selectedFarmId]
   );
+  const selectedGallery = useMemo(
+    () => sectorGalleries.find((g) => g.sectorId === selectedSectorId) || null,
+    [sectorGalleries, selectedSectorId]
+  );
+
+  const selectedPhotos = selectedGallery?.photos || [];
+  const activePhoto = selectedPhotos[selectedPhotoIdx] || null;
+  const activeDate = activePhoto?.created_at || activePhoto?.createdAt || "";
+  const activeStatus = activePhoto?.status || "NORMAL";
+
+  const riskClass = activeStatus === "ABNORMAL" ? "riskHigh" : "riskLow";
+  const riskLabel = activeStatus === "ABNORMAL" ? "위험도: 높음" : "위험도: 낮음";
+
+  const onDeletePhoto = async () => {
+    if (!activePhoto) return;
+    const photoId = activePhoto.photoId || activePhoto.id;
+    if (!photoId) return;
+    if (!window.confirm("현재 선택한 이미지를 삭제할까요?")) return;
+    try {
+      await deletePhoto(photoId);
+      let nextPhotos = [];
+      setSectorGalleries((prev) =>
+        prev.map((g) => {
+          if (g.sectorId !== selectedSectorId) return g;
+          const updated = g.photos.filter((p) => (p.photoId || p.id) !== photoId);
+          nextPhotos = updated;
+          return { ...g, photos: updated };
+        })
+      );
+      if (nextPhotos.length === 0) {
+        setSelectedSectorId(null);
+        setSelectedPhotoIdx(0);
+      } else {
+        setSelectedPhotoIdx((prev) => Math.min(prev, nextPhotos.length - 1));
+      }
+    } catch {
+      // no-op
+    }
+  };
+
+  useEffect(() => {
+    if (!selectedGallery || selectedPhotos.length === 0) return;
+    const onKeyDown = (e) => {
+      if (e.key === "ArrowLeft") {
+        setSelectedPhotoIdx((prev) =>
+          (prev - 1 + selectedPhotos.length) % selectedPhotos.length
+        );
+      }
+      if (e.key === "ArrowRight") {
+        setSelectedPhotoIdx((prev) => (prev + 1) % selectedPhotos.length);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [selectedGallery, selectedPhotos.length]);
 
   return (
     <div className="galleryPage">
       <div className="galleryHeader">
-        <div className="galleryTitle">Gallery</div>
-        <div className="galleryFilters">
-          <select value={selectedFarmId || ""} onChange={(e) => setSelectedFarmId(Number(e.target.value))}>
-            {farmOptions.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
-              </option>
-            ))}
-          </select>
-          <select value={selectedSectorId || ""} onChange={(e) => setSelectedSectorId(Number(e.target.value))}>
-            {sectorOptions.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+        <div className="galleryHeaderLeft">
+          <div className="galleryTitle">Gallery</div>
+          <div className="farmSelectWrap">
+            <button
+              type="button"
+              className="farmSelectBtn"
+              onClick={() => setFarmMenuOpen((v) => !v)}
+            >
+              {selectedFarm?.name || "Farm"}
+              <span className={`farmChev ${farmMenuOpen ? "rot" : ""}`}>▼</span>
+            </button>
+            {farmMenuOpen && (
+              <div className="farmMenu">
+                {farmOptions.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    className={`farmItem ${f.id === selectedFarmId ? "active" : ""}`}
+                    onClick={() => {
+                      setSelectedFarmId(f.id);
+                      setFarmMenuOpen(false);
+                    }}
+                  >
+                    {f.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {photos.length === 0 ? (
-        <div className="galleryEmpty">등록된 사진 데이터가 없습니다.</div>
-      ) : (
-        <div className="galleryGrid">
-          {photos.map((p) => (
-            <div key={p.photoId || p.id} className="galleryItem">
-              <img src={p.imageUrl} alt="sector" />
-              <div className="galleryMeta">
-                <div>{p.status}</div>
-                <div>{String(p.created_at || p.createdAt).replace("T", " ").slice(0, 16)}</div>
+      {selectedGallery ? (
+        <div className="detailPage">
+          <div className="detailTop">
+            <button
+              type="button"
+              className="backBtn"
+              onClick={() => {
+                setSelectedSectorId(null);
+                setSelectedPhotoIdx(0);
+              }}
+            >
+              ←
+            </button>
+            <div className="detailTitle">
+              <div className="detailSector">{selectedGallery.name}</div>
+              <div className={`riskPill ${riskClass}`}>{riskLabel}</div>
+            </div>
+            <div className="detailDate">
+              {String(activeDate).replace("T", " ").slice(0, 10)}
+            </div>
+            <button type="button" className="detailDeleteBtn" onClick={onDeletePhoto}>
+              삭제
+            </button>
+          </div>
+
+          <div className="viewer">
+            <button
+              type="button"
+              className="navArrow left"
+              onClick={() => {
+                if (!selectedPhotos.length) return;
+                setSelectedPhotoIdx((prev) =>
+                  (prev - 1 + selectedPhotos.length) % selectedPhotos.length
+                );
+              }}
+            >
+              ‹
+            </button>
+            <div className="viewerMain">
+              {activePhoto ? <img src={activePhoto.imageUrl} alt="sector" /> : null}
+              <div className="viewerIndex">
+                이미지 {selectedPhotoIdx + 1} / {Math.max(1, selectedPhotos.length)}
               </div>
             </div>
-          ))}
+            <button
+              type="button"
+              className="navArrow right"
+              onClick={() => {
+                if (!selectedPhotos.length) return;
+                setSelectedPhotoIdx((prev) => (prev + 1) % selectedPhotos.length);
+              }}
+            >
+              ›
+            </button>
+          </div>
+
+          <div className="thumbRow">
+            {selectedPhotos.map((p, idx) => (
+              <button
+                type="button"
+                key={p.photoId || p.id}
+                className={`thumb ${idx === selectedPhotoIdx ? "active" : ""}`}
+                onClick={() => setSelectedPhotoIdx(idx)}
+              >
+                <img src={p.imageUrl} alt="thumb" />
+                {idx === selectedPhotoIdx ? <div className="thumbCheck">✓</div> : null}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : sectorGalleries.length === 0 ? (
+        <div className="galleryEmpty">등록된 사진 데이터가 없습니다.</div>
+      ) : (
+        <div className="sectorGridWrap">
+          <div className="sectorCards">
+            {sectorGalleries.map((g) => {
+              const cover = g.photos[0];
+              const createdAt = cover?.created_at || cover?.createdAt || "";
+              const status = cover?.status || "NORMAL";
+              const cardRiskClass = status === "ABNORMAL" ? "riskHigh" : "riskLow";
+              const cardRiskLabel = status === "ABNORMAL" ? "높음" : "낮음";
+              return (
+                <button
+                  key={g.sectorId}
+                  type="button"
+                  className="sectorCard"
+                  onClick={() => {
+                    setSelectedSectorId(g.sectorId);
+                    setSelectedPhotoIdx(0);
+                  }}
+                >
+                  <div className="sectorThumb">
+                    {cover ? <img src={cover.imageUrl} alt="cover" /> : null}
+                    <div className={`riskBadge ${cardRiskClass}`}>위험도 {cardRiskLabel}</div>
+                  </div>
+                  <div className="sectorMeta">
+                    <div className="sectorName">{g.name}</div>
+                    <div className="sectorDate">
+                      감지일: {String(createdAt).replace("T", " ").slice(0, 10)}
+                    </div>
+                    <div className="sectorCount">
+                      <span className="checkDot" />
+                      {g.photos.length}개의 이미지
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

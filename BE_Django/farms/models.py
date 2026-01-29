@@ -15,7 +15,7 @@ class Farm(models.Model):
     floors = models.IntegerField(default=1)
 
     pest = models.FloatField(default=0)
-    NPK = models.FloatField(default=0)
+    NPK = models.JSONField(default=dict, blank=True)
     pH = models.FloatField(default=0)
     illumination = models.IntegerField(default=0)
 

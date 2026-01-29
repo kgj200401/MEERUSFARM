@@ -1,8 +1,11 @@
 import "./miniSidebar.css";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
+import { logout } from "../../lib/auth";
 
 export default function MiniSidebar({ nav, onExpand }) {
+  const navigate = useNavigate();
+
   return (
     <aside className="msb">
       <button
@@ -28,7 +31,16 @@ export default function MiniSidebar({ nav, onExpand }) {
         ))}
       </nav>
 
-      <button className="msbItem msbSignout" type="button" aria-label="Sign Out" title="Sign Out">
+      <button
+        className="msbItem msbSignout"
+        type="button"
+        aria-label="Sign Out"
+        title="Sign Out"
+        onClick={() => {
+          logout();
+          navigate("/login", { replace: true });
+        }}
+      >
         <LogOut size={20} />
       </button>
     </aside>

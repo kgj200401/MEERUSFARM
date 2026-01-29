@@ -1,7 +1,8 @@
 import "./sidebar.css";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import MiniSidebar from "./MiniSidebar.jsx";
+import { logout } from "../../lib/auth";
 import {
   LayoutDashboard,
   Bot,
@@ -25,6 +26,7 @@ const nav = [
 
 export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     document.documentElement.style.setProperty("--sb-width", collapsed ? "88px" : "260px");
@@ -81,7 +83,14 @@ export default function Sidebar() {
         })}
       </nav>
 
-      <button className="sbSignout" type="button">
+      <button
+        className="sbSignout"
+        type="button"
+        onClick={() => {
+          logout();
+          navigate("/login", { replace: true });
+        }}
+      >
         <span className="sbIcon"><LogOut size={20} /></span>
         <span className="sbText">Sign Out</span>
       </button>

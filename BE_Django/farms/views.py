@@ -189,11 +189,31 @@ class FarmRefreshAvgView(APIView):
             farm.total_temperature = sum(s.temperature for s in sectors) / len(sectors)
             farm.total_humidity = sum(s.humidity for s in sectors) / len(sectors)
             farm.illumination = sum(s.illumination for s in sectors) / len(sectors)
+            n_vals = []
+            p_vals = []
+            k_vals = []
+            for s in sectors:
+                npk = s.soil_npk or {}
+                n = npk.get("N", npk.get("n"))
+                p = npk.get("P", npk.get("p"))
+                k = npk.get("K", npk.get("k"))
+                if isinstance(n, (int, float)):
+                    n_vals.append(n)
+                if isinstance(p, (int, float)):
+                    p_vals.append(p)
+                if isinstance(k, (int, float)):
+                    k_vals.append(k)
+            farm.NPK = {
+                "N": round(sum(n_vals) / len(n_vals), 1) if n_vals else 0,
+                "P": round(sum(p_vals) / len(p_vals), 1) if p_vals else 0,
+                "K": round(sum(k_vals) / len(k_vals), 1) if k_vals else 0,
+            }
         else:
             farm.total_temperature = 0
             farm.total_humidity = 0
             farm.illumination = 0
-        farm.save(update_fields=["total_temperature", "total_humidity", "illumination"])
+            farm.NPK = {"N": 0, "P": 0, "K": 0}
+        farm.save(update_fields=["total_temperature", "total_humidity", "illumination", "NPK"])
 
         return Response(
             {
@@ -203,6 +223,7 @@ class FarmRefreshAvgView(APIView):
                     "totalTemperature": farm.total_temperature,
                     "totalHumidity": farm.total_humidity,
                     "illumination": farm.illumination,
+                    "NPK": farm.NPK,
                 },
             },
             status=status.HTTP_200_OK,

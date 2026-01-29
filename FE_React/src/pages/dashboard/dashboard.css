@@ -21,7 +21,7 @@
 
 .dashRowMid{
   display:grid;
-  grid-template-columns: minmax(0, 1fr) 613px;
+  grid-template-columns: minmax(0, 1fr) 520px;
   gap:18px;
   align-items:start;
 }
@@ -32,7 +32,7 @@
 
 .dashRowBottom{
   display:grid;
-  grid-template-columns: 340px minmax(0, 1fr) 613px;
+  grid-template-columns: 270px minmax(0, 1fr) 520px;
   gap:18px;
   align-items:start;
 }

@@ -6,6 +6,7 @@ import {
   fetchRobotSchedules,
   createRobotSchedule,
   updateRobot,
+  deleteRobot,
   fetchFarms,
 } from "../../lib/dataApi";
 
@@ -70,12 +71,23 @@ export default function RobotDetailPage() {
     }
   };
 
+  const onDelete = async () => {
+    if (!window.confirm("이 로봇을 삭제할까요?")) return;
+    try {
+      await deleteRobot(robotId);
+      navigate("/robot");
+    } catch {
+      // noop
+    }
+  };
+
   const addSchedule = async () => {
     if (!newSchedule.time) return;
     try {
       const res = await createRobotSchedule(robotId, {
         patrolMode: newSchedule.mode,
-        time: new Date(newSchedule.time).toISOString(),
+        // send local time string 그대로 (datetime-local) to avoid UTC shift
+        time: newSchedule.time,
       });
       const added = res?.schedule;
       setSchedules((prev) => [...prev, added || { patrolMode: newSchedule.mode, time: newSchedule.time }]);
@@ -103,6 +115,9 @@ export default function RobotDetailPage() {
         <div className="detailActions">
           <button type="button" className="detailGhost" onClick={() => navigate(-1)}>
             뒤로가기
+          </button>
+          <button type="button" className="detailDanger" onClick={onDelete}>
+            삭제
           </button>
           <button type="button" className="detailPrimary" onClick={onSave}>
             저장

@@ -12,15 +12,27 @@ const METRICS = [
   { key: "pest", title: "병해충", unit: "%", activeClass: "mPurple", Icon: Bug, iconTone: "tonePurple" },
   { key: "temp", title: "온도", unit: "°C", activeClass: "mRed", Icon: Thermometer, iconTone: "toneRed" },
   { key: "humid", title: "습도", unit: "%", activeClass: "mBlue", Icon: Droplets, iconTone: "toneBlue" },
-  { key: "npk", title: "NPK", unit: "dS/m", activeClass: "mOrange", Icon: TestTubes, iconTone: "toneOrange" },
+  { key: "npk", title: "NPK", unit: "%", activeClass: "mOrange", Icon: TestTubes, iconTone: "toneOrange" },
   { key: "ph", title: "산도", unit: "pH", activeClass: "mGreen", Icon: Leaf, iconTone: "toneGreen" },
   { key: "light", title: "조도", unit: "μmol", activeClass: "mYellow", Icon: Sun, iconTone: "toneYellow" },
 ];
 
-function fmt(metricKey, v) {
+function fmtValue(metricKey, v, mode) {
   if (v === null || v === undefined) return "-";
   if (metricKey === "ph" || metricKey === "npk") return Number(v).toFixed(1);
+  if (metricKey === "light") {
+    return mode === "RANGE" ? String(Math.round(Number(v))) : Number(v).toFixed(1);
+  }
   return String(v);
+}
+
+function fmtNpkRatio(obj, mode) {
+  if (!obj) return "-";
+  const fmt = (val) => {
+    if (val === null || val === undefined) return "-";
+    return mode === "RANGE" ? Math.round(val) : Number(val).toFixed(1);
+  };
+  return `${fmt(obj.n)}:${fmt(obj.p)}:${fmt(obj.k)}`;
 }
 
 export default function FarmLeftInfo({ metricKey, onSelectMetric, valueModel }) {
@@ -34,12 +46,14 @@ export default function FarmLeftInfo({ metricKey, onSelectMetric, valueModel }) 
 
     // 섹터 선택: 단일 값
     if (valueModel.mode === "SINGLE") {
-      return fmt(k, valueModel.single?.[k]);
+      if (k === "npk") return fmtNpkRatio(valueModel.single?.npkObj, "SINGLE");
+      return fmtValue(k, valueModel.single?.[k], "SINGLE");
     }
 
     // 전체: min ~ max
+    if (k === "npk") return fmtNpkRatio(valueModel.npkRatio, "RANGE");
     const mm = valueModel.range?.[k];
-    return `${fmt(k, mm?.min)} ~ ${fmt(k, mm?.max)}`;
+    return `${fmtValue(k, mm?.min, "RANGE")} ~ ${fmtValue(k, mm?.max, "RANGE")}`;
   };
 
   return (
