@@ -9,6 +9,7 @@ class Robot(models.Model):
     farm = models.ForeignKey(Farm, on_delete=models.CASCADE, related_name="robots")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="robots")
 
+    name = models.CharField(max_length=100, default="", blank=True)
     SN = models.TextField(unique=True)  # 권장: unique
     battery = models.PositiveSmallIntegerField(default=100)
 
@@ -22,7 +23,7 @@ class Robot(models.Model):
     mode_time = models.JSONField(default=dict, blank=True)
 
     def __str__(self):
-        return f"Robot(id={self.id}, SN={self.SN})"
+        return f"Robot(id={self.id}, name={self.name}, SN={self.SN})"
 
 
 class RobotSetting(models.Model):

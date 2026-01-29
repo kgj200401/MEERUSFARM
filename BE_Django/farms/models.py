@@ -5,6 +5,7 @@ from django.conf import settings
 class Farm(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="farms")
 
+    name = models.CharField(max_length=100, default="", blank=True)
     total_temperature = models.FloatField(default=0)
     total_humidity = models.FloatField(default=0)
 
@@ -21,7 +22,7 @@ class Farm(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"Farm(id={self.id}, user={self.user_id})"
+        return f"Farm(id={self.id}, name={self.name}, user={self.user_id})"
 
 
 class FarmSetting(models.Model):

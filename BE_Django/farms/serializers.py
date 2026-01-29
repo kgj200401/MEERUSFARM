@@ -1,5 +1,16 @@
 from rest_framework import serializers
-from .models import Farm
+from .models import (
+    Farm,
+    Sector,
+    Plant,
+    PlantPhoto,
+    PhotoDetection,
+    FarmLog,
+    Map,
+    Report,
+    ReportSummary,
+    ReportLog,
+)
 
 
 class FarmCreateSerializer(serializers.ModelSerializer):
@@ -7,7 +18,7 @@ class FarmCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Farm
-        fields = ["address", "row", "column", "floors"]
+        fields = ["name", "address", "row", "column", "floors"]
 
     def validate_row(self, v):
         if v <= 0:
@@ -27,7 +38,7 @@ class FarmDetailSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Farm
-        fields = ["farmId", "userId", "address", "row", "column", "floors", "environment"]
+        fields = ["farmId", "userId", "name", "address", "row", "column", "floors", "environment"]
 
     def _get_attr(self, obj, *names, default=None):
         """Farm 자체 필드 or related environment 어느 쪽이든 값 꺼내기"""
@@ -50,3 +61,131 @@ class FarmDetailSerializer(serializers.ModelSerializer):
             "NPK": self._get_attr(obj, "npk", "NPK"),
             "pest": self._get_attr(obj, "pest"),
         }
+
+
+class SectorSerializer(serializers.ModelSerializer):
+    sectorId = serializers.IntegerField(source="id", read_only=True)
+    soilTemperature = serializers.FloatField(source="soil_temperature", required=False)
+    soilHumidity = serializers.FloatField(source="soil_humidity", required=False)
+    soilPh = serializers.FloatField(source="soil_ph", required=False)
+    soilNpk = serializers.JSONField(source="soil_npk", required=False)
+
+    class Meta:
+        model = Sector
+        fields = [
+            "sectorId",
+            "name",
+            "row",
+            "col",
+            "soilTemperature",
+            "soilHumidity",
+            "soilPh",
+            "soilNpk",
+            "illumination",
+            "temperature",
+            "humidity",
+            "pest",
+        ]
+
+
+class PlantSerializer(serializers.ModelSerializer):
+    plantId = serializers.IntegerField(source="id", read_only=True)
+    sectorId = serializers.IntegerField(source="sector_id", read_only=True)
+    farmId = serializers.IntegerField(source="sector.farm_id", read_only=True)
+    lastAnalyzedAt = serializers.DateTimeField(source="last_analyzed_at", allow_null=True, required=False)
+
+    class Meta:
+        model = Plant
+        fields = [
+            "plantId",
+            "sectorId",
+            "farmId",
+            "illumination",
+            "temperature",
+            "humidity",
+            "status",
+            "lastAnalyzedAt",
+        ]
+
+
+class PhotoDetectionSerializer(serializers.ModelSerializer):
+    detectionId = serializers.IntegerField(source="id", read_only=True)
+
+    class Meta:
+        model = PhotoDetection
+        fields = ["detectionId", "label", "confidence", "bbox", "created_at"]
+
+
+class PlantPhotoSerializer(serializers.ModelSerializer):
+    photoId = serializers.IntegerField(source="id", read_only=True)
+    sectorId = serializers.IntegerField(source="sector_id", read_only=True)
+    plantId = serializers.IntegerField(source="plant_id", read_only=True)
+    deleteAt = serializers.DateTimeField(source="delete_at", allow_null=True, required=False)
+    imageUrl = serializers.SerializerMethodField()
+    detections = PhotoDetectionSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = PlantPhoto
+        fields = [
+            "photoId",
+            "sectorId",
+            "plantId",
+            "status",
+            "created_at",
+            "deleteAt",
+            "imageUrl",
+            "detections",
+        ]
+
+    def get_imageUrl(self, obj):
+        request = self.context.get("request")
+        if obj.image and hasattr(obj.image, "url"):
+            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+        return None
+
+
+class FarmLogSerializer(serializers.ModelSerializer):
+    logId = serializers.IntegerField(source="id", read_only=True)
+    progressionRate = serializers.FloatField(source="progression_rate", required=False)
+    createdAt = serializers.DateTimeField(source="create_time", read_only=True)
+    sectorId = serializers.IntegerField(source="sector_id", allow_null=True, required=False)
+    type = serializers.CharField(source="category")
+
+    class Meta:
+        model = FarmLog
+        fields = ["logId", "title", "content", "type", "progressionRate", "sectorId", "createdAt"]
+
+
+class MapSerializer(serializers.ModelSerializer):
+    mapId = serializers.IntegerField(source="id", read_only=True)
+    mapData = serializers.JSONField(source="map_data")
+
+    class Meta:
+        model = Map
+        fields = ["mapId", "mapData", "updated_at"]
+
+
+class ReportSerializer(serializers.ModelSerializer):
+    reportId = serializers.IntegerField(source="id", read_only=True)
+    farmId = serializers.IntegerField(source="farm_id", read_only=True)
+    createdAt = serializers.DateField(source="create_time", read_only=True)
+
+    class Meta:
+        model = Report
+        fields = ["reportId", "farmId", "risk", "content", "createdAt"]
+
+
+class ReportSummarySerializer(serializers.ModelSerializer):
+    reportId = serializers.IntegerField(source="report_id", read_only=True)
+
+    class Meta:
+        model = ReportSummary
+        fields = ["reportId", "content"]
+
+
+class ReportLogSerializer(serializers.ModelSerializer):
+    reportId = serializers.IntegerField(source="report_id", read_only=True)
+
+    class Meta:
+        model = ReportLog
+        fields = ["reportId", "log_type", "log_id"]

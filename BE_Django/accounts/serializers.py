@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
+from .models import UserSetting
 
 User = get_user_model()
 
@@ -62,3 +63,39 @@ class MeSerializer(serializers.ModelSerializer):
 
         instance.save()
         return instance
+
+
+class MeAlarmsSerializer(serializers.ModelSerializer):
+    alarms = serializers.SerializerMethodField()
+
+    class Meta:
+        model = UserSetting
+        fields = ["alarms", "updated_at"]
+
+    def get_alarms(self, obj):
+        return {
+            "all": obj.all_alarm,
+            "batteryIssue": obj.battery_issue_alarm,
+            "obstacle": obj.obstacle_alarm,
+            "temperatureRisk": obj.temperature_risk_alarm,
+            "humidityRisk": obj.humidity_risk_alarm,
+            "soilMoistureLow": obj.soil_moisture_low_alarm,
+        }
+
+
+class MeThresholdsSerializer(serializers.ModelSerializer):
+    thresholds = serializers.SerializerMethodField()
+
+    class Meta:
+        model = UserSetting
+        fields = ["thresholds", "updated_at"]
+
+    def get_thresholds(self, obj):
+        return {
+            "temperature": obj.temperature_threshold,
+            "humidity": obj.humidity_threshold,
+            "soilMoisture": obj.soil_moisture_threshold,
+            "ph": obj.ph_threshold,
+            "npk": obj.npk_threshold,
+            "illumination": obj.illumination_threshold,
+        }

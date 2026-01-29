@@ -1,130 +1,94 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "./robotDetail.css";
-import { api } from "../../lib/api";
-
-function makeId() {
-  return `S-${Math.random().toString(36).slice(2, 8)}`;
-}
+import {
+  fetchRobot,
+  fetchRobotSchedules,
+  createRobotSchedule,
+  updateRobot,
+  fetchFarms,
+} from "../../lib/dataApi";
 
 export default function RobotDetailPage() {
   const navigate = useNavigate();
   const { robotId } = useParams();
-  const [robot, setRobot] = useState(null);
-  const [farms, setFarms] = useState([]);
-  const [loading, setLoading] = useState(true);
 
+  const [robot, setRobot] = useState(null);
+  const [schedules, setSchedules] = useState([]);
+  const [farms, setFarms] = useState([]);
   const [form, setForm] = useState({
     name: "",
+    sn: "",
     farmId: "",
     mode: "Auto",
   });
-
-  const [schedules, setSchedules] = useState([]);
+  const [newSchedule, setNewSchedule] = useState({ mode: "PATROL", time: "" });
 
   useEffect(() => {
-    let alive = true;
+    let mounted = true;
     const load = async () => {
       try {
-        const [robotRes, farmsRes, schedRes] = await Promise.all([
-          api.get(`/api/robots/${robotId}`),
-          api.get("/api/farms"),
-          api.get(`/api/robots/${robotId}/schedule`),
-        ]);
-
-        const robotData = robotRes.data || {};
-        const farmList = (farmsRes.data?.farms || []).map((f) => ({
-          id: f.farmId ?? f.id,
-          name: f.name || f.address || `Farm ${f.farmId ?? f.id}`,
-        }));
-
-        const schedList = (schedRes.data?.schedules || []).map((s) => ({
-          id: s.scheduleId,
-          mode: s.patrolMode,
-          time: s.time ? s.time.slice(0, 16) : "",
-        }));
-
-        if (!alive) return;
-        setRobot(robotData);
-        setFarms(farmList);
+        const farmList = await fetchFarms();
+        if (mounted) {
+          setFarms(
+            farmList.map((f) => ({
+              id: f.farmId || f.id,
+              name: f.name || f.address || `Farm ${f.farmId || f.id}`,
+            }))
+          );
+        }
+        const data = await fetchRobot(robotId);
+        if (!mounted) return;
+        setRobot(data);
         setForm({
-          name: robotData.name || "",
-          farmId: robotData.farmId || "",
-          mode: robotData.mode || "Auto",
+          name: data.name || data.SN || "",
+          sn: data.SN || "",
+          farmId: data.farmId || "",
+          mode: data.mode || "Auto",
         });
-        setSchedules(schedList);
-      } catch (err) {
-        if (!alive) return;
-        setRobot(null);
-        setFarms([]);
-        setSchedules([]);
-      } finally {
-        if (alive) setLoading(false);
+        const scheduleRes = await fetchRobotSchedules(robotId);
+        setSchedules(scheduleRes?.schedules || []);
+      } catch {
+        if (mounted) setRobot(null);
       }
     };
-    if (robotId) load();
-    return () => { alive = false; };
+    load();
+    return () => {
+      mounted = false;
+    };
   }, [robotId]);
 
   const onChange = (key) => (e) => {
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
   };
 
-  const onScheduleChange = (id, key) => (e) => {
-    setSchedules((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, [key]: e.target.value } : s))
-    );
+  const onSave = async () => {
+    try {
+      await updateRobot(robotId, { name: form.name, farmId: form.farmId, mode: form.mode });
+    } catch {
+      // handled by global forbidden modal
+    }
   };
 
-  const addSchedule = () => {
-    setSchedules((prev) => [
-      ...prev,
-      { id: makeId(), mode: "PATROL", time: "" },
-    ]);
+  const addSchedule = async () => {
+    if (!newSchedule.time) return;
+    try {
+      const res = await createRobotSchedule(robotId, {
+        patrolMode: newSchedule.mode,
+        time: new Date(newSchedule.time).toISOString(),
+      });
+      const added = res?.schedule;
+      setSchedules((prev) => [...prev, added || { patrolMode: newSchedule.mode, time: newSchedule.time }]);
+      setNewSchedule({ mode: "PATROL", time: "" });
+    } catch {
+      // noop
+    }
   };
 
-  const removeSchedule = (id) => {
-    setSchedules((prev) => prev.filter((s) => s.id !== id));
-  };
-
-  const onSave = () => {
-    const run = async () => {
-      try {
-        await api.patch(`/api/robots/${robotId}`, {
-          name: form.name,
-          farmId: form.farmId,
-          mode: form.mode,
-        });
-
-        const newItems = schedules.filter((s) => !s.id && s.time);
-        for (const s of newItems) {
-          await api.post(`/api/robots/${robotId}/schedule`, {
-            patrolMode: s.mode,
-            time: s.time,
-          });
-        }
-
-        const robotRes = await api.get(`/api/robots/${robotId}`);
-        const schedRes = await api.get(`/api/robots/${robotId}/schedule`);
-        setRobot(robotRes.data || null);
-        setSchedules(
-          (schedRes.data?.schedules || []).map((s) => ({
-            id: s.scheduleId,
-            mode: s.patrolMode,
-            time: s.time ? s.time.slice(0, 16) : "",
-          }))
-        );
-      } catch (err) {
-        console.log("save robot error:", err?.response?.status, err?.response?.data);
-      }
-    };
-    run();
-  };
-
-  if (!robot && !loading) {
+  if (!robot) {
     return (
       <div className="detailPage">
-        <div className="detailCard">로봇을 찾을 수 없습니다.</div>
+        <div className="detailCard">로봇 데이터가 없습니다.</div>
       </div>
     );
   }
@@ -134,7 +98,7 @@ export default function RobotDetailPage() {
       <div className="detailHeader">
         <div>
           <div className="detailTitle">로봇 상세</div>
-          <div className="detailSub">Robot ID: {robot?.robotId ?? robot?.id}</div>
+          <div className="detailSub">Robot ID: {robot.robotId || robot.id}</div>
         </div>
         <div className="detailActions">
           <button type="button" className="detailGhost" onClick={() => navigate(-1)}>
@@ -155,15 +119,21 @@ export default function RobotDetailPage() {
               <input value={form.name} onChange={onChange("name")} />
             </label>
             <label className="detailField">
-              <span>농장</span>
+              <span>시리얼 넘버</span>
+              <input value={form.sn} readOnly />
+            </label>
+            <label className="detailField">
+              <span>농장 배치</span>
               <select value={form.farmId} onChange={onChange("farmId")}>
                 {farms.map((f) => (
-                  <option key={f.id} value={f.id}>{f.name}</option>
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
                 ))}
               </select>
             </label>
             <label className="detailField">
-              <span>모드</span>
+              <span>모드 변경</span>
               <select value={form.mode} onChange={onChange("mode")}>
                 <option value="Auto">Auto</option>
                 <option value="Manual">Manual</option>
@@ -174,37 +144,35 @@ export default function RobotDetailPage() {
 
         <div className="detailCard">
           <div className="detailCardTitle">스케줄</div>
-          <div className="scheduleList">
+          <div className="rdScheduleList">
             {schedules.length === 0 ? (
-              <div className="scheduleEmpty">등록된 스케줄이 없습니다.</div>
+              <div className="rdEmpty">등록된 스케줄 데이터가 없습니다.</div>
             ) : (
               schedules.map((s) => (
-                <div key={s.id} className="scheduleRow">
-                  <select value={s.mode} onChange={onScheduleChange(s.id, "mode")}>
-                    <option value="PATROL">PATROL</option>
-                    <option value="RETURN">RETURN</option>
-                    <option value="STOP">STOP</option>
-                  </select>
-                  <input
-                    type="datetime-local"
-                    value={s.time}
-                    onChange={onScheduleChange(s.id, "time")}
-                  />
-                  <button
-                    type="button"
-                    className="scheduleRemove"
-                    onClick={() => removeSchedule(s.id)}
-                  >
-                    삭제
-                  </button>
+                <div key={s.scheduleId || s.id} className="rdScheduleItem">
+                  <div className="rdScheduleMain">{s.patrolMode}</div>
+                  <div className="rdScheduleSub">{String(s.time).replace("T", " ").slice(0, 16)}</div>
                 </div>
               ))
             )}
           </div>
-          <button type="button" className="scheduleAdd" onClick={addSchedule}>
-            + 스케줄 추가
-          </button>
-          <div className="detailHint">해당 로봇의 모든 스케줄을 수정할 수 있습니다.</div>
+          <div className="rdScheduleAdd">
+            <select
+              value={newSchedule.mode}
+              onChange={(e) => setNewSchedule((prev) => ({ ...prev, mode: e.target.value }))}
+            >
+              <option value="PATROL">PATROL</option>
+              <option value="INSPECTION">INSPECTION</option>
+            </select>
+            <input
+              type="datetime-local"
+              value={newSchedule.time}
+              onChange={(e) => setNewSchedule((prev) => ({ ...prev, time: e.target.value }))}
+            />
+            <button type="button" onClick={addSchedule}>
+              추가
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api } from "../../lib/api";
 
 function PanelIcon() {
   return (
@@ -70,7 +71,7 @@ function EditablePill({ label, value, onChange, min = 0, max = 100 }) {
   );
 }
 
-/** ✅ 듀얼 슬라이더(최소/최대 둘 다 조절) */
+/** ✅ 듀얼 슬라이더(최소/최대 조절) */
 function DualRangeRow({
   label,
   unit,
@@ -110,9 +111,7 @@ function DualRangeRow({
         <span className="envSliderMin">{minLimit}</span>
 
         <div className="envDualSlider">
-          {/* track */}
           <div className="envTrack" />
-          {/* selected range */}
           <div
             className="envRange"
             style={{
@@ -121,7 +120,6 @@ function DualRangeRow({
             }}
           />
 
-          {/* min handle */}
           <input
             className="envSlider envSliderMinHandle"
             type="range"
@@ -132,7 +130,6 @@ function DualRangeRow({
             onChange={(e) => setMin(Number(e.target.value))}
           />
 
-          {/* max handle */}
           <input
             className="envSlider envSliderMaxHandle"
             type="range"
@@ -151,22 +148,74 @@ function DualRangeRow({
 }
 
 export default function EnvironmentThresholdPanel() {
-  // ✅ 듀얼 슬라이더 값(초기값: 스샷 느낌)
-  const [tempRange, setTempRange] = useState([17, 23]);      // 0~40
-  const [humidRange, setHumidRange] = useState([60, 80]);    // 0~100
-  const [phRange, setPhRange] = useState([5.5, 6.2]);        // 4~11
+  // ✅ 최소/최대 기준
+  const [tempRange, setTempRange] = useState([20, 25]);      // 0~40
+  const [humidRange, setHumidRange] = useState([40, 60]);    // 0~100
+  const [phRange, setPhRange] = useState([7.5, 8.5]);        // 4~11
   const [lightRange, setLightRange] = useState([500, 600]);  // 400~800
 
   // NPK
-  const [n, setN] = useState(10);
-  const [p, setP] = useState(10);
-  const [k, setK] = useState(10);
+  const [n, setN] = useState(59.5);
+  const [p, setP] = useState(14.3);
+  const [k, setK] = useState(26.2);
+
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      try {
+        const res = await api.get("/api/me/thresholds");
+        const t = res?.data?.thresholds || {};
+        if (!mounted) return;
+        const rangeOrDefault = (range, fallbackMin, fallbackMax) => {
+          if (!range) return [fallbackMin, fallbackMax];
+          if (typeof range.min === "number" && typeof range.max === "number") {
+            return [range.min, range.max];
+          }
+          if (typeof range.mid === "number") {
+            const min = range.mid * 0.95;
+            const max = range.mid * 1.05;
+            return [min, max];
+          }
+          return [fallbackMin, fallbackMax];
+        };
+        setTempRange(rangeOrDefault(t.temperature, 20, 25));
+        setHumidRange(rangeOrDefault(t.humidity, 40, 60));
+        setPhRange(rangeOrDefault(t.ph, 7.5, 8.5));
+        setLightRange(rangeOrDefault(t.illumination, 500, 600));
+        if (t.npk?.n?.mid) setN(Math.round(t.npk.n.mid));
+        if (t.npk?.p?.mid) setP(Math.round(t.npk.p.mid));
+        if (t.npk?.k?.mid) setK(Math.round(t.npk.k.mid));
+      } catch {
+        // keep defaults
+      }
+    };
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const onSave = () => {
-    alert(
-      `저장\n온도:${tempRange[0]}~${tempRange[1]}\n습도:${humidRange[0]}~${humidRange[1]}\n` +
-      `pH:${phRange[0]}~${phRange[1]}\n조도:${lightRange[0]}~${lightRange[1]}\nNPK:${n}/${p}/${k}`
-    );
+    setConfirmOpen(true);
+  };
+
+  const confirmSave = async () => {
+    setSaving(true);
+    try {
+      await api.patch("/api/me/thresholds", {
+        temperature: { min: tempRange[0], max: tempRange[1] },
+        humidity: { min: humidRange[0], max: humidRange[1] },
+        ph: { min: phRange[0], max: phRange[1] },
+        illumination: { min: lightRange[0], max: lightRange[1] },
+        npk: { n: Math.round(n), p: Math.round(p), k: Math.round(k) },
+      });
+      setConfirmOpen(false);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -212,9 +261,9 @@ export default function EnvironmentThresholdPanel() {
           </div>
 
           <div className="envPills">
-            <EditablePill label="질소" value={n} onChange={setN} />
-            <EditablePill label="칼륨" value={k} onChange={setK} />
-            <EditablePill label="인산" value={p} onChange={setP} />
+            <EditablePill label="질소" value={Math.round(n)} onChange={(v) => setN(Math.round(v))} />
+            <EditablePill label="칼륨" value={Math.round(k)} onChange={(v) => setK(Math.round(v))} />
+            <EditablePill label="인산" value={Math.round(p)} onChange={(v) => setP(Math.round(v))} />
           </div>
         </div>
 
@@ -245,6 +294,35 @@ export default function EnvironmentThresholdPanel() {
           설정 저장
         </button>
       </div>
+
+      {confirmOpen && (
+        <div className="globalModal">
+          <div className="globalModalCard">
+            <div className="globalModalTitle">설정 저장</div>
+            <div className="globalModalMessage">
+              변경된 임계치를 저장할까요? 저장 시 자동으로 ±5% 범위가 적용됩니다.
+            </div>
+            <div className="globalModalActions">
+              <button
+                type="button"
+                className="globalModalGhost"
+                onClick={() => setConfirmOpen(false)}
+                disabled={saving}
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                className="globalModalPrimary"
+                onClick={confirmSave}
+                disabled={saving}
+              >
+                확인
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

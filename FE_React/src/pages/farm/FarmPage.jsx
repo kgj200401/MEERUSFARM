@@ -3,13 +3,37 @@ import "./farmPage.css";
 import FarmHeader from "./FarmHeader";
 import FarmLeftInfo from "./FarmLeftInfo";
 import FarmRight from "./FarmRight";
-import LogsPanel from "./LogsPanel"; // ✅ 추가
-import { api } from "../../lib/api";
+import LogsPanel from "./LogsPanel";
+import { fetchFarms, fetchSectors, fetchFarmLogs } from "../../lib/dataApi";
 
 export const METRIC_KEYS = ["pest", "temp", "humid", "npk", "ph", "light"];
 
-function minMaxOfFarm(map) {
-  const sectors = Object.values(map);
+function normalizeNpk(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "number") return value;
+  if (typeof value === "object") {
+    if (typeof value.n === "number") return value.n;
+  }
+  return null;
+}
+
+function buildSectorEnvMap(sectors) {
+  const map = {};
+  sectors.forEach((s) => {
+    map[s.name] = {
+      pest: s.pest ?? 0,
+      temp: s.temperature ?? 0,
+      humid: s.humidity ?? 0,
+      npk: normalizeNpk(s.soilNpk),
+      ph: s.soilPh ?? 0,
+      light: s.illumination ?? 0,
+    };
+  });
+  return map;
+}
+
+function minMaxOfFarm(sectorEnvMap) {
+  const sectors = Object.values(sectorEnvMap || {});
   if (sectors.length === 0) return null;
 
   const init = {};
@@ -38,133 +62,115 @@ export default function FarmPage() {
   const [metricKey, setMetricKey] = useState("pest");
   const [sectorEnvMap, setSectorEnvMap] = useState({});
   const [farmLogs, setFarmLogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const selectedFarm = useMemo(
-    () => farms.find((f) => f.id === selectedFarmId) || farms[0] || null,
-    [farms, selectedFarmId]
-  );
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    let alive = true;
-    const loadFarms = async () => {
+    let mounted = true;
+    const load = async () => {
+      setLoading(true);
       try {
-        const res = await api.get("/api/farms");
-        const list = (res.data?.farms || []).map((f) => ({
-          id: f.farmId ?? f.id,
-          name: f.name || f.address || `Farm ${f.farmId ?? f.id}`,
-          address: f.address,
+        const list = await fetchFarms();
+        if (!mounted) return;
+        const normalized = list.map((f) => ({
+          id: f.farmId || f.id,
+          name: f.name || f.address || `Farm ${f.farmId || f.id}`,
+          address: f.address || "",
         }));
-        if (!alive) return;
-        setFarms(list);
-        setSelectedFarmId(list[0]?.id ?? null);
-      } catch (err) {
-        if (!alive) return;
-        setFarms([]);
-        setSelectedFarmId(null);
+        setFarms(normalized);
+        setSelectedFarmId(normalized[0]?.id || null);
+      } catch {
+        if (mounted) setFarms([]);
       } finally {
-        if (alive) setLoading(false);
+        if (mounted) setLoading(false);
       }
     };
-    loadFarms();
-    return () => { alive = false; };
+    load();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   useEffect(() => {
-    if (!selectedFarm?.id) {
-      setSectorEnvMap({});
-      setFarmLogs([]);
-      return;
-    }
-
-    let alive = true;
-    const loadFarmData = async () => {
+    if (!selectedFarmId) return;
+    let mounted = true;
+    const load = async () => {
       try {
-        const [sectorsRes, logsRes] = await Promise.all([
-          api.get(`/api/farms/${selectedFarm.id}/sectors`),
-          api.get(`/api/farms/${selectedFarm.id}/logs`),
-        ]);
+        const sectorRes = await fetchSectors(selectedFarmId);
+        if (!mounted) return;
+        const sectors = sectorRes?.sectors || [];
+        const map = buildSectorEnvMap(sectors);
+        setSectorEnvMap(map);
 
-        const sectors = sectorsRes.data?.sectors || [];
-        const nextMap = {};
-        sectors.forEach((s) => {
-          const key = s.name || `${s.row}-${s.col}`;
-          const npk = s.soilNpk;
-          let npkValue = null;
-          if (npk && typeof npk === "object") {
-            const vals = [npk.n, npk.p, npk.k].filter((v) => typeof v === "number");
-            npkValue = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
-          } else if (typeof npk === "number") {
-            npkValue = npk;
-          }
-
-          nextMap[key] = {
-            pest: s.pest,
-            temp: s.temperature,
-            humid: s.humidity,
-            npk: npkValue,
-            ph: s.soilPh,
-            light: s.illumination,
-          };
-        });
-
-        const logs = logsRes.data?.logs || [];
-        const formattedLogs = logs.map((l) => ({
-          id: l.logId,
+        const logsRes = await fetchFarmLogs(selectedFarmId);
+        const logs = logsRes?.logs || [];
+        const sectorNameById = new Map(sectors.map((s) => [s.sectorId || s.id, s.name]));
+        const farmName = farms.find((f) => f.id === selectedFarmId)?.name || `Farm ${selectedFarmId}`;
+        const normalizedLogs = logs.map((l) => ({
+          id: l.logId || l.id,
           title: l.title,
-          workType: l.category,
-          farmId: l.farmId,
-          farmName: selectedFarm.name,
-          sector: l.sectorId ? String(l.sectorId) : "전체",
-          at: l.createdAt?.replace("T", " ") || l.createdAt || "",
+          workType: l.type || l.category,
+          farmName,
+          sector: l.sectorId ? sectorNameById.get(l.sectorId) || "-" : "전체",
+          at: (l.createdAt || "").toString().replace("T", " ").slice(0, 19),
         }));
-
-        if (!alive) return;
-        setSectorEnvMap(nextMap);
-        setFarmLogs(formattedLogs);
-      } catch (err) {
-        if (!alive) return;
-        setSectorEnvMap({});
-        setFarmLogs([]);
+        if (mounted) setFarmLogs(normalizedLogs);
+      } catch {
+        if (mounted) {
+          setSectorEnvMap({});
+          setFarmLogs([]);
+        }
       }
     };
+    load();
+    return () => {
+      mounted = false;
+    };
+  }, [selectedFarmId, farms]);
 
-    loadFarmData();
-    return () => { alive = false; };
-  }, [selectedFarm?.id, selectedFarm?.name]);
+  const selectedFarm = useMemo(
+    () => farms.find((f) => f.id === selectedFarmId) || farms[0],
+    [farms, selectedFarmId]
+  );
 
   const leftValue = useMemo(() => {
-    if (!selectedFarm) return null;
     if (selectedSector) {
       const env = sectorEnvMap[selectedSector];
       return { mode: "SINGLE", single: env || null };
     }
     return { mode: "RANGE", range: minMaxOfFarm(sectorEnvMap) };
-  }, [selectedFarm, selectedSector, sectorEnvMap]);
+  }, [selectedSector, sectorEnvMap]);
+
+  if (loading && farms.length === 0) {
+    return (
+      <div className="panel sectorPanel">
+        <div className="farmPage">데이터를 불러오는 중입니다.</div>
+      </div>
+    );
+  }
+
+  if (!selectedFarm) {
+    return (
+      <div className="panel sectorPanel">
+        <div className="farmPage">농장 데이터가 없습니다.</div>
+      </div>
+    );
+  }
 
   return (
-    <div className="panel sectorPanel" > 
+    <div className="panel sectorPanel">
       <div className="farmPage">
         <FarmHeader
           farms={farms}
-          selectedFarmId={selectedFarm?.id}
+          selectedFarmId={selectedFarm.id}
           onFarmChange={(id) => {
             setSelectedFarmId(id);
             setSelectedSector(null);
           }}
         />
 
-        {!loading && farms.length === 0 ? (
-          <div className="farmEmpty">현재 값이 없습니다.</div>
-        ) : (
         <div className="farmLayout">
-          <FarmLeftInfo
-            metricKey={metricKey}
-            onSelectMetric={setMetricKey}
-            valueModel={leftValue}
-          />
+          <FarmLeftInfo metricKey={metricKey} onSelectMetric={setMetricKey} valueModel={leftValue} />
 
-          {/* ✅ 오른쪽: 섹터 + 로그(분리) */}
           <div className="farmRight">
             <FarmRight
               metricKey={metricKey}
@@ -176,7 +182,6 @@ export default function FarmPage() {
             <LogsPanel logs={farmLogs} isAll={false} />
           </div>
         </div>
-        )}
       </div>
     </div>
   );

@@ -1,75 +1,55 @@
+from django.core.paginator import Paginator
+from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from django.db.models import Q
-from django.shortcuts import get_object_or_404
 
-from .models import FAQ
+from .models import FAQ, ChatSession, ChatMessage
+from .serializers import FAQSerializer, ChatSessionSerializer, ChatMessageSerializer
 
 
-class FaqCategoryListView(APIView):
+class FAQCategoryView(APIView):
     permission_classes = [AllowAny]
 
-    def get(self, request, categoryname: str):
-        qs = FAQ.objects.filter(category=categoryname).order_by("-created_at")
+    def get(self, request, category_name):
+        qs = FAQ.objects.filter(category=category_name)
         q = request.query_params.get("q")
         if q:
-            qs = qs.filter(Q(question__icontains=q) | Q(answer__icontains=q))
+            qs = qs.filter(question__icontains=q)
 
-        page = int(request.query_params.get("page") or 1)
-        size = int(request.query_params.get("size") or 20)
-        offset = (page - 1) * size
-        total = qs.count()
-        items = qs[offset:offset + size]
+        page = int(request.query_params.get("page", 1))
+        size = int(request.query_params.get("size", 20))
+        paginator = Paginator(qs.order_by("-created_at"), size)
+        page_obj = paginator.get_page(page)
 
-        if total == 0:
-            return Response({"error": "Category not found"}, status=status.HTTP_404_NOT_FOUND)
-
+        faqs = FAQSerializer(page_obj, many=True).data
         return Response(
             {
-                "category": categoryname,
-                "faqs": [
-                    {
-                        "faqId": f.id,
-                        "question": f.question,
-                        "hits": f.hits,
-                        "createdAt": f.created_at,
-                    }
-                    for f in items
-                ],
+                "category": category_name,
+                "faqs": faqs,
                 "page": page,
                 "size": size,
-                "total": total,
+                "total": paginator.count,
             },
             status=status.HTTP_200_OK,
         )
 
 
-class FaqDetailView(APIView):
-    permission_classes = [AllowAny]
+class FAQDetailView(APIView):
+    def get_permissions(self):
+        if self.request.method.lower() == "get":
+            return [AllowAny()]
+        return [IsAuthenticated()]
 
-    def get(self, request, faq_id: int):
+    def get(self, request, faq_id):
         faq = get_object_or_404(FAQ, id=faq_id)
-        faq.hits += 1
+        faq.hits = (faq.hits or 0) + 1
         faq.save(update_fields=["hits"])
-        return Response(
-            {
-                "faqId": faq.id,
-                "category": faq.category,
-                "question": faq.question,
-                "answer": faq.answer,
-                "hits": faq.hits,
-                "createdAt": faq.created_at,
-                "updatedAt": faq.updated_at,
-            },
-            status=status.HTTP_200_OK,
-        )
+        serializer = FAQSerializer(faq)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
-    def post(self, request, faq_id: int):
-        if not request.user.is_authenticated:
-            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
-
+    def post(self, request, faq_id):
         faq = get_object_or_404(FAQ, id=faq_id)
         data = request.data or {}
         if "category" in data:
@@ -79,4 +59,96 @@ class FaqDetailView(APIView):
         if "answer" in data:
             faq.answer = data.get("answer")
         faq.save()
+        serializer = FAQSerializer(faq)
+        return Response({"message": "Success", "faq": serializer.data}, status=status.HTTP_200_OK)
+
+
+class ChatSessionView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        data = request.data or {}
+        session = ChatSession.objects.create(
+            user=request.user,
+            title=data.get("title"),
+            channel=data.get("channel", "web"),
+        )
+        serializer = ChatSessionSerializer(session)
+        return Response({"message": "Success", "sessionId": session.id, "session": serializer.data}, status=status.HTTP_201_CREATED)
+
+    def get(self, request):
+        page = int(request.query_params.get("page", 1))
+        size = int(request.query_params.get("size", 20))
+        qs = ChatSession.objects.filter(user=request.user).order_by("-created_at")
+        paginator = Paginator(qs, size)
+        page_obj = paginator.get_page(page)
+        sessions = ChatSessionSerializer(page_obj, many=True).data
+        return Response(
+            {
+                "sessions": sessions,
+                "page": page,
+                "size": size,
+                "total": paginator.count,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def delete(self, request):
+        data = request.data or {}
+        session_id = data.get("sessionId") or request.query_params.get("sessionId")
+        if not session_id:
+            return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
+        session = get_object_or_404(ChatSession, id=session_id, user=request.user)
+        session.delete()
         return Response({"message": "Success"}, status=status.HTTP_200_OK)
+
+
+class ChatSessionMessagesView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        data = request.data or {}
+        session_id = data.get("sessionId")
+        message = data.get("message")
+        if not session_id or not message:
+            return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
+        session = get_object_or_404(ChatSession, id=session_id, user=request.user)
+        user_msg = ChatMessage.objects.create(session=session, role="user", content=message)
+        assistant_msg = ChatMessage.objects.create(
+            session=session,
+            role="assistant",
+            content="요청을 처리 중입니다. 잠시만 기다려 주세요.",
+        )
+        user_data = ChatMessageSerializer(user_msg).data
+        assistant_data = ChatMessageSerializer(assistant_msg).data
+        return Response(
+            {
+                "message": "Success",
+                "sessionId": session.id,
+                "userMessage": user_data,
+                "assistantMessage": assistant_data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def get(self, request):
+        session_id = request.query_params.get("sessionId")
+        if not session_id:
+            return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
+        session = get_object_or_404(ChatSession, id=session_id, user=request.user)
+        page = int(request.query_params.get("page", 1))
+        size = int(request.query_params.get("size", 50))
+        qs = session.messages.all().order_by("created_at")
+        paginator = Paginator(qs, size)
+        page_obj = paginator.get_page(page)
+        messages = ChatMessageSerializer(page_obj, many=True).data
+        return Response(
+            {
+                "sessionId": session.id,
+                "messages": messages,
+                "page": page,
+                "size": size,
+                "total": paginator.count,
+            },
+            status=status.HTTP_200_OK,
+        )
