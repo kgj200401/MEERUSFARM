@@ -70,6 +70,7 @@ class LoginView(APIView):
                     "id": user.id,
                     "email": user.email,
                     "name": getattr(user, "name", None),
+                    "is_staff": getattr(user, "is_staff", False),
                     "date_joined": getattr(user, "date_joined", None),
                     "profile_image": (
                         request.build_absolute_uri(user.profile_image.url)
@@ -221,6 +222,7 @@ class MeView(APIView):
                 "email": getattr(u, "email", None),
                 "name": getattr(u, "name", None),
                 "phone": getattr(u, "phone", None),
+                "is_staff": getattr(u, "is_staff", False),
                 "createdAt": getattr(u, "created_at", None),
             },
             status=status.HTTP_200_OK,

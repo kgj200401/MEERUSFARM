@@ -6,6 +6,9 @@ from django.shortcuts import get_object_or_404
 
 from faqs.models import ChatSession, ChatMessage
 
+def _is_staff(user):
+    return bool(getattr(user, "is_staff", False) or getattr(user, "is_superuser", False))
+
 
 class ChatSessionView(APIView):
     permission_classes = [IsAuthenticated]
@@ -23,7 +26,10 @@ class ChatSessionView(APIView):
         )
 
     def get(self, request):
-        qs = ChatSession.objects.filter(user=request.user).order_by("-created_at")
+        if _is_staff(request.user):
+            qs = ChatSession.objects.all().order_by("-created_at")
+        else:
+            qs = ChatSession.objects.filter(user=request.user).order_by("-created_at")
         page = int(request.query_params.get("page") or 1)
         size = int(request.query_params.get("size") or 20)
         offset = (page - 1) * size
@@ -55,7 +61,7 @@ class ChatSessionView(APIView):
             return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
 
         session = get_object_or_404(ChatSession, id=session_id)
-        if session.user_id != request.user.id:
+        if session.user_id != request.user.id and not _is_staff(request.user):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
         session.delete()
@@ -72,7 +78,10 @@ class ChatMessageView(APIView):
         if not session_id or not message:
             return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
 
-        session = get_object_or_404(ChatSession, id=session_id, user=request.user)
+        if _is_staff(request.user):
+            session = get_object_or_404(ChatSession, id=session_id)
+        else:
+            session = get_object_or_404(ChatSession, id=session_id, user=request.user)
         user_msg = ChatMessage.objects.create(
             session=session,
             role="user",
@@ -109,7 +118,10 @@ class ChatMessageView(APIView):
         if not session_id:
             return Response({"error": "Session not found"}, status=status.HTTP_404_NOT_FOUND)
 
-        session = get_object_or_404(ChatSession, id=session_id, user=request.user)
+        if _is_staff(request.user):
+            session = get_object_or_404(ChatSession, id=session_id)
+        else:
+            session = get_object_or_404(ChatSession, id=session_id, user=request.user)
         qs = ChatMessage.objects.filter(session=session).order_by("created_at")
         page = int(request.query_params.get("page") or 1)
         size = int(request.query_params.get("size") or 50)

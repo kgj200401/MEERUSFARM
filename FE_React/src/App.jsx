@@ -11,6 +11,7 @@ import GalleryPage from "./pages/gallery/GalleryPage.jsx";
 import Settings from "./pages/Settings.jsx";
 import ReportPage from "./pages/report/ReportPage.jsx";
 import FAQPage from "./pages/FAQ/FAQPage.jsx";
+import MasterPage from "./pages/master/MasterPage.jsx";
 
 import EnvironmentThresholdPanel from "./components/settings/EnvironmentThresholdPanel.jsx";
 import AccountEdit from "./pages/settings/AccountEdit.jsx";
@@ -24,6 +25,17 @@ import { isAuthed } from "./lib/auth";
 
 function PrivateRoute({ children }) {
   return isAuthed() ? children : <Navigate to="/login" replace />;
+}
+
+function StaffRoute({ children }) {
+  let user = null;
+  try {
+    user = JSON.parse(localStorage.getItem("user") || "null");
+  } catch {
+    user = null;
+  }
+  const isStaff = !!(user?.is_staff || user?.isStaff);
+  return isStaff ? children : <Navigate to="/dashboard" replace />;
 }
 
 export default function App() {
@@ -47,6 +59,14 @@ export default function App() {
         <Route path="/gallery" element={<GalleryPage />} />
         <Route path="/report" element={<ReportPage />} />
         <Route path="/faq" element={<FAQPage />} />
+        <Route
+          path="/master"
+          element={
+            <StaffRoute>
+              <MasterPage />
+            </StaffRoute>
+          }
+        />
 
         <Route path="/settings" element={<Settings />}>
           <Route index element={<EnvironmentThresholdPanel />} />

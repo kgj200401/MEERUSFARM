@@ -1,14 +1,7 @@
 from django.urls import include, path
 from . import views
 
-farm_patterns = [
-    path("", views.FarmCreateView.as_view()),
-    path("<int:farm_id>", views.FarmDetailView.as_view()),
-]
-
 urlpatterns = [
-    # Legacy paths
-    path("farm/", include((farm_patterns, "farms"), namespace="farm")),
     # Spec-compliant paths
     path("farms", views.FarmCreateView.as_view()),
     path("farms/<int:farm_id>", views.FarmDetailView.as_view()),

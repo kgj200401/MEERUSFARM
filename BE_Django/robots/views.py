@@ -18,6 +18,14 @@ from .serializers import (
 )
 from farms.models import Farm
 
+def _is_staff(user):
+    return bool(getattr(user, "is_staff", False) or getattr(user, "is_superuser", False))
+
+def _get_robot(request, robot_id: int) -> Robot:
+    if _is_staff(request.user):
+        return get_object_or_404(Robot, id=robot_id)
+    return get_object_or_404(Robot, id=robot_id, user=request.user)
+
 
 class RobotCreateView(APIView):
     http_method_names = ["post"]
@@ -42,7 +50,7 @@ class RobotDetailView(APIView):
 
     def get_object(self, request, robot_id: int) -> Robot:
         # 본인 소유 로봇만 접근
-        return get_object_or_404(Robot, id=robot_id, user=request.user)
+        return _get_robot(request, robot_id)
 
     def get(self, request, robot_id: int):
         robot = self.get_object(request, robot_id)
@@ -89,12 +97,12 @@ class RobotModeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, robot_id: int):
-        robot = get_object_or_404(Robot, id=robot_id, user=request.user)
+        robot = _get_robot(request, robot_id)
         serializer = RobotModeSerializer(robot)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def patch(self, request, robot_id: int):
-        robot = get_object_or_404(Robot, id=robot_id, user=request.user)
+        robot = _get_robot(request, robot_id)
         data = request.data or {}
         if "mode" in data:
             robot.mode = data.get("mode")
@@ -111,12 +119,12 @@ class RobotScheduleView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, robot_id: int):
-        robot = get_object_or_404(Robot, id=robot_id, user=request.user)
+        robot = _get_robot(request, robot_id)
         serializer = ScheduleSerializer(robot.schedules.all().order_by("time"), many=True)
         return Response({"robotId": robot.id, "schedules": serializer.data}, status=status.HTTP_200_OK)
 
     def post(self, request, robot_id: int):
-        robot = get_object_or_404(Robot, id=robot_id, user=request.user)
+        robot = _get_robot(request, robot_id)
         serializer = ScheduleSerializer(data=request.data)
         if not serializer.is_valid():
             return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
@@ -138,7 +146,7 @@ class RobotActionPauseView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, robot_id: int):
-        robot = get_object_or_404(Robot, id=robot_id, user=request.user)
+        robot = _get_robot(request, robot_id)
         robot.status = "PAUSED"
         robot.save(update_fields=["status"])
         return Response(
@@ -151,8 +159,21 @@ class RobotActionReturnView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, robot_id: int):
-        robot = get_object_or_404(Robot, id=robot_id, user=request.user)
+        robot = _get_robot(request, robot_id)
         robot.status = "RETURNING"
+        robot.save(update_fields=["status"])
+        return Response(
+            {"message": "Success", "robotId": robot.id, "status": robot.status},
+            status=status.HTTP_200_OK,
+        )
+
+
+class RobotActionWorkView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, robot_id: int):
+        robot = _get_robot(request, robot_id)
+        robot.status = "WORKING"
         robot.save(update_fields=["status"])
         return Response(
             {"message": "Success", "robotId": robot.id, "status": robot.status},
@@ -164,12 +185,12 @@ class RobotLogsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, robot_id: int):
-        robot = get_object_or_404(Robot, id=robot_id, user=request.user)
+        robot = _get_robot(request, robot_id)
         serializer = RobotLogSerializer(robot.logs.all().order_by("-create_time")[:200], many=True)
         return Response({"robotId": robot.id, "logs": serializer.data}, status=status.HTTP_200_OK)
 
     def post(self, request, robot_id: int):
-        robot = get_object_or_404(Robot, id=robot_id, user=request.user)
+        robot = _get_robot(request, robot_id)
         data = request.data or {}
         title = data.get("title")
         category = data.get("type") or data.get("category")
@@ -190,7 +211,7 @@ class RobotRoutesView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, robot_id: int):
-        robot = get_object_or_404(Robot, id=robot_id, user=request.user)
+        robot = _get_robot(request, robot_id)
         qs = robot.routes.all().order_by("created_at")
         from_ts = request.query_params.get("from")
         to_ts = request.query_params.get("to")
@@ -217,13 +238,13 @@ class RobotSettingsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, robot_id: int):
-        robot = get_object_or_404(Robot, id=robot_id, user=request.user)
+        robot = _get_robot(request, robot_id)
         setting, _ = RobotSetting.objects.get_or_create(robot=robot)
         serializer = RobotSettingSerializer(setting)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def patch(self, request, robot_id: int):
-        robot = get_object_or_404(Robot, id=robot_id, user=request.user)
+        robot = _get_robot(request, robot_id)
         setting, _ = RobotSetting.objects.get_or_create(robot=robot)
         data = request.data or {}
         if "settings" in data:

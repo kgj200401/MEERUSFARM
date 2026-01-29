@@ -6,9 +6,11 @@ from django.shortcuts import get_object_or_404
 
 from farms.models import Report, ReportSummary
 
+def _is_staff(user):
+    return bool(getattr(user, "is_staff", False) or getattr(user, "is_superuser", False))
 
 def _require_report_owner(request, report: Report):
-    if report.farm.user_id != request.user.id:
+    if report.farm.user_id != request.user.id and not _is_staff(request.user):
         return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
     return None
 

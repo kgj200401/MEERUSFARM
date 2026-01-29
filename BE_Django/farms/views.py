@@ -31,6 +31,12 @@ from .serializers import (
     ReportSummarySerializer,
 )
 
+def _is_staff(user):
+    return bool(getattr(user, "is_staff", False) or getattr(user, "is_superuser", False))
+
+def _forbidden(request, owner_id):
+    return not (request.user.id == owner_id or _is_staff(request.user))
+
 
 class FarmCreateView(APIView):
     """
@@ -76,10 +82,7 @@ class FarmDetailView(APIView):
         if farm is None:
             return Response({"error": "Farm not found"}, status=status.HTTP_404_NOT_FOUND)
 
-        if farm.user_id != request.user.id:
-            if request.user.is_staff or request.user.is_superuser:
-                data = FarmDetailSerializer(farm).data
-                return Response(data, status=status.HTTP_200_OK)
+        if _forbidden(request, farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
         data = FarmDetailSerializer(farm).data
@@ -90,7 +93,7 @@ class FarmDetailView(APIView):
         if farm is None:
             return Response({"error": "Farm not found"}, status=status.HTTP_404_NOT_FOUND)
 
-        if farm.user_id != request.user.id:
+        if _forbidden(request, farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
         farm.delete()
@@ -100,7 +103,7 @@ class FarmDetailView(APIView):
         farm = self.get_object(farm_id)
         if farm is None:
             return Response({"error": "Farm not found"}, status=status.HTTP_404_NOT_FOUND)
-        if farm.user_id != request.user.id:
+        if _forbidden(request, farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
         serializer = FarmCreateSerializer(farm, data=request.data, partial=True)
@@ -119,7 +122,7 @@ class FarmStatusView(APIView):
 
     def _get_farm(self, request, farm_id):
         farm = get_object_or_404(Farm, id=farm_id)
-        if farm.user_id != request.user.id:
+        if _forbidden(request, farm.user_id):
             return None
         return farm
 
@@ -181,7 +184,7 @@ class FarmRefreshAvgView(APIView):
 
     def post(self, request, farm_id):
         farm = get_object_or_404(Farm, id=farm_id)
-        if farm.user_id != request.user.id:
+        if _forbidden(request, farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
         sectors = list(farm.sectors.all())
@@ -235,7 +238,7 @@ class FarmSectorsView(APIView):
 
     def _get_farm(self, request, farm_id):
         farm = get_object_or_404(Farm, id=farm_id)
-        if farm.user_id != request.user.id:
+        if _forbidden(request, farm.user_id):
             return None
         return farm
 
@@ -267,7 +270,7 @@ class FarmSectorDetailView(APIView):
 
     def _get_sector(self, request, farm_id, sector_id):
         farm = get_object_or_404(Farm, id=farm_id)
-        if farm.user_id != request.user.id:
+        if _forbidden(request, farm.user_id):
             return None
         sector = get_object_or_404(Sector, id=sector_id, farm=farm)
         return sector
@@ -302,7 +305,7 @@ class FarmSectorStatusView(APIView):
 
     def _get_sector(self, request, farm_id, sector_id):
         farm = get_object_or_404(Farm, id=farm_id)
-        if farm.user_id != request.user.id:
+        if _forbidden(request, farm.user_id):
             return None
         return get_object_or_404(Sector, id=sector_id, farm=farm)
 
@@ -362,7 +365,7 @@ class SectorRefreshAvgView(APIView):
 
     def post(self, request, sector_id):
         sector = get_object_or_404(Sector, id=sector_id)
-        if sector.farm.user_id != request.user.id:
+        if _forbidden(request, sector.farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
         plants = list(sector.plants.all())
@@ -383,7 +386,7 @@ class SectorPhotosView(APIView):
 
     def get(self, request, sector_id):
         sector = get_object_or_404(Sector, id=sector_id)
-        if sector.farm.user_id != request.user.id:
+        if _forbidden(request, sector.farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
         include_deleted = (request.query_params.get("includeDeleted") or "").lower() == "true"
@@ -400,7 +403,7 @@ class SectorPhotoLatestView(APIView):
 
     def get(self, request, sector_id):
         sector = get_object_or_404(Sector, id=sector_id)
-        if sector.farm.user_id != request.user.id:
+        if _forbidden(request, sector.farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
         photo = sector.photos.filter(delete_at__isnull=True).order_by("-created_at").first()
         if not photo:
@@ -414,14 +417,14 @@ class PhotoDetailView(APIView):
 
     def get(self, request, photo_id):
         photo = get_object_or_404(PlantPhoto, id=photo_id)
-        if photo.sector.farm.user_id != request.user.id:
+        if _forbidden(request, photo.sector.farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
         serializer = PlantPhotoSerializer(photo, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, photo_id):
         photo = get_object_or_404(PlantPhoto, id=photo_id)
-        if photo.sector.farm.user_id != request.user.id:
+        if _forbidden(request, photo.sector.farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
         photo.delete_at = timezone.now()
         photo.save(update_fields=["delete_at"])
@@ -434,14 +437,14 @@ class PlantView(APIView):
 
     def get(self, request, plant_id):
         plant = get_object_or_404(Plant, id=plant_id)
-        if plant.sector.farm.user_id != request.user.id:
+        if _forbidden(request, plant.sector.farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
         serializer = PlantSerializer(plant)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def post(self, request, plant_id):
         plant = get_object_or_404(Plant, id=plant_id)
-        if plant.sector.farm.user_id != request.user.id:
+        if _forbidden(request, plant.sector.farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
         image = request.FILES.get("image")
@@ -499,7 +502,7 @@ class PlantView(APIView):
 
     def delete(self, request, plant_id):
         plant = get_object_or_404(Plant, id=plant_id)
-        if plant.sector.farm.user_id != request.user.id:
+        if _forbidden(request, plant.sector.farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
         plant.delete()
         return Response({"message": "Success", "plantId": plant_id}, status=status.HTTP_200_OK)
@@ -510,7 +513,7 @@ class SectorPlantCreateView(APIView):
 
     def post(self, request, sector_id):
         sector = get_object_or_404(Sector, id=sector_id)
-        if sector.farm.user_id != request.user.id:
+        if _forbidden(request, sector.farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
         data = request.data or {}
         status_value = data.get("status", "NORMAL")
@@ -530,7 +533,7 @@ class FarmLogsView(APIView):
 
     def _get_farm(self, request, farm_id):
         farm = get_object_or_404(Farm, id=farm_id)
-        if farm.user_id != request.user.id:
+        if _forbidden(request, farm.user_id):
             return None
         return farm
 
@@ -571,7 +574,7 @@ class FarmReportsCreateView(APIView):
 
     def get(self, request, farm_id):
         farm = get_object_or_404(Farm, id=farm_id)
-        if farm.user_id != request.user.id:
+        if _forbidden(request, farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
         reports = Report.objects.filter(farm=farm).order_by("-create_time")
         serializer = ReportSerializer(reports, many=True)
@@ -579,7 +582,7 @@ class FarmReportsCreateView(APIView):
 
     def post(self, request, farm_id):
         farm = get_object_or_404(Farm, id=farm_id)
-        if farm.user_id != request.user.id:
+        if _forbidden(request, farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
         data = request.data or {}
         risk = data.get("risk")
@@ -605,7 +608,7 @@ class ReportDetailView(APIView):
 
     def get(self, request, report_id):
         report = get_object_or_404(Report, id=report_id)
-        if report.farm.user_id != request.user.id:
+        if _forbidden(request, report.farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
         related_ids = list(report.report_logs.values_list("log_id", flat=True))
         serializer = ReportSerializer(report)
@@ -615,7 +618,7 @@ class ReportDetailView(APIView):
 
     def post(self, request, report_id):
         report = get_object_or_404(Report, id=report_id)
-        if report.farm.user_id != request.user.id:
+        if _forbidden(request, report.farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
         data = request.data or {}
         updated = False
@@ -635,7 +638,7 @@ class ReportSummaryView(APIView):
 
     def get(self, request, report_id):
         report = get_object_or_404(Report, id=report_id)
-        if report.farm.user_id != request.user.id:
+        if _forbidden(request, report.farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
         summary = getattr(report, "summary", None)
         if summary is None:
@@ -645,7 +648,7 @@ class ReportSummaryView(APIView):
 
     def post(self, request, report_id):
         report = get_object_or_404(Report, id=report_id)
-        if report.farm.user_id != request.user.id:
+        if _forbidden(request, report.farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
         content = (request.data or {}).get("content")
         if content is None:
@@ -662,7 +665,7 @@ class FarmMapView(APIView):
 
     def get(self, request, farm_id):
         farm = get_object_or_404(Farm, id=farm_id)
-        if farm.user_id != request.user.id:
+        if _forbidden(request, farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
         if not hasattr(farm, "map"):
             return Response({"error": "Map not found"}, status=status.HTTP_404_NOT_FOUND)
@@ -671,7 +674,7 @@ class FarmMapView(APIView):
 
     def put(self, request, farm_id):
         farm = get_object_or_404(Farm, id=farm_id)
-        if farm.user_id != request.user.id:
+        if _forbidden(request, farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
         map_data = (request.data or {}).get("mapData")
         if map_data is None:

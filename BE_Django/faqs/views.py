@@ -8,6 +8,9 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from .models import FAQ, ChatSession, ChatMessage
 from .serializers import FAQSerializer, ChatSessionSerializer, ChatMessageSerializer
 
+def _is_staff(user):
+    return bool(getattr(user, "is_staff", False) or getattr(user, "is_superuser", False))
+
 
 class FAQCategoryView(APIView):
     permission_classes = [AllowAny]
@@ -79,7 +82,10 @@ class ChatSessionView(APIView):
     def get(self, request):
         page = int(request.query_params.get("page", 1))
         size = int(request.query_params.get("size", 20))
-        qs = ChatSession.objects.filter(user=request.user).order_by("-created_at")
+        if _is_staff(request.user):
+            qs = ChatSession.objects.all().order_by("-created_at")
+        else:
+            qs = ChatSession.objects.filter(user=request.user).order_by("-created_at")
         paginator = Paginator(qs, size)
         page_obj = paginator.get_page(page)
         sessions = ChatSessionSerializer(page_obj, many=True).data
@@ -98,7 +104,10 @@ class ChatSessionView(APIView):
         session_id = data.get("sessionId") or request.query_params.get("sessionId")
         if not session_id:
             return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
-        session = get_object_or_404(ChatSession, id=session_id, user=request.user)
+        if _is_staff(request.user):
+            session = get_object_or_404(ChatSession, id=session_id)
+        else:
+            session = get_object_or_404(ChatSession, id=session_id, user=request.user)
         session.delete()
         return Response({"message": "Success"}, status=status.HTTP_200_OK)
 
@@ -112,7 +121,10 @@ class ChatSessionMessagesView(APIView):
         message = data.get("message")
         if not session_id or not message:
             return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
-        session = get_object_or_404(ChatSession, id=session_id, user=request.user)
+        if _is_staff(request.user):
+            session = get_object_or_404(ChatSession, id=session_id)
+        else:
+            session = get_object_or_404(ChatSession, id=session_id, user=request.user)
         user_msg = ChatMessage.objects.create(session=session, role="user", content=message)
         assistant_msg = ChatMessage.objects.create(
             session=session,
@@ -135,7 +147,10 @@ class ChatSessionMessagesView(APIView):
         session_id = request.query_params.get("sessionId")
         if not session_id:
             return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
-        session = get_object_or_404(ChatSession, id=session_id, user=request.user)
+        if _is_staff(request.user):
+            session = get_object_or_404(ChatSession, id=session_id)
+        else:
+            session = get_object_or_404(ChatSession, id=session_id, user=request.user)
         page = int(request.query_params.get("page", 1))
         size = int(request.query_params.get("size", 50))
         qs = session.messages.all().order_by("created_at")

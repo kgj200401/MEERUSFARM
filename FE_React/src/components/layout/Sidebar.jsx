@@ -12,6 +12,7 @@ import {
   HelpCircle,
   Settings,
   LogOut,
+  Shield,
 } from "lucide-react";
 
 const nav = [
@@ -22,18 +23,34 @@ const nav = [
   { key: "report", label: "Report", Icon: FileText, path: "/report" },
   { key: "faq", label: "FAQ", Icon: HelpCircle, path: "/faq" },
   { key: "settings", label: "Settings", Icon: Settings, path: "/settings" },
+  { key: "master", label: "Master", Icon: Shield, path: "/master" },
 ];
+
+function getCurrentUser() {
+  try {
+    return JSON.parse(localStorage.getItem("user") || "null");
+  } catch {
+    return null;
+  }
+}
 
 export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const navigate = useNavigate();
+  const user = getCurrentUser();
+  const isStaff = !!(user?.is_staff || user?.isStaff);
 
   useEffect(() => {
     document.documentElement.style.setProperty("--sb-width", collapsed ? "88px" : "260px");
   }, [collapsed]);
 
   if (collapsed) {
-    return <MiniSidebar nav={nav} onExpand={() => setCollapsed(false)} />;
+    return (
+      <MiniSidebar
+        nav={nav.filter((item) => (item.key === "master" ? isStaff : true))}
+        onExpand={() => setCollapsed(false)}
+      />
+    );
   }
 
   return (
@@ -49,7 +66,9 @@ export default function Sidebar() {
       </button>
 
       <nav className="sbNav">
-        {nav.map(({ key, label, Icon, path }) => {
+        {nav
+          .filter((item) => (item.key === "master" ? isStaff : true))
+          .map(({ key, label, Icon, path }) => {
           // ✅ path가 있으면 라우팅
           if (path) {
             return (
