@@ -75,7 +75,7 @@ export default function SettingsMenu() {
     let mounted = true;
     const load = async () => {
       try {
-        const res = await api.get("/api/me/alarms");
+        const res = await api.get("/api/me/alarms/");
         const all = res?.data?.alarms?.all;
         if (!mounted) return;
         setAlertsOn(typeof all === "boolean" ? all : true);
@@ -92,7 +92,7 @@ export default function SettingsMenu() {
   const onToggleAll = async (next) => {
     setAlertsOn(next);
     try {
-      await api.patch("/api/me/alarms", {
+      await api.patch("/api/me/alarms/", {
         all: next,
         batteryIssue: next,
         obstacle: next,
@@ -135,13 +135,13 @@ export default function SettingsMenu() {
                 <label
                   className="settingsToggle"
                   onClick={(e) => {
-                    e.preventDefault();
                     e.stopPropagation();
                   }}
                 >
                   <input
                     type="checkbox"
                     checked={alertsOn}
+                    onClick={(e) => e.stopPropagation()}
                     onChange={(e) => onToggleAll(e.target.checked)}
                   />
                   <span className="settingsToggleTrack" />

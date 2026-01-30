@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { login } from "../../lib/auth"; // AuthPanel.jsx 기준 경로: src/lib/auth.js
+import { api } from "../../lib/api";
 
 function IconMail(props) {
   return (
@@ -30,6 +31,17 @@ function IconUser(props) {
       <path
         fill="currentColor"
         d="M12 12a4.5 4.5 0 1 0-4.5-4.5A4.5 4.5 0 0 0 12 12Zm0 2c-4 0-7.5 2.2-8.5 5.5A1 1 0 0 0 4.5 21h15a1 1 0 0 0 1-1.5C19.5 16.2 16 14 12 14Z"
+      />
+    </svg>
+  );
+}
+
+function IconPhone(props) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" {...props}>
+      <path
+        fill="currentColor"
+        d="M17 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Zm-5 19a1.5 1.5 0 1 1 0-3a1.5 1.5 0 0 1 0 3Zm4-5H8V6h8Z"
       />
     </svg>
   );
@@ -79,6 +91,7 @@ export default function AuthPanel({ mode, onModeChange }) {
 
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
   const [showPw, setShowPw] = useState(false);
@@ -95,12 +108,27 @@ export default function AuthPanel({ mode, onModeChange }) {
     setAuthError("");
 
     if (isSignUp) {
-      // TODO: 회원가입 API 붙일 곳
       if (pwMismatch) {
         setAuthError("Passwords do not match.");
         return;
       }
-      alert(`회원가입 시도\nname: ${name}\nemail: ${email}`);
+      try {
+        setLoading(true);
+        await api.post("/api/auth/signup/", {
+          name,
+          email,
+          phone,
+          password,
+        });
+        onModeChange("signin");
+      } catch (err) {
+        setAuthError(
+          err?.response?.data?.error ||
+            "회원가입에 실패했습니다. 입력값을 확인하세요."
+        );
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
@@ -154,6 +182,19 @@ export default function AuthPanel({ mode, onModeChange }) {
               placeholder="Your name"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              required
+            />
+          </Field>
+        ) : null}
+
+        {isSignUp ? (
+          <Field label="Phone" required leftIcon={<IconPhone />}>
+            <input
+              className="authInput"
+              type="tel"
+              placeholder="01012345678"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
               required
             />
           </Field>

@@ -399,8 +399,10 @@ class MeThresholdsView(APIView):
             return {"min": round(mid * 0.95, 3), "max": round(mid * 1.05, 3), "mid": mid}
 
         def _range_from_minmax(min_val, max_val):
-            mid = (float(min_val) + float(max_val)) / 2
-            return {"min": float(min_val), "max": float(max_val), "mid": mid}
+            min_f = float(min_val)
+            max_f = float(max_val)
+            mid = (min_f + max_f) / 2
+            return {"min": min_f, "max": max_f, "mid": mid}
 
         update_fields = []
         for key, field in mapping.items():
@@ -418,6 +420,7 @@ class MeThresholdsView(APIView):
                 if isinstance(value, dict) and "mid" in value:
                     value = _range_from_mid(float(value.get("mid")))
                 elif isinstance(value, dict) and "min" in value and "max" in value:
+                    # keep provided min/max (no ±5% adjustment)
                     value = _range_from_minmax(value.get("min"), value.get("max"))
             setattr(setting, field, value)
             update_fields.append(field)

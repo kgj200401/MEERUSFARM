@@ -64,7 +64,7 @@ export default function AlertsSettings() {
     let mounted = true;
     const load = async () => {
       try {
-        const res = await api.get("/api/me/alarms");
+        const res = await api.get("/api/me/alarms/");
         const data = res?.data?.alarms || {};
         if (!mounted) return;
         const next = {
@@ -99,7 +99,7 @@ export default function AlertsSettings() {
   const onSave = async () => {
     setSaving(true);
     try {
-      await api.patch("/api/me/alarms", {
+      await api.patch("/api/me/alarms/", {
         all: alarms.all,
         batteryIssue: alarms.batteryIssue,
         obstacle: alarms.obstacle,

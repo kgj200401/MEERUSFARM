@@ -166,7 +166,7 @@ export default function EnvironmentThresholdPanel() {
     let mounted = true;
     const load = async () => {
       try {
-        const res = await api.get("/api/me/thresholds");
+        const res = await api.get("/api/me/thresholds/");
         const t = res?.data?.thresholds || {};
         if (!mounted) return;
         const rangeOrDefault = (range, fallbackMin, fallbackMax) => {
@@ -205,7 +205,7 @@ export default function EnvironmentThresholdPanel() {
   const confirmSave = async () => {
     setSaving(true);
     try {
-      await api.patch("/api/me/thresholds", {
+      await api.patch("/api/me/thresholds/", {
         temperature: { min: tempRange[0], max: tempRange[1] },
         humidity: { min: humidRange[0], max: humidRange[1] },
         ph: { min: phRange[0], max: phRange[1] },
@@ -300,7 +300,7 @@ export default function EnvironmentThresholdPanel() {
           <div className="globalModalCard">
             <div className="globalModalTitle">설정 저장</div>
             <div className="globalModalMessage">
-              변경된 임계치를 저장할까요? 저장 시 자동으로 ±5% 범위가 적용됩니다.
+              변경된 임계치를 저장할까요? NPK는 저장 시 자동으로 ±5% 범위가 적용됩니다.
             </div>
             <div className="globalModalActions">
               <button
