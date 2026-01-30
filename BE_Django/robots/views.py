@@ -54,7 +54,7 @@ class RobotDetailView(APIView):
 
     def get(self, request, robot_id: int):
         robot = self.get_object(request, robot_id)
-        data = RobotDetailSerializer(robot).data
+        data = RobotDetailSerializer(robot, context={"request": request}).data
         return Response(data, status=status.HTTP_200_OK)
 
     def patch(self, request, robot_id: int):
@@ -70,7 +70,7 @@ class RobotDetailView(APIView):
             robot.save(update_fields=["farm"])
             data.pop("farmId", None)
 
-        serializer = RobotDetailSerializer(robot, data=data, partial=True)
+        serializer = RobotDetailSerializer(robot, data=data, partial=True, context={"request": request})
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response({"message": "Success"}, status=status.HTTP_200_OK)
@@ -89,7 +89,9 @@ class RobotFarmListView(APIView):
             farm = get_object_or_404(Farm, id=farm_id)
         else:
             farm = get_object_or_404(Farm, id=farm_id, user=request.user)
-        serializer = RobotDetailSerializer(farm.robots.all().order_by("id"), many=True)
+        serializer = RobotDetailSerializer(
+            farm.robots.all().order_by("id"), many=True, context={"request": request}
+        )
         return Response({"farmId": farm.id, "robots": serializer.data}, status=status.HTTP_200_OK)
 
 

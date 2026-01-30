@@ -19,6 +19,35 @@
   color: var(--text);
 }
 
+.dashHeader{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+}
+
+.dashFarmSelect{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-weight:600;
+  color:#6b7280;
+}
+
+.dashFarmSelect label{
+  font-size:14px;
+}
+
+.dashFarmSelect select{
+  border:1px solid #e2e7f0;
+  background:#fff;
+  border-radius:12px;
+  padding:6px 10px;
+  font-weight:700;
+  color:#111827;
+}
+
 .dashRowMid{
   display:grid;
   grid-template-columns: minmax(0, 1fr) 520px;

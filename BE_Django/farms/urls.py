@@ -8,6 +8,7 @@ urlpatterns = [
     path("farms/<int:farm_id>/refresh-avg", views.FarmRefreshAvgView.as_view()),
     path("farms/<int:farm_id>/sectors", views.FarmSectorsView.as_view()),
     path("farms/<int:farm_id>/sectors/<int:sector_id>", views.FarmSectorDetailView.as_view()),
+    path("farms/<int:farm_id>/sectors/<int:sector_id>/sensor-data", views.SectorMqttDataView.as_view()),
     path("farms/<int:farm_id>/sectors/<int:sector_id>/<str:status_name>", views.FarmSectorStatusView.as_view()),
     path("farms/<int:farm_id>/logs", views.FarmLogsView.as_view()),
     path("farms/<int:farm_id>/reports", views.FarmReportsCreateView.as_view()),

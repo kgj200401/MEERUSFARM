@@ -1,4 +1,7 @@
 from django.db import IntegrityError
+from django.conf import settings
+import json
+import threading
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
@@ -49,7 +52,7 @@ class FarmCreateView(APIView):
             farms = Farm.objects.all().order_by("id")
         else:
             farms = Farm.objects.filter(user=request.user).order_by("id")
-        serializer = FarmDetailSerializer(farms, many=True)
+        serializer = FarmDetailSerializer(farms, many=True, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def post(self, request):
@@ -85,7 +88,7 @@ class FarmDetailView(APIView):
         if _forbidden(request, farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
-        data = FarmDetailSerializer(farm).data
+        data = FarmDetailSerializer(farm, context={"request": request}).data
         return Response(data, status=status.HTTP_200_OK)
 
     def delete(self, request, farm_id):
@@ -698,3 +701,115 @@ class WarningLogView(APIView):
 
     def post(self, request):
         return Response({"message": "Success"}, status=status.HTTP_200_OK)
+
+
+class SectorMqttDataView(APIView):
+    """
+    GET /api/farms/{farm_id}/sectors/{sector_id}/sensor-data
+    - Subscribe to MQTT topic farms/{farm_id}/sectors/{sector_id}/sensor_data
+    - Return the latest message (wait up to timeout seconds)
+    """
+    permission_classes = [IsAuthenticated]
+    payload_holder = {}
+
+    def _get_sector(self, request, farm_id, sector_id):
+        farm = get_object_or_404(Farm, id=farm_id)
+        if _forbidden(request, farm.user_id):
+            return None
+        return get_object_or_404(Sector, farm=farm, id=sector_id)
+
+    def get(self, request, farm_id, sector_id):
+        sector = self._get_sector(request, farm_id, sector_id)
+        if sector is None:
+            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
+
+        host = getattr(settings, "MQTT_HOST", "192.168.100.60")
+        port = int(getattr(settings, "MQTT_PORT", 1884))
+        timeout = float(request.query_params.get("timeout", 5.5))
+        topic = f"farms/{farm_id}/sectors/{sector.id}/sensor_data"
+
+        try:
+            import paho.mqtt.client as mqtt
+        except Exception:
+            return Response({"error": "MQTT client not available"}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+        done = threading.Event()
+
+        def on_connect(client, userdata, flags, rc, properties=None):
+            if rc == 0:
+                client.subscribe(topic, qos=0)
+            else:
+                self.payload_holder["error"] = f"MQTT connect failed: rc={rc}"
+                done.set()
+
+        def on_message(client, userdata, msg):
+            try:
+                raw = msg.payload.decode("utf-8", errors="replace")
+                self.payload_holder["data"] = json.loads(raw)
+            except Exception:
+                self.payload_holder["data"] = {"raw": msg.payload.decode("utf-8", errors="replace")}
+            done.set()
+            client.disconnect()
+
+        client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, protocol=mqtt.MQTTv311)
+        client.on_connect = on_connect
+        client.on_message = on_message
+
+        try:
+            client.connect(host, port, keepalive=10)
+        except Exception as exc:
+            return Response({"error": f"MQTT connect error: {exc}"}, status=status.HTTP_502_BAD_GATEWAY)
+
+        client.loop_start()
+        got = done.wait(timeout)
+        client.loop_stop()
+
+        if not got:
+            return Response(
+                {"error": "MQTT timeout", "topic": topic, "timeout": timeout},
+                status=status.HTTP_504_GATEWAY_TIMEOUT,
+            )
+
+        if "error" in self.payload_holder:
+            return Response({"error": self.payload_holder["error"]}, status=status.HTTP_502_BAD_GATEWAY)
+
+        data = self.payload_holder.get("data") or {}
+
+        # Overwrite sector sensor values based on incoming payload
+        soil_npk = data.get("soil_npk") or {}
+        npk = {
+            "N": soil_npk.get("soil_n") if isinstance(soil_npk, dict) else None,
+            "P": soil_npk.get("soil_p") if isinstance(soil_npk, dict) else None,
+            "K": soil_npk.get("soil_k") if isinstance(soil_npk, dict) else None,
+        }
+        sector.soil_temperature = data.get("soil_temperature", sector.soil_temperature)
+        sector.soil_humidity = data.get("soil_humidity", sector.soil_humidity)
+        sector.soil_ph = data.get("soil_ph", sector.soil_ph)
+        sector.soil_npk = {k: v for k, v in npk.items() if v is not None} or sector.soil_npk
+        sector.air_temperature = data.get("air_temperature", sector.air_temperature)
+        sector.air_humidity = data.get("air_humidity", sector.air_humidity)
+        sector.illumination = data.get("illumination", sector.illumination)
+        # keep legacy fields in sync
+        sector.temperature = sector.air_temperature
+        sector.humidity = sector.air_humidity
+        sector.save()
+
+        # log receipt
+        FarmLog.objects.create(
+            farm_id=farm_id,
+            sector=sector,
+            title="Sensor data received",
+            content=f"Sensor payload: {json.dumps(data, ensure_ascii=False)}",
+            category="SENSOR",
+        )
+
+        return Response(
+            {
+                "farmId": farm_id,
+                "sectorId": sector.id,
+                "topic": topic,
+                "data": data,
+                "sectorUpdatedAt": sector.updated_at,
+            },
+            status=status.HTTP_200_OK,
+        )

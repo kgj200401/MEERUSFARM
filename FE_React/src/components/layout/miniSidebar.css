@@ -26,7 +26,11 @@
   width: 32px;
   height: 32px;
   border-radius: 10px;
-  background: #1f6f56;
+  background-color: #1f6f56;
+  background-image: url("../../assets/meerusfarm-logo.png");
+  background-repeat: no-repeat;
+  background-position: 50% 45%;
+  background-size: 185%;
 }
 
 

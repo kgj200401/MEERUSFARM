@@ -55,16 +55,22 @@ class RobotCreateSerializer(serializers.ModelSerializer):
 class RobotDetailSerializer(serializers.ModelSerializer):
     robotId = serializers.IntegerField(source="id", read_only=True)
     farmId = serializers.IntegerField(source="farm_id", read_only=True)
+    userId = serializers.IntegerField(source="user_id", read_only=True)
     lastInspectionAt = serializers.DateTimeField(source="last_inspection_at", allow_null=True, required=False)
     rodotMode = serializers.CharField(source="rodot_mode", required=False)
     modeTime = serializers.JSONField(source="mode_time", required=False)
     createdAt = serializers.DateTimeField(source="created_at", read_only=True)
+    ownerName = serializers.SerializerMethodField()
+    ownerEmail = serializers.SerializerMethodField()
 
     class Meta:
         model = Robot
         fields = [
             "robotId",
             "farmId",
+            "userId",
+            "ownerName",
+            "ownerEmail",
             "name",
             "SN",
             "battery",
@@ -76,6 +82,21 @@ class RobotDetailSerializer(serializers.ModelSerializer):
             "createdAt",
         ]
         read_only_fields = ["robotId", "farmId", "createdAt"]
+
+    def _is_staff(self):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        return bool(getattr(user, "is_staff", False) or getattr(user, "is_superuser", False))
+
+    def get_ownerName(self, obj):
+        if not self._is_staff():
+            return None
+        return getattr(obj.user, "name", None)
+
+    def get_ownerEmail(self, obj):
+        if not self._is_staff():
+            return None
+        return getattr(obj.user, "email", None)
 
 
 class RobotModeSerializer(serializers.ModelSerializer):

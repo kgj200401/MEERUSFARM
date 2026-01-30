@@ -35,10 +35,23 @@ class FarmDetailSerializer(serializers.ModelSerializer):
     farmId = serializers.IntegerField(source="id", read_only=True)
     userId = serializers.IntegerField(source="user_id", read_only=True)
     environment = serializers.SerializerMethodField()
+    ownerName = serializers.SerializerMethodField()
+    ownerEmail = serializers.SerializerMethodField()
 
     class Meta:
         model = Farm
-        fields = ["farmId", "userId", "name", "address", "row", "column", "floors", "environment"]
+        fields = [
+            "farmId",
+            "userId",
+            "ownerName",
+            "ownerEmail",
+            "name",
+            "address",
+            "row",
+            "column",
+            "floors",
+            "environment",
+        ]
 
     def _get_attr(self, obj, *names, default=None):
         """Farm 자체 필드 or related environment 어느 쪽이든 값 꺼내기"""
@@ -56,11 +69,28 @@ class FarmDetailSerializer(serializers.ModelSerializer):
         return {
             "totalTemperature": self._get_attr(obj, "total_temperature", "totalTemperature"),
             "totalHumidity": self._get_attr(obj, "total_humidity", "totalHumidity"),
+            "airTemperature": self._get_attr(obj, "air_temperature", "airTemperature"),
+            "airHumidity": self._get_attr(obj, "air_humidity", "airHumidity"),
             "illumination": self._get_attr(obj, "illumination"),
             "pH": self._get_attr(obj, "ph", "pH"),
             "NPK": self._get_attr(obj, "npk", "NPK"),
             "pest": self._get_attr(obj, "pest"),
         }
+
+    def _is_staff(self):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        return bool(getattr(user, "is_staff", False) or getattr(user, "is_superuser", False))
+
+    def get_ownerName(self, obj):
+        if not self._is_staff():
+            return None
+        return getattr(obj.user, "name", None)
+
+    def get_ownerEmail(self, obj):
+        if not self._is_staff():
+            return None
+        return getattr(obj.user, "email", None)
 
 
 class SectorSerializer(serializers.ModelSerializer):
@@ -69,6 +99,8 @@ class SectorSerializer(serializers.ModelSerializer):
     soilHumidity = serializers.FloatField(source="soil_humidity", required=False)
     soilPh = serializers.FloatField(source="soil_ph", required=False)
     soilNpk = serializers.JSONField(source="soil_npk", required=False)
+    airTemperature = serializers.FloatField(source="air_temperature", required=False)
+    airHumidity = serializers.FloatField(source="air_humidity", required=False)
 
     class Meta:
         model = Sector
@@ -84,6 +116,8 @@ class SectorSerializer(serializers.ModelSerializer):
             "illumination",
             "temperature",
             "humidity",
+            "airTemperature",
+            "airHumidity",
             "pest",
         ]
 

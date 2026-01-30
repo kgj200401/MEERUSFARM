@@ -241,7 +241,23 @@ export default function DashboardPage() {
   return (
     <div className="dashPage">
       <div className="dashBreadcrumb">Pages / Dashboard</div>
-      <h1 className="dashTitle">Dashboard</h1>
+      <div className="dashHeader">
+        <h1 className="dashTitle">Dashboard</h1>
+        <div className="dashFarmSelect">
+          <label htmlFor="dashboardFarmSelect">농장</label>
+          <select
+            id="dashboardFarmSelect"
+            value={selectedFarmId || ""}
+            onChange={(e) => setSelectedFarmId(Number(e.target.value))}
+          >
+            {farms.map((farm) => (
+              <option key={farm.id} value={farm.id}>
+                {farm.name || `Farm ${farm.id}`}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
       <MetricCards items={metrics} />
 

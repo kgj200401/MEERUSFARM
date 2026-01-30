@@ -8,6 +8,8 @@ class Farm(models.Model):
     name = models.CharField(max_length=100, default="", blank=True)
     total_temperature = models.FloatField(default=0)
     total_humidity = models.FloatField(default=0)
+    air_temperature = models.FloatField(default=0)
+    air_humidity = models.FloatField(default=0)
 
     address = models.CharField(max_length=100)
     row = models.IntegerField()
@@ -20,6 +22,7 @@ class Farm(models.Model):
     illumination = models.IntegerField(default=0)
 
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"Farm(id={self.id}, name={self.name}, user={self.user_id})"
@@ -37,6 +40,9 @@ class FarmSetting(models.Model):
     auto_nutrient_control = models.BooleanField(default=False)
     ph_threshold = models.JSONField(default=dict, blank=True)
     npk_threshold = models.JSONField(default=dict, blank=True)
+
+    auto_ventilation = models.BooleanField(default=False)
+    humidity_threshold = models.JSONField(default=dict, blank=True)
 
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -73,8 +79,11 @@ class Sector(models.Model):
     illumination = models.FloatField(default=0)
     temperature = models.FloatField(default=0)
     humidity = models.FloatField(default=0)
+    air_temperature = models.FloatField(default=0)
+    air_humidity = models.FloatField(default=0)
 
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         constraints = [

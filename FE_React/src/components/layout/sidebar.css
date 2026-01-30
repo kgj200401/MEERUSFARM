@@ -24,7 +24,11 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: #1f6f56;
+  background-color: #1f6f56;
+  background-image: url("../../assets/meerusfarm-logo.png");
+  background-repeat: no-repeat;
+  background-position: 50% 45%;
+  background-size: 175%;
 }
 
 .sbTitle{
@@ -67,6 +71,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: #f6f7fb;
   color: inherit;                  /* ✅ 아이콘도 텍스트 색 따라감 */
 }
 
@@ -81,6 +89,10 @@
   width: 65%;
   border-radius: 18px;
   box-shadow: 0 0 0 6px #fff;
+}
+
+.sbItem.active .sbIcon{
+  background: rgba(255, 255, 255, 0.18);
 }
 
 /* disabled인 항목은 클릭 불가 + 살짝 연하게 */

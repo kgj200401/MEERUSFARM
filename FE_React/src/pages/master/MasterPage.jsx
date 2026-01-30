@@ -83,6 +83,17 @@ const API_OPTIONS = [
     ],
   },
   {
+    id: "farm_sector_sensor_data",
+    label: "/api/farms/{farmId}/sectors/{sectorId}/sensor-data",
+    path: "/api/farms/{farmId}/sectors/{sectorId}/sensor-data",
+    methods: ["GET"],
+    inputs: [
+      { name: "farmId", in: "path", required: true },
+      { name: "sectorId", in: "path", required: true },
+      { name: "timeout", in: "query" },
+    ],
+  },
+  {
     id: "farm_logs",
     label: "/api/farms/{farmId}/logs",
     path: "/api/farms/{farmId}/logs",

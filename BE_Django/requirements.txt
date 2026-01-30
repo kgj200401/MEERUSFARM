@@ -21,7 +21,7 @@ jsonpointer @ file:///D:/bld/jsonpointer_1756754139830/work
 libmambapy @ file:///D:/bld/bld/rattler-build_libmambapy_1764158599/work/libmambapy
 menuinst @ file:///D:/bld/menuinst_1761299766992/work
 packaging @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_packaging_1745345660/work
-pillow==12.1.0
+pillow==11.3.0
 platformdirs @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_platformdirs_1759953252/work
 pluggy @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_pluggy_1764896838/work
 pycosat @ file:///D:/bld/pycosat_1757744591049/work
