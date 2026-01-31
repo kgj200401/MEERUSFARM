@@ -9,3 +9,4 @@ lib/
 .catkin_devel
 .catkin_build
 .cmake/
+__pycache__/

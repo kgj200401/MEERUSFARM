@@ -4,6 +4,15 @@
 <xacro:include filename="$(find Compact_description)/urdf/materials.xacro" />
 <xacro:include filename="$(find Compact_description)/urdf/Compact.trans" />
 <xacro:include filename="$(find Compact_description)/urdf/Compact.gazebo" />
+
+<link name="base_footprint"/>
+
+<joint name="base_footprint_to_base_link" type="fixed">
+  <parent link="base_footprint"/>
+  <child link="base_link"/>
+  <origin xyz="0 0 0" rpy="1.57079632679 0 -1.57079632679"/>
+</joint>
+
 <link name="base_link">
   <inertial>
     <origin xyz="-0.17185329651856152 -0.052317682050266184 -0.1838212440598639" rpy="0 0 0"/>
@@ -155,28 +164,28 @@
   <origin xyz="-0.190121 -0.02725 -0.1825" rpy="0 0 0"/>
   <parent link="base_link"/>
   <child link="link1_1"/>
-  <axis xyz="0.0 -1.0 0.0"/>
+  <axis xyz="0.0 1.0 0.0"/>
 </joint>
 
 <joint name="link1_to_link2_joint" type="continuous">
   <origin xyz="-9e-06 0.02725 0.0" rpy="0 0 0"/>
   <parent link="link1_1"/>
   <child link="link2_1"/>
-  <axis xyz="0.0 0.0 -1.0"/>
+  <axis xyz="0.0 0.0 1.0"/>
 </joint>
 
 <joint name="link2_to_link3_joint" type="continuous">
   <origin xyz="0.09 0.0 0.0" rpy="0 0 0"/>
   <parent link="link2_1"/>
   <child link="link3_1"/>
-  <axis xyz="0.0 0.0 1.0"/>
+  <axis xyz="0.0 0.0 -1.0"/>
 </joint>
 
 <joint name="link3_to_gripper_pitch_link_joint" type="continuous">
   <origin xyz="-0.082573 0.0355 0.0" rpy="0 0 0"/>
   <parent link="link3_1"/>
   <child link="gripper_pitch_link_1"/>
-  <axis xyz="0.0 0.0 1.0"/>
+  <axis xyz="0.0 0.0 -1.0"/>
 </joint>
 
 <joint name="gripper_pitch_link_to_left_finger_link_joint" type="prismatic">
@@ -193,6 +202,14 @@
   <child link="right_finger_link_1"/>
   <axis xyz="0.0 0.0 -1.0"/>
   <limit upper="0.02" lower="0.0" effort="100" velocity="100"/>
+</joint>
+
+<link name="tool0"/>
+
+<joint name="gripper_to_tool0_joint" type="fixed">
+  <parent link="gripper_pitch_link_1"/>
+  <child link="tool0"/>
+  <origin xyz="0.03 0 0" rpy="0 0 0"/>
 </joint>
 
 </robot>
