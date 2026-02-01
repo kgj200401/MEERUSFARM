@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./farmPage.css";
 import FarmHeader from "./FarmHeader";
 import FarmLeftInfo from "./FarmLeftInfo";
@@ -60,6 +61,7 @@ function buildSectorEnvMap(sectors) {
     const col = s.col ?? s.column;
     const key = rowLabel && col ? `${rowLabel}-${col}` : s.name;
     map[key] = {
+      sectorId: s.sectorId || s.id,
       pest: s.pest ?? 0,
       temp: s.temperature ?? 0,
       humid: s.humidity ?? 0,
@@ -118,10 +120,13 @@ function avgNpkFromMap(sectorEnvMap) {
 }
 
 export default function FarmPage() {
+  const navigate = useNavigate();
   const [farms, setFarms] = useState([]);
   const [selectedFarmId, setSelectedFarmId] = useState(null);
   const [selectedSector, setSelectedSector] = useState(null);
   const [metricKey, setMetricKey] = useState("pest");
+  const sectorPanelRef = useRef(null);
+  const [robotActive, setRobotActive] = useState(false);
   const [sectorEnvMap, setSectorEnvMap] = useState({});
   const [farmLogs, setFarmLogs] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -136,7 +141,7 @@ export default function FarmPage() {
         const normalized = list.map((f) => ({
           id: f.farmId || f.id,
           name: f.name || f.address || `Farm ${f.farmId || f.id}`,
-          address: f.address || "",
+          address: f.address || "", 
           row: f.row ?? 0,
           column: f.column ?? 0,
         }));
@@ -152,6 +157,19 @@ export default function FarmPage() {
     return () => {
       mounted = false;
     };
+  }, []);
+
+
+  useEffect(() => {
+    const handleOutsideSectorClick = (event) => {
+      const panel = sectorPanelRef.current;
+      if (!panel) return;
+      if (!panel.contains(event.target)) {
+        setSelectedSector(null);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideSectorClick);
+    return () => document.removeEventListener("mousedown", handleOutsideSectorClick);
   }, []);
 
   useEffect(() => {
@@ -237,14 +255,27 @@ export default function FarmPage() {
         />
 
         <div className="farmLayout">
-          <FarmLeftInfo metricKey={metricKey} onSelectMetric={setMetricKey} valueModel={leftValue} />
+          <FarmLeftInfo
+            metricKey={metricKey}
+            onSelectMetric={setMetricKey}
+            valueModel={leftValue}
+            robotActive={robotActive}
+            onToggleRobot={() => setRobotActive((prev) => !prev)}
+          />
 
           <div className="farmRight">
             <FarmRight
+              panelRef={sectorPanelRef}
               metricKey={metricKey}
               sectorEnvMap={sectorEnvMap}
               selectedSector={selectedSector}
               onSelectSector={setSelectedSector}
+              onOpenSectorGallery={(sectorId) => {
+                if (!sectorId || !selectedFarmId) return;
+                navigate("/gallery", {
+                  state: { farmId: selectedFarmId, sectorId },
+                });
+              }}
               maxRows={selectedFarm?.row}
               maxCols={selectedFarm?.column}
             />

@@ -100,19 +100,19 @@ export default function Sidebar() {
             </button>
           );
         })}
-      </nav>
 
-      <button
-        className="sbSignout"
-        type="button"
-        onClick={() => {
-          logout();
-          navigate("/login", { replace: true });
-        }}
-      >
-        <span className="sbIcon"><LogOut size={20} /></span>
-        <span className="sbText">Sign Out</span>
-      </button>
+        <button
+          className="sbItem sbSignout"
+          type="button"
+          onClick={() => {
+            logout();
+            navigate("/login", { replace: true });
+          }}
+        >
+          <span className="sbIcon"><LogOut size={20} /></span>
+          <span className="sbText">Sign Out</span>
+        </button>
+      </nav>
     </aside>
   );
 }

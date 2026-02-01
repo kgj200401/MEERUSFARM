@@ -1,9 +1,8 @@
 .metricGrid{
-  display:grid;
-  gap:18px;
-
-  /* ✅ PC에서 5개 가로로 */
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  align-items:stretch;
 }
 
 .metricEmpty{
@@ -17,21 +16,20 @@
   font-weight: 700;
 }
 
-/* 화면이 줄어들면 자동으로 3열/2열/1열로 */
-@media (max-width: 1400px){
+@media (max-width: 1600px){
   .metricGrid{
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display:flex;
   }
 }
 
 @media (max-width: 1100px){
   .metricGrid{
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display:flex;
   }
 }
 
 @media (max-width: 700px){
   .metricGrid{
-    grid-template-columns: 1fr;
+    display:flex;
   }
 }

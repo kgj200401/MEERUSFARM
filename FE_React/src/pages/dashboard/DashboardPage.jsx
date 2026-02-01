@@ -1,15 +1,19 @@
 import "./dashboard.css";
 import "../farm/farmPage.css";
-import { useEffect, useMemo, useState } from "react";
+import "../robot/robotPage.css";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { actions } from "./dashboardData";
-import { Thermometer, Droplets, TestTubes, Leaf, Sun } from "lucide-react";
+import { Bug, Thermometer, Droplets, TestTubes, Leaf, Sun } from "lucide-react";
 import MetricCards from "./MetricCards.jsx";
 import ActionButtons from "./ActionButtons.jsx";
 import ScheduleList from "./ScheduleList.jsx";
 import RiskChart from "./RiskChart.jsx";
 import FarmRight from "../farm/FarmRight.jsx";
 import LogTable from "./LogTable.jsx";
-import { fetchFarms, fetchSectors, fetchFarmLogs, fetchRobotsByFarm, fetchRobotSchedules } from "../../lib/dataApi";
+import { fetchFarms, fetchSectors, fetchFarmLogs, fetchRobotsByFarm, fetchRobotSchedules, robotActionPause, robotActionReturn, updateRobot } from "../../lib/dataApi";
+import useTabPager from "../../components/common/useTabPager";
+import RobotModal from "../robot/RobotModal";
 
 function normalizeNpk(value) {
   if (value === null || value === undefined) return null;
@@ -63,6 +67,7 @@ function buildSectorEnvMap(sectors) {
     const col = s.col ?? s.column;
     const key = rowLabel && col ? `${rowLabel}-${col}` : s.name;
     map[key] = {
+      sectorId: s.sectorId || s.id,
       pest: s.pest ?? 0,
       temp: s.temperature ?? 0,
       humid: s.humidity ?? 0,
@@ -94,31 +99,62 @@ function toEtaText(startAt) {
   return `${hours}시간 ${remain}분 후`;
 }
 
-function formatNpkValue(value) {
-  if (value === null || value === undefined) return "-";
-  if (typeof value === "number") return value.toFixed(1);
-  if (typeof value === "object") {
-    const n = value.N ?? value.n;
-    const p = value.P ?? value.p;
-    const k = value.K ?? value.k;
-    const parts = [n, p, k].map((v) =>
-      typeof v === "number" ? v.toFixed(1) : "-"
-    );
-    return parts.join(":");
-  }
-  return "-";
+function formatSig(value, digits) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return "-";
+  return num.toPrecision(digits);
+}
+
+function formatInt(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return "-";
+  return String(Math.round(num));
+}
+
+function formatNpkRatioTwo(value) {
+  const n = value?.N ?? value?.n ?? 0;
+  const p = value?.P ?? value?.p ?? 0;
+  const k = value?.K ?? value?.k ?? 0;
+  const fmt = (v) => {
+    const num = Number(v);
+    const safe = Number.isFinite(num) ? Math.round(num) : 0;
+    const clamped = Math.max(0, Math.min(99, safe));
+    return String(clamped).padStart(2, "0");
+  };
+  return `${fmt(n)}:${fmt(p)}:${fmt(k)}%`;
+}
+
+function buildMetricItems(env) {
+  return [
+    { key: "pest", label: "병해충", value: formatSig(env.pest, 3), unit: "%", Icon: Bug, iconColor: "#7c3aed", iconBg: "#ede9fe" },
+    { key: "temp", label: "온도", value: formatSig(env.temp, 3), unit: "\xb0C", Icon: Thermometer, iconColor: "#ef4444", iconBg: "#fef2f2" },
+    { key: "hum", label: "습도", value: formatSig(env.humid, 3), unit: "%", Icon: Droplets, iconColor: "#3b82f6", iconBg: "#eff6ff" },
+    { key: "ph", label: "산도", value: formatSig(env.ph, 3), unit: "pH", Icon: Leaf, iconColor: "#22c55e", iconBg: "#ecfdf3" },
+    { key: "lux", label: "조도", value: formatInt(env.light), unit: "\xb5mol", Icon: Sun, iconColor: "#f59e0b", iconBg: "#fff7ed" },
+    { key: "npk", label: "NPK", value: formatNpkRatioTwo(env.npk), unit: "", Icon: TestTubes, iconColor: "#f59e0b", iconBg: "#fff7ed" },
+  ];
 }
 
 export default function DashboardPage() {
+  const navigate = useNavigate();
   const [farms, setFarms] = useState([]);
   const [selectedFarmId, setSelectedFarmId] = useState(null);
   const [metricKey, setMetricKey] = useState("humid");
+  const sectorPanelRef = useRef(null);
   const [selectedSector, setSelectedSector] = useState(null);
   const [sectorEnvMap, setSectorEnvMap] = useState({});
   const [riskPoints, setRiskPoints] = useState([]);
   const [metrics, setMetrics] = useState([]);
   const [logs, setLogs] = useState([]);
   const [schedules, setSchedules] = useState([]);
+  const [allRobots, setAllRobots] = useState([]);
+  const [modal, setModal] = useState(null);
+  const [farmFilter, setFarmFilter] = useState("ALL");
+  const [onlyInWork, setOnlyInWork] = useState(false);
+  const [stopFilter, setStopFilter] = useState("ALL");
+  const [returnFilter, setReturnFilter] = useState("ALL");
+  const [modeFilter, setModeFilter] = useState("ALL");
+  const [selectedIds, setSelectedIds] = useState([]);
 
   const metricOptions = useMemo(
     () => [
@@ -147,8 +183,27 @@ export default function DashboardPage() {
         if (!mounted) return;
         setFarms(normalized);
         setSelectedFarmId(normalized[0]?.id || null);
+
+        const robotChunks = await Promise.all(
+          normalized.map(async (f) => {
+            const res = await fetchRobotsByFarm(f.id);
+            const robots = res?.robots || [];
+            return robots.map((r) => ({
+              id: r.robotId || r.id,
+              name: r.name || r.SN || `Robot ${r.robotId || r.id}`,
+              farmId: f.id,
+              farmName: f.name,
+              status: r.status || "IDLE",
+              mode: r.mode || "Auto",
+            }));
+          })
+        );
+        if (mounted) setAllRobots(robotChunks.flat());
       } catch {
-        if (mounted) setFarms([]);
+        if (mounted) {
+          setFarms([]);
+          setAllRobots([]);
+        }
       }
     };
     load();
@@ -158,21 +213,27 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
+    setSelectedSector(null);
+  }, [selectedFarmId]);
+
+  useEffect(() => {
+    const handleOutsideSectorClick = (event) => {
+      const panel = sectorPanelRef.current;
+      if (!panel) return;
+      if (!panel.contains(event.target)) {
+        setSelectedSector(null);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideSectorClick);
+    return () => document.removeEventListener("mousedown", handleOutsideSectorClick);
+  }, []);
+
+
+  useEffect(() => {
     if (!selectedFarmId) return;
     let mounted = true;
     const load = async () => {
       try {
-        const farm = farms.find((f) => f.id === selectedFarmId);
-        const env = farm?.environment || {};
-        const metricItems = [
-          { key: "temp", label: "온도", value: env.totalTemperature ?? "-", unit: "°C", Icon: Thermometer, iconColor: "#ef4444", iconBg: "#fef2f2" },
-          { key: "hum", label: "습도", value: env.totalHumidity ?? "-", unit: "%", Icon: Droplets, iconColor: "#3b82f6", iconBg: "#eff6ff" },
-          { key: "npk", label: "NPK", value: formatNpkValue(env.NPK), unit: "%", Icon: TestTubes, iconColor: "#f59e0b", iconBg: "#fff7ed" },
-          { key: "ph", label: "산도", value: env.pH ?? "-", unit: "pH", Icon: Leaf, iconColor: "#22c55e", iconBg: "#ecfdf3" },
-          { key: "lux", label: "조도", value: env.illumination ?? "-", unit: "μmol", Icon: Sun, iconColor: "#f59e0b", iconBg: "#fff7ed" },
-        ];
-        setMetrics(metricItems);
-
         const sectorRes = await fetchSectors(selectedFarmId);
         const sectors = sectorRes?.sectors || [];
         const map = buildSectorEnvMap(sectors);
@@ -191,6 +252,7 @@ export default function DashboardPage() {
         }));
         setLogs(logItems);
 
+        const farm = farms.find((f) => f.id === selectedFarmId);
         const robotRes = await fetchRobotsByFarm(selectedFarmId);
         const robots = robotRes?.robots || [];
         const scheduleChunks = await Promise.all(
@@ -200,7 +262,11 @@ export default function DashboardPage() {
             return items.map((s) => ({
               id: s.scheduleId || s.id,
               title: `${farm?.name || "Farm"} 순찰`,
-              robotName: (() => { const rawName = (r.name || "").trim(); const serial = (r.SN || "").trim(); return rawName && rawName !== serial ? rawName : `Robot ${r.robotId || r.id}`; })(),
+              robotName: (() => {
+                const rawName = (r.name || "").trim();
+                const serial = (r.SN || "").trim();
+                return rawName && rawName !== serial ? rawName : `Robot ${r.robotId || r.id}`;
+              })(),
               startAt: s.time,
               etaText: toEtaText(s.time),
               isActive: false,
@@ -223,16 +289,131 @@ export default function DashboardPage() {
     };
   }, [selectedFarmId, farms]);
 
+  useEffect(() => {
+    if (!selectedFarmId) return;
+    const farm = farms.find((f) => f.id === selectedFarmId);
+    const farmEnv = farm?.environment || {};
+    const sectorEnv = selectedSector ? sectorEnvMap?.[selectedSector] : null;
+    const activeEnv = selectedSector
+      ? {
+          pest: sectorEnv?.pest,
+          temp: sectorEnv?.temp,
+          humid: sectorEnv?.humid,
+          npk: sectorEnv?.npkObj ?? sectorEnv?.npk,
+          ph: sectorEnv?.ph,
+          light: sectorEnv?.light,
+        }
+      : {
+          pest: farmEnv.pest,
+          temp: farmEnv.totalTemperature,
+          humid: farmEnv.totalHumidity,
+          npk: farmEnv.NPK,
+          ph: farmEnv.pH,
+          light: farmEnv.illumination,
+        };
+    setMetrics(buildMetricItems(activeEnv));
+  }, [selectedFarmId, farms, selectedSector, sectorEnvMap]);
+
+  const openSelectModal = (action) => {
+    setFarmFilter("ALL");
+    setOnlyInWork(false);
+    setModeFilter("ALL");
+    setStopFilter("ALL");
+    setReturnFilter("ALL");
+    setSelectedIds([]);
+    if (action === "AUTO") setModal({ type: "AUTO_SELECT" });
+    if (action === "RETURN") setModal({ type: "RETURN_SELECT" });
+    if (action === "STOP") setModal({ type: "STOP_SELECT" });
+  };
+
+  const closeModal = () => setModal(null);
+
+  const filteredRobots = useMemo(() => {
+    let list = [...allRobots];
+    if (farmFilter !== "ALL") list = list.filter((r) => String(r.farmId) === String(farmFilter));
+    if (modeFilter !== "ALL") {
+      const wantAuto = modeFilter === "AUTO";
+      list = list.filter((r) => ((r.mode || r.status || "").toUpperCase() === "AUTO") === wantAuto);
+    }
+    if (modal?.type === "STOP_SELECT") {
+      if (stopFilter === "WORKING") list = list.filter((r) => r.status === "AUTO" || r.status === "RUNNING");
+      if (stopFilter === "IDLE") list = list.filter((r) => r.status !== "AUTO" && r.status !== "RUNNING");
+    }
+    if (modal?.type === "RETURN_SELECT") {
+      if (returnFilter === "WORKING") list = list.filter((r) => r.status === "AUTO" || r.status === "RUNNING");
+      if (returnFilter === "IDLE") list = list.filter((r) => r.status !== "AUTO" && r.status !== "RUNNING");
+    }
+    if (onlyInWork) list = list.filter((r) => r.status === "AUTO" || r.status === "RUNNING");
+    return list;
+  }, [allRobots, farmFilter, onlyInWork, modeFilter, modal?.type, stopFilter, returnFilter]);
+
+  const selectedRobots = useMemo(() => {
+    const map = new Map(allRobots.map((r) => [r.id, r]));
+    return selectedIds.map((id) => map.get(id)).filter(Boolean);
+  }, [selectedIds, allRobots]);
+
+  const toggleOne = (id) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleAll = () => {
+    const allIds = filteredRobots.map((r) => r.id);
+    const allSelected = allIds.length > 0 && allIds.every((id) => selectedIds.includes(id));
+    setSelectedIds(allSelected ? selectedIds.filter((id) => !allIds.includes(id)) : Array.from(new Set([...selectedIds, ...allIds])));
+  };
+
+  const goConfirm = () => {
+    if (!selectedIds.length) return;
+    if (modal?.type === "AUTO_SELECT") setModal({ type: "AUTO_CONFIRM" });
+    if (modal?.type === "RETURN_SELECT") setModal({ type: "RETURN_CONFIRM" });
+    if (modal?.type === "STOP_SELECT") setModal({ type: "STOP_CONFIRM" });
+  };
+
+  const backToSelect = () => {
+    if (modal?.type === "AUTO_CONFIRM") setModal({ type: "AUTO_SELECT" });
+    if (modal?.type === "RETURN_CONFIRM") setModal({ type: "RETURN_SELECT" });
+    if (modal?.type === "STOP_CONFIRM") setModal({ type: "STOP_SELECT" });
+  };
+
+  const onConfirmFinal = async () => {
+    const map = new Map(allRobots.map((r) => [r.id, r]));
+    try {
+      if (modal?.type === "AUTO_CONFIRM") {
+        const updates = selectedIds.map((id) => {
+          const r = map.get(id);
+          const isAuto = (r?.mode || r?.status || "").toUpperCase() === "AUTO";
+          const nextMode = isAuto ? "Manual" : "Auto";
+          return { id, nextMode };
+        });
+        await Promise.all(updates.map((u) => updateRobot(u.id, { mode: u.nextMode })));
+        setAllRobots((prev) =>
+          prev.map((r) => {
+            const u = updates.find((x) => x.id === r.id);
+            if (!u) return r;
+            return { ...r, mode: u.nextMode, status: u.nextMode === "Auto" ? "AUTO" : r.status };
+          })
+        );
+      }
+      if (modal?.type === "RETURN_CONFIRM") {
+        await Promise.all(selectedIds.map((id) => robotActionReturn(id)));
+      }
+      if (modal?.type === "STOP_CONFIRM") {
+        await Promise.all(selectedIds.map((id) => robotActionPause(id)));
+      }
+    } finally {
+      closeModal();
+    }
+  };
+
   const selectedFarm = useMemo(
     () => farms.find((f) => f.id === selectedFarmId) || farms[0],
     [farms, selectedFarmId]
   );
+  const { listRef, visibleItems } = useTabPager(farms);
 
   if (!selectedFarmId) {
     return (
       <div className="dashPage">
-        <div className="dashBreadcrumb">Pages / Dashboard</div>
-        <h1 className="dashTitle">Dashboard</h1>
         <div>농장 데이터가 없습니다.</div>
       </div>
     );
@@ -240,22 +421,19 @@ export default function DashboardPage() {
 
   return (
     <div className="dashPage">
-      <div className="dashBreadcrumb">Pages / Dashboard</div>
-      <div className="dashHeader">
-        <h1 className="dashTitle">Dashboard</h1>
-        <div className="dashFarmSelect">
-          <label htmlFor="dashboardFarmSelect">농장</label>
-          <select
-            id="dashboardFarmSelect"
-            value={selectedFarmId || ""}
-            onChange={(e) => setSelectedFarmId(Number(e.target.value))}
-          >
-            {farms.map((farm) => (
-              <option key={farm.id} value={farm.id}>
-                {farm.name || `Farm ${farm.id}`}
-              </option>
-            ))}
-          </select>
+      <div className="dashFarmTabsWrap">
+        <div className="dashFarmTabs" ref={listRef}>
+          {visibleItems.map((farm) => (
+            <button
+              key={farm.id}
+              type="button"
+              className={`dashFarmTab ${farm.id === selectedFarmId ? "active" : ""}`}
+              onClick={() => setSelectedFarmId(farm.id)}
+              data-tab-btn="true"
+            >
+              {farm.name || `Farm ${farm.id}`}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -270,18 +448,55 @@ export default function DashboardPage() {
           sectorEnvMap={sectorEnvMap}
           selectedSector={selectedSector}
           onSelectSector={setSelectedSector}
+          onOpenSectorGallery={(sectorId) => {
+            if (!sectorId || !selectedFarmId) return;
+            navigate("/gallery", {
+              state: { farmId: selectedFarmId, sectorId },
+            });
+          }}
           maxRows={selectedFarm?.row}
           maxCols={selectedFarm?.column}
+          panelRef={sectorPanelRef}
         />
         <RiskChart title="병해충 위험도" points={riskPoints} rangeLabel="7 Days" />
       </div>
 
       <div className="dashRowBottom">
-        <ActionButtons items={actions} onAction={(k) => console.log("action:", k)} />
-        <ScheduleList title="작업 일정" items={schedules} onSeeAll={() => console.log("see all")} />
+        <ActionButtons
+          items={actions}
+          onAction={(k) => {
+            if (k === "auto") openSelectModal("AUTO");
+            if (k === "stop") openSelectModal("STOP");
+            if (k === "return") openSelectModal("RETURN");
+          }}
+        />
         <LogTable title="전체 로그" items={logs} />
+        <ScheduleList title="작업 일정" items={schedules} onSeeAll={() => console.log("see all")} />
       </div>
+
+      <RobotModal
+        modalType={modal?.type}
+        farms={[{ id: "ALL", name: "\uc804\uccb4" }, ...farms]}
+        robots={filteredRobots}
+        selectedIds={selectedIds}
+        selectedRobots={selectedRobots}
+        farmFilter={farmFilter}
+        setFarmFilter={setFarmFilter}
+        onlyInWork={onlyInWork}
+        setOnlyInWork={setOnlyInWork}
+        modeFilter={modeFilter}
+        setModeFilter={setModeFilter}
+        stopFilter={stopFilter}
+        setStopFilter={setStopFilter}
+        returnFilter={returnFilter}
+        setReturnFilter={setReturnFilter}
+        onToggleOne={toggleOne}
+        onToggleAll={toggleAll}
+        onClose={closeModal}
+        onNext={goConfirm}
+        onBack={backToSelect}
+        onConfirmFinal={onConfirmFinal}
+      />
     </div>
   );
 }
-

@@ -29,20 +29,20 @@ export default function MiniSidebar({ nav, onExpand }) {
             <Icon size={20} />
           </NavLink>
         ))}
-      </nav>
 
-      <button
-        className="msbItem msbSignout"
-        type="button"
-        aria-label="Sign Out"
-        title="Sign Out"
-        onClick={() => {
-          logout();
-          navigate("/login", { replace: true });
-        }}
-      >
-        <LogOut size={20} />
-      </button>
+        <button
+          className="msbItem msbSignout"
+          type="button"
+          aria-label="Sign Out"
+          title="Sign Out"
+          onClick={() => {
+            logout();
+            navigate("/login", { replace: true });
+          }}
+        >
+          <LogOut size={20} />
+        </button>
+      </nav>
     </aside>
   );
 }

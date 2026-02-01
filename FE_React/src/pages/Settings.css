@@ -213,6 +213,102 @@
   margin-top: 16px;
 }
 
+.envPanelPopover .envHeader{
+  margin-bottom: 12px;
+}
+
+.envPanelPopover .envTitle{
+  font-size: 18px;
+}
+
+.envPanelPopover .envSub{
+  font-size: 12px;
+}
+
+.envPanelPopover .envSave{
+  height: 48px;
+  font-size: 16px;
+}
+
+.envAlertRow{
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0 12px;
+  border-bottom: 1px solid #eef1f5;
+}
+
+.envAlertIcon{
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #e8f5ea;
+  color: #1f6f56;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.envAlertText{
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.envAlertTitle{
+  font-size: 16px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.envAlertDesc{
+  font-size: 13px;
+  color: #64748b;
+}
+
+.envToggle{
+  position: relative;
+  width: 52px;
+  height: 30px;
+  display: inline-block;
+}
+.envToggle input{
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.envToggleTrack{
+  position: absolute;
+  inset: 0;
+  background: #e5e7eb;
+  border-radius: 999px;
+  transition: background .15s ease;
+}
+.envToggleTrack::after{
+  content:"";
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  left: 3px;
+  top: 3px;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 3px 10px rgba(0,0,0,.18);
+  transition: transform .15s ease;
+}
+.envToggle input:checked + .envToggleTrack{
+  background: #1f6f56;
+}
+.envToggle input:checked + .envToggleTrack::after{
+  transform: translateX(22px);
+}
+.envToggle.isDisabled{
+  opacity: .55;
+  pointer-events: none;
+}
+
 .envRow{
   display: flex;
   flex-direction: column;
@@ -223,6 +319,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.envRowRight{
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 15px;
 }
 
 .envLabel{
@@ -1631,4 +1734,3 @@
   cursor: pointer;
   box-shadow: 0 12px 24px rgba(31,111,86,.22);
 }
-

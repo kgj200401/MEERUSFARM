@@ -14,99 +14,104 @@ const METRICS = [
   { key: "humid", title: "습도", unit: "%", activeClass: "mBlue", Icon: Droplets, iconTone: "toneBlue" },
   { key: "npk", title: "NPK", unit: "%", activeClass: "mOrange", Icon: TestTubes, iconTone: "toneOrange" },
   { key: "ph", title: "산도", unit: "pH", activeClass: "mGreen", Icon: Leaf, iconTone: "toneGreen" },
-  { key: "light", title: "조도", unit: "μmol", activeClass: "mYellow", Icon: Sun, iconTone: "toneYellow" },
+  { key: "light", title: "조도", unit: "µmol", activeClass: "mYellow", Icon: Sun, iconTone: "toneYellow" },
 ];
 
-function fmtValue(metricKey, v, mode) {
-  if (v === null || v === undefined) return "-";
-  if (metricKey === "ph" || metricKey === "npk") return Number(v).toFixed(1);
-  if (metricKey === "light") {
-    return mode === "RANGE" ? String(Math.round(Number(v))) : Number(v).toFixed(1);
-  }
-  return String(v);
+function fmtNumber(value, digits = 1) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return "-";
+  return num.toFixed(digits);
 }
 
-function fmtNpkRatio(obj, mode) {
+function fmtRange(metricKey, range) {
+  if (!range || range.min === null || range.max === null) return "-";
+  const min = Number(range.min);
+  const max = Number(range.max);
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return "-";
+  if (metricKey === "light") {
+    return `${Math.round(min)}~${Math.round(max)}`;
+  }
+  return `${min.toFixed(1)}~${max.toFixed(1)}`;
+}
+
+function fmtNpkRatio(obj) {
   if (!obj) return "-";
   const fmt = (val) => {
-    if (val === null || val === undefined) return "-";
-    return mode === "RANGE" ? Math.round(val) : Number(val).toFixed(1);
+    if (val === null || val === undefined) return "00";
+    const safe = Math.max(0, Math.min(99, Math.round(Number(val))));
+    return String(safe).padStart(2, "0");
   };
   return `${fmt(obj.n)}:${fmt(obj.p)}:${fmt(obj.k)}`;
 }
 
-export default function FarmLeftInfo({ metricKey, onSelectMetric, valueModel }) {
-  const isEmpty =
-    !valueModel ||
-    (valueModel.mode === "RANGE" && !valueModel.range) ||
-    (valueModel.mode === "SINGLE" && !valueModel.single);
+export default function FarmLeftInfo({
+  metricKey,
+  onSelectMetric,
+  valueModel,
+  robotActive,
+  onToggleRobot,
+}) {
+  const mode = valueModel?.mode || "RANGE";
+  const range = valueModel?.range || null;
+  const single = valueModel?.single || null;
 
-  const getValueText = (k) => {
-    if (!valueModel) return "-";
-
-    // 섹터 선택: 단일 값
-    if (valueModel.mode === "SINGLE") {
-      if (k === "npk") return fmtNpkRatio(valueModel.single?.npkObj, "SINGLE");
-      return fmtValue(k, valueModel.single?.[k], "SINGLE");
+  const displayValue = (metric) => {
+    if (metric.key === "npk") {
+      if (mode === "SINGLE") return fmtNpkRatio(single?.npkObj ?? single?.npk);
+      return fmtNpkRatio(valueModel?.npkRatio);
     }
 
-    // 전체: min ~ max
-    if (k === "npk") return fmtNpkRatio(valueModel.npkRatio, "RANGE");
-    const mm = valueModel.range?.[k];
-    return `${fmtValue(k, mm?.min, "RANGE")} ~ ${fmtValue(k, mm?.max, "RANGE")}`;
+    if (mode === "SINGLE") {
+      if (metric.key === "temp") return fmtNumber(single?.temp);
+      if (metric.key === "humid") return fmtNumber(single?.humid);
+      if (metric.key === "ph") return fmtNumber(single?.ph);
+      if (metric.key === "light") return Math.round(Number(single?.light ?? 0)).toString();
+      if (metric.key === "pest") return fmtNumber(single?.pest);
+      return "-";
+    }
+
+    return fmtRange(metric.key, range?.[metric.key]);
   };
 
   return (
-    <div className="farmLeft">
-      {isEmpty ? <div className="leftEmpty">현재 값이 없습니다.</div> : null}
-      <div className="leftStack">
-        {METRICS.map((m) => {
-          const active = metricKey === m.key;
-          const Icon = m.Icon;
-
-          return (
-            <button
-              key={m.key}
-              type="button"
-              className={`leftCard ${active ? `isActive ${m.activeClass}` : ""}`}
-              onClick={() => onSelectMetric(m.key)}
-            >
-              <div className={`leftIconCircle ${active ? "isActive" : ""}`}>
-                <Icon size={18} className={`leftIcon ${m.iconTone}`} />
-              </div>
-
-              <div className="leftText">
-                {/* ✅ 이름은 좌측 정렬 */}
-                <div className="leftTitleRow">
-                  <div className="leftTitle">{m.title}</div>
-                </div>
-
-                {/* ✅ 값은 중앙 정렬 */}
-                <div className="leftValueCenter">
-                  <span className="leftValueText">{getValueText(m.key)}</span>
-                  <span className="leftUnit">{m.unit}</span>
-                </div>
-              </div>
-            </button>
-          );
-        })}
-
-        {/* 로봇 위치 */}
-        <button type="button" className="leftCard robotCard">
-          <div className="leftIconCircle isActive">
-            <LocateFixed size={18} className="leftIcon toneGray" />
-          </div>
-
-          <div className="leftText">
-            <div className="leftTitleRow">
-              <div className="leftTitle">로봇 위치</div>
+    <div className="farmLeftInfo">
+      <div className="metricCards">
+        {METRICS.map((metric) => (
+          <button
+            key={metric.key}
+            className={`metricCard ${metricKey === metric.key ? `active ${metric.activeClass}` : ""}`}
+            onClick={() => onSelectMetric(metric.key)}
+          >
+            <div className={`metricIcon ${metric.iconTone}`}>
+              <metric.Icon size={22} />
             </div>
-            <div className="leftValueCenter">
-              <span className="leftValueText">실시간</span>
+            <div className="metricText">
+              <div className="metricTitle">{metric.title}</div>
+              <div className="metricValue">
+                {displayValue(metric)}
+                {metric.key === "npk" ? "%" : metric.unit}
+              </div>
             </div>
-          </div>
-        </button>
+          </button>
+        ))}
       </div>
+
+      <div className="leftDivider" />
+      <div className="leftSpacer" />
+
+      <button
+        type="button"
+        className={`robotLocationCard ${robotActive ? "active" : ""}`}
+        onClick={() => onToggleRobot?.()}
+      >
+        <div className="robotLocationIcon">
+          <LocateFixed size={24} />
+        </div>
+        <div className="robotLocationText">
+          <div className="robotLocationLabel">실시간</div>
+          <div className="robotLocationTitle">로봇 위치</div>
+        </div>
+      </button>
     </div>
   );
 }

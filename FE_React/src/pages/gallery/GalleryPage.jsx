@@ -1,8 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import "./galleryPage.css";
 import { fetchFarms, fetchSectors, fetchSectorPhotos, deletePhoto } from "../../lib/dataApi";
+import GalleryHeader from "./GalleryHeader";
 
 export default function GalleryPage() {
+  const location = useLocation();
+  const initialFarmIdRef = useRef(location.state?.farmId ?? null);
+  const initialSectorIdRef = useRef(location.state?.sectorId ?? null);
   const fallbackPhotos = useMemo(
     () => [
       {
@@ -47,7 +52,6 @@ export default function GalleryPage() {
 
   const [farms, setFarms] = useState([]);
   const [selectedFarmId, setSelectedFarmId] = useState(null);
-  const [farmMenuOpen, setFarmMenuOpen] = useState(false);
   const [sectorGalleries, setSectorGalleries] = useState([]);
   const [selectedSectorId, setSelectedSectorId] = useState(null);
   const [selectedPhotoIdx, setSelectedPhotoIdx] = useState(0);
@@ -63,7 +67,9 @@ export default function GalleryPage() {
         }));
         if (!mounted) return;
         setFarms(normalized);
-        setSelectedFarmId(normalized[0]?.id || null);
+        const preferredFarmId = initialFarmIdRef.current;
+        const exists = normalized.find((f) => f.id === preferredFarmId);
+        setSelectedFarmId(exists ? preferredFarmId : normalized[0]?.id || null);
       } catch {
         if (mounted) setFarms([]);
       }
@@ -115,8 +121,18 @@ export default function GalleryPage() {
 
         if (!mounted) return;
         setSectorGalleries(galleries);
-        setSelectedSectorId(null);
-        setSelectedPhotoIdx(0);
+        const preferredSectorId = initialSectorIdRef.current;
+        const exists = preferredSectorId
+          ? galleries.find((g) => g.sectorId === preferredSectorId)
+          : null;
+        if (exists) {
+          setSelectedSectorId(preferredSectorId);
+          setSelectedPhotoIdx(0);
+          initialSectorIdRef.current = null;
+        } else {
+          setSelectedSectorId(null);
+          setSelectedPhotoIdx(0);
+        }
       } catch {
         if (mounted) {
           setSectorGalleries([]);
@@ -132,10 +148,6 @@ export default function GalleryPage() {
   }, [selectedFarmId, fallbackPhotos]);
 
   const farmOptions = useMemo(() => farms, [farms]);
-  const selectedFarm = useMemo(
-    () => farms.find((f) => f.id === selectedFarmId) || farms[0],
-    [farms, selectedFarmId]
-  );
   const selectedGallery = useMemo(
     () => sectorGalleries.find((g) => g.sectorId === selectedSectorId) || null,
     [sectorGalleries, selectedSectorId]
@@ -196,38 +208,7 @@ export default function GalleryPage() {
 
   return (
     <div className="galleryPage">
-      <div className="galleryHeader">
-        <div className="galleryHeaderLeft">
-          <div className="galleryTitle">Gallery</div>
-          <div className="farmSelectWrap">
-            <button
-              type="button"
-              className="farmSelectBtn"
-              onClick={() => setFarmMenuOpen((v) => !v)}
-            >
-              {selectedFarm?.name || "Farm"}
-              <span className={`farmChev ${farmMenuOpen ? "rot" : ""}`}>▼</span>
-            </button>
-            {farmMenuOpen && (
-              <div className="farmMenu">
-                {farmOptions.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    className={`farmItem ${f.id === selectedFarmId ? "active" : ""}`}
-                    onClick={() => {
-                      setSelectedFarmId(f.id);
-                      setFarmMenuOpen(false);
-                    }}
-                  >
-                    {f.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+      <GalleryHeader farms={farmOptions} farmId={selectedFarmId} onFarmChange={setSelectedFarmId} />
 
       {selectedGallery ? (
         <div className="detailPage">

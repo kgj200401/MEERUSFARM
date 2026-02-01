@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "../../lib/api";
+import "../../pages/Settings.css";
+import { Bell } from "lucide-react";
 
 function PanelIcon() {
   return (
@@ -82,6 +84,9 @@ function DualRangeRow({
   valueMax,
   onChange,
   format = (v) => v,
+  toggleChecked,
+  onToggle,
+  toggleDisabled = false,
 }) {
   const minPct = ((valueMin - minLimit) / (maxLimit - minLimit)) * 100;
   const maxPct = ((valueMax - minLimit) / (maxLimit - minLimit)) * 100;
@@ -102,9 +107,22 @@ function DualRangeRow({
         <span className="envLabel">
           {label} {unit ? <span className="envUnit">({unit})</span> : null}
         </span>
-        <span className="envValueText">
-          {format(valueMin)} ~ {format(valueMax)}
-        </span>
+        <div className="envRowRight">
+          <span className="envValueText">
+            {format(valueMin)} ~ {format(valueMax)}
+          </span>
+          {onToggle ? (
+            <label className={`envToggle ${toggleDisabled ? "isDisabled" : ""}`}>
+              <input
+                type="checkbox"
+                checked={!!toggleChecked}
+                onChange={() => onToggle(!toggleChecked)}
+                disabled={toggleDisabled}
+              />
+              <span className="envToggleTrack" />
+            </label>
+          ) : null}
+        </div>
       </div>
 
       <div className="envSliderWrap">
@@ -147,7 +165,7 @@ function DualRangeRow({
   );
 }
 
-export default function EnvironmentThresholdPanel() {
+export default function EnvironmentThresholdPanel({ variant }) {
   // ✅ 최소/최대 기준
   const [tempRange, setTempRange] = useState([20, 25]);      // 0~40
   const [humidRange, setHumidRange] = useState([40, 60]);    // 0~100
@@ -161,6 +179,46 @@ export default function EnvironmentThresholdPanel() {
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [alarmEnabled, setAlarmEnabled] = useState(true);
+  const [alarmTemp, setAlarmTemp] = useState(true);
+  const [alarmHumid, setAlarmHumid] = useState(true);
+  const [alarmNpk, setAlarmNpk] = useState(true);
+  const [alarmPh, setAlarmPh] = useState(true);
+  const [alarmLight, setAlarmLight] = useState(true);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("alarmPrefs");
+      if (!raw) return;
+      const prefs = JSON.parse(raw);
+      if (typeof prefs.enabled === "boolean") setAlarmEnabled(prefs.enabled);
+      if (typeof prefs.temp === "boolean") setAlarmTemp(prefs.temp);
+      if (typeof prefs.humid === "boolean") setAlarmHumid(prefs.humid);
+      if (typeof prefs.npk === "boolean") setAlarmNpk(prefs.npk);
+      if (typeof prefs.ph === "boolean") setAlarmPh(prefs.ph);
+      if (typeof prefs.light === "boolean") setAlarmLight(prefs.light);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    const prefs = {
+      enabled: alarmEnabled,
+      temp: alarmTemp,
+      humid: alarmHumid,
+      npk: alarmNpk,
+      ph: alarmPh,
+      light: alarmLight,
+    };
+    try {
+      localStorage.setItem("alarmPrefs", JSON.stringify(prefs));
+    } catch {
+      // ignore
+    }
+  }, [alarmEnabled, alarmTemp, alarmHumid, alarmNpk, alarmPh, alarmLight]);
+
+  const alarmsDisabled = useMemo(() => !alarmEnabled, [alarmEnabled]);
 
   useEffect(() => {
     let mounted = true;
@@ -219,18 +277,38 @@ export default function EnvironmentThresholdPanel() {
   };
 
   return (
-    <div className="envPanel">
-      <div className="envHeader">
-        <div className="envHeaderIcon">
-          <PanelIcon />
+    <div className={`envPanel ${variant === "popover" ? "envPanelPopover" : ""}`}>
+      {variant === "popover" ? null : (
+        <div className="envHeader">
+          <div className="envHeaderIcon">
+            <PanelIcon />
+          </div>
+          <div>
+            <h2 className="envTitle">환경 센서 임계치 설정</h2>
+            <p className="envSub">센서 값의 기준치를 설정하세요</p>
+          </div>
         </div>
-        <div>
-          <h2 className="envTitle">환경 센서 임계치 설정</h2>
-          <p className="envSub">센서 값의 기준치를 설정하세요</p>
-        </div>
-      </div>
+      )}
 
       <div className="envBody">
+        <div className="envAlertRow">
+          <div className="envAlertIcon">
+            <Bell size={20} />
+          </div>
+          <div className="envAlertText">
+            <div className="envAlertTitle">알림</div>
+            <div className="envAlertDesc">알림 받기</div>
+          </div>
+          <label className="envToggle">
+            <input
+              type="checkbox"
+              checked={alarmEnabled}
+              onChange={() => setAlarmEnabled((v) => !v)}
+            />
+            <span className="envToggleTrack" />
+          </label>
+        </div>
+
         <DualRangeRow
           label="온도"
           unit="°C"
@@ -240,6 +318,9 @@ export default function EnvironmentThresholdPanel() {
           valueMin={tempRange[0]}
           valueMax={tempRange[1]}
           onChange={setTempRange}
+          toggleChecked={alarmTemp}
+          onToggle={setAlarmTemp}
+          toggleDisabled={alarmsDisabled}
         />
 
         <DualRangeRow
@@ -251,14 +332,28 @@ export default function EnvironmentThresholdPanel() {
           valueMin={humidRange[0]}
           valueMax={humidRange[1]}
           onChange={setHumidRange}
+          toggleChecked={alarmHumid}
+          onToggle={setAlarmHumid}
+          toggleDisabled={alarmsDisabled}
         />
 
         <div className="envRow">
-          <div className="envRowTop">
-            <span className="envLabel">
-              NPK <span className="envUnit">(%)</span>
-            </span>
+        <div className="envRowTop">
+          <span className="envLabel">
+            NPK <span className="envUnit">(%)</span>
+          </span>
+          <div className="envRowRight">
+            <label className={`envToggle ${alarmsDisabled ? "isDisabled" : ""}`}>
+              <input
+                type="checkbox"
+                checked={alarmNpk}
+                onChange={() => setAlarmNpk((v) => !v)}
+                disabled={alarmsDisabled}
+              />
+              <span className="envToggleTrack" />
+            </label>
           </div>
+        </div>
 
           <div className="envPills">
             <EditablePill label="질소" value={Math.round(n)} onChange={(v) => setN(Math.round(v))} />
@@ -277,6 +372,9 @@ export default function EnvironmentThresholdPanel() {
           valueMax={phRange[1]}
           onChange={setPhRange}
           format={(v) => Number(v).toFixed(1)}
+          toggleChecked={alarmPh}
+          onToggle={setAlarmPh}
+          toggleDisabled={alarmsDisabled}
         />
 
         <DualRangeRow
@@ -288,6 +386,9 @@ export default function EnvironmentThresholdPanel() {
           valueMin={lightRange[0]}
           valueMax={lightRange[1]}
           onChange={setLightRange}
+          toggleChecked={alarmLight}
+          onToggle={setAlarmLight}
+          toggleDisabled={alarmsDisabled}
         />
 
         <button type="button" className="envSave" onClick={onSave}>

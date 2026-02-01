@@ -8,17 +8,79 @@
 .reportHeader{
   display: flex;
   align-items: center;
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
 .reportHeaderLeft{
   display: flex;
   align-items: center;
   gap: 12px;
+  flex: 1;
+  min-width: 0;
 }
 .reportTitle{
   font-size: 22px;
   font-weight: 1000;
   color: #1f2a44;
+}
+
+/* ===== Tab header (report) ===== */
+.tabHeader{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width: 100%;
+}
+.tabHeaderInline{
+  margin-left: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.tabNavBtn{
+  flex: 0 0 34px;
+  width:34px;
+  height:34px;
+  border-radius:999px;
+  border:1px solid #e2e8f0;
+  background:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#64748b;
+  cursor:pointer;
+}
+.tabList{
+  flex: 1;
+  min-width: 0;
+  display:flex;
+  gap:18px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  flex-wrap:nowrap;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.tabList::-webkit-scrollbar{ height: 0; }
+.tabList.scrolling{ scrollbar-width: thin; }
+.tabList.scrolling::-webkit-scrollbar{ height: 8px; }
+.tabList.scrolling::-webkit-scrollbar-thumb{
+  background: rgba(148,163,184,.6);
+  border-radius: 999px;
+}
+.tabBtn{
+  border:1px solid #e2e7f0;
+  background:#ffffff;
+  border-radius:18px;
+  padding:12px 18px;
+  font-weight:900;
+  font-size:18px;
+  color:#1f2a44;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.tabBtn.active{
+  background:#1f6f56;
+  border-color:#1f6f56;
+  color:#ffffff;
 }
 
 .reportSelectWrap{ position: relative; }

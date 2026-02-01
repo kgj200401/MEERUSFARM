@@ -1,7 +1,7 @@
 .tb{
-  height: 72px;
+  height: 74px;
   display: grid;
-  grid-template-columns: 260px 1fr auto;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   padding: 0 22px;
   gap: 18px;
@@ -9,18 +9,99 @@
   border-bottom: 1px solid #e6ebf2;
 }
 
-/* Search */
-.tbSearch{
+.tbLeft{
   display: flex;
   align-items: center;
-  gap: 10px;
+}
+
+.tbBrand{
+  border: 0;
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
+}
+
+.tbLogo{
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background-color: #1f6f56;
+  background-image: url("../../assets/meerusfarm-logo.png");
+  background-repeat: no-repeat;
+  background-position: 50% 45%;
+  background-size: 175%;
+}
+
+.tbBrandText{
+  font-size: 16px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.tbNav{
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.tbNavBtn{
+  border: 2px solid #1f6f56;
+  background: #ffffff;
+  color: #1f6f56;
+  border-radius: 999px;
+  padding: 8px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  font-weight: 900;
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.tbNavBtn.active{
+  background: #1f6f56;
+  color: #ffffff;
+}
+
+.tbNavIcon{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Search */
+.tbSearch{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: #f5f7fb;
   border: 1px solid #e5e7eb;
   border-radius: 999px;
-  padding: 10px 14px;
-  max-width: 560px;
+  padding: 6px 10px;
+  width: 44px;
+  overflow: hidden;
+  transition: width 0.2s ease;
 }
+.tbSearch.open{ width: 240px; }
 .tbIcon{ color: #94a3b8; }
+.tbSearchBtn{
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+}
 .tbSearchInput{
   width: 100%;
   border: 0;
@@ -28,12 +109,51 @@
   background: transparent;
   font-weight: 700;
   color: #0f172a;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+.tbSearch.open .tbSearchInput{
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .tbRight{
   display: flex;
   align-items: center;
   gap: 14px;
+}
+
+.tbIconBtn{
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.tbSettingsWrap{
+  position: relative;
+}
+
+.tbSettingsPanel{
+  position: absolute;
+  right: 0;
+  top: calc(100% + 12px);
+  width: min(420px, 88vw);
+  max-height: 80vh;
+  overflow: auto;
+  background: #ffffff;
+  border: 1px solid #eef1f5;
+  border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.12);
+  padding: 18px;
+  z-index: 60;
 }
 
 /* ✅ 기본 선명도 낮게, hover면 진하게 */

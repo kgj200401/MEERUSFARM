@@ -1,40 +1,22 @@
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import useTabPager from "../../components/common/useTabPager";
 
 export default function FarmHeader({ farms, selectedFarmId, onFarmChange }) {
-  const [open, setOpen] = useState(false);
-
-  const selectedName = farms.find((f) => f.id === selectedFarmId)?.name || "Farm";
+  const { listRef, visibleItems } = useTabPager(farms);
 
   return (
-    <div className="farmHeader">
-      <div className="farmHeaderLeft" style={{ position: "relative" }}>
-        <button
-          type="button"
-          className="farmSelectBtn"
-          onClick={() => setOpen((v) => !v)}
-        >
-          <span className="farmSelectLabel">{selectedName}</span>
-          <ChevronDown size={18} className={`farmSelectChev ${open ? "rot" : ""}`} />
-        </button>
-
-        {open && (
-          <div className="farmSelectMenu" role="menu">
-            {farms.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                className={`farmSelectItem ${f.id === selectedFarmId ? "isActive" : ""}`}
-                onClick={() => {
-                  onFarmChange(f.id);
-                  setOpen(false);
-                }}
-              >
-                {f.name}
-              </button>
-            ))}
-          </div>
-        )}
+    <div className="tabHeader">
+      <div className="tabList" ref={listRef}>
+        {visibleItems.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            className={`tabBtn ${f.id === selectedFarmId ? "active" : ""}`}
+            onClick={() => onFarmChange(f.id)}
+            data-tab-btn="true"
+          >
+            {f.name}
+          </button>
+        ))}
       </div>
     </div>
   );

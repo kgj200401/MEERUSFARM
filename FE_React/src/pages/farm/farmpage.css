@@ -20,7 +20,7 @@
 }
 
 /* ===== Header (Farm Select) ===== */
-.farmHeader{ display:flex; align-items:center; margin-bottom: 12px; }
+.farmHeader{ display:flex; align-items:center; margin-bottom: 18px; }
 
 .farmSelectBtn{
   border: 0;
@@ -66,6 +66,61 @@
 .farmSelectItem:hover{ background:#f6f7fb; }
 .farmSelectItem.isActive{ background:#1f6f56; color:#fff; }
 
+/* ===== Tab header (shared) ===== */
+.tabHeader{
+  display:flex;
+  align-items:center;
+  gap:18px;
+}
+.tabHeaderInline{
+  margin-left: 5px;
+}
+.tabNavBtn{
+  width:34px;
+  height:34px;
+  border-radius:999px;
+  border:1px solid #e2e8f0;
+  background:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#64748b;
+  cursor:pointer;
+}
+.tabList{
+  display:flex;
+  gap:18px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  flex-wrap:nowrap;
+  max-width: 100%;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.tabList::-webkit-scrollbar{ height: 0; }
+.tabList.scrolling{ scrollbar-width: thin; }
+.tabList.scrolling::-webkit-scrollbar{ height: 8px; }
+.tabList.scrolling::-webkit-scrollbar-thumb{
+  background: rgba(148,163,184,.6);
+  border-radius: 999px;
+}
+.tabBtn{
+  border:1px solid #e2e7f0;
+  background:#ffffff;
+  border-radius:18px;
+  padding:12px 18px;
+  font-weight:900;
+  font-size:18px;
+  color:#1f2a44;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.tabBtn.active{
+  background:#1f6f56;
+  border-color:#1f6f56;
+  color:#ffffff;
+}
+
 /* ===== Left panel container ===== */
 .farmLeft{
   background:#fff;
@@ -75,10 +130,164 @@
   padding: 14px;
 }
 
+.farmLeftInfo{
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
 .leftStack{
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* ===== Metric selector cards (farm tab) ===== */
+.metricCards{
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-top: 22px;
+  padding-bottom: 11px;
+}
+.metricCard{
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 16px 18px;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  margin: 11px;
+}
+.metricCard:hover{
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+.metricCard .metricIcon{
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.metricCard.active .metricIcon{
+  background: #ffffff;
+}
+.metricCard .metricTitle{
+  font-size: 13px;
+  font-weight: 900;
+  color: #64748b;
+}
+.metricCard .metricValue{
+  font-size: 22px;
+  font-weight: 1000;
+  color: #0f172a;
+}
+.metricText{
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.leftDivider{
+  height: 1px;
+  background: #eef1f5;
+  margin: 0px 0px 22px;
+}
+
+.leftSpacer{
+  flex: 0 0 0;
+  min-height: 0;
+}
+
+.robotLocationCard{
+  margin-top: 0;
+  width: 100%;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #575a5f;
+  border-radius: 18px;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.robotLocationIcon{
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #6b7280;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.robotLocationText{
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.robotLocationLabel{
+  font-size: 14px;
+  font-weight: 900;
+  color: #94a3b8;
+}
+.robotLocationTitle{
+  font-size: 22px;
+  font-weight: 1000;
+  color: #0f172a;
+}
+
+.robotLocationCard.active{
+  background: #9ca3af;
+  border-color: #9ca3af;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+}
+
+.robotLocationCard.active .robotLocationIcon{
+  background: #ffffff;
+  color: #6b7280;
+  box-shadow: none;
+}
+
+.robotLocationCard.active .robotLocationLabel,
+.robotLocationCard.active .robotLocationTitle{
+  color: #ffffff;
+}
+.metricCard.active{
+  border-color: transparent;
+  color: inherit;
+}
+.metricCard.active .metricTitle,
+.metricCard.active .metricValue{
+  color: #ffffff;
+}
+.metricCard.active.mPurple{ background: #7c3aed; }
+.metricCard.active.mRed{ background: #ef4444; }
+.metricCard.active.mBlue{ background: #3b82f6; }
+.metricCard.active.mOrange{ background: #f59e0b; }
+.metricCard.active.mGreen{ background: #22c55e; }
+.metricCard.active.mYellow{ background: #f59e0b; }
+
+.metricCard + .metricCard{
+  position: relative;
+}
+.metricCard + .metricCard::before{
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -22px;
+  height: 1px;
+  background: #eef1f5;
 }
 
 /* ===== Left metric cards (Inactive vs Active) ===== */
@@ -229,6 +438,10 @@
 
 }
 
+.farmRight .sectorPanel{
+  margin-top: 22px;
+}
+
 /* ===== Panels (right) ===== */
 .panel{
   background:#fff;
@@ -244,7 +457,44 @@
   gap: 12px;
   margin-bottom: 12px;
 }
-.panelTitle{ font-size: 20px; font-weight: 1000; color:#0f172a; }
+.panelTitle{ font-size: 26px; font-weight: 1000; color:#0f172a; }
+
+.sectorMetricIconRow{
+  display:flex;
+  align-items:center;
+  gap: 8px;
+}
+
+.sectorMetricIconBtn{
+  width:44px;
+  height:44px;
+  border-radius:999px;
+  border:1px solid #e2e8f0;
+  background:#ffffff;
+  font-size:20px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease, background .12s ease, color .12s ease;
+}
+
+.sectorMetricIconBtn svg{
+  width:21px;
+  height:21px;
+}
+
+.sectorMetricIconBtn.active{
+  border-color: transparent;
+  color:#ffffff;
+}
+.sectorMetricIconBtn.active svg{ color:#ffffff; }
+.sectorMetricIconBtn.metric-pest.active{ background:#7c3aed; }
+.sectorMetricIconBtn.metric-temp.active{ background:#ef4444; }
+.sectorMetricIconBtn.metric-humid.active{ background:#3b82f6; }
+.sectorMetricIconBtn.metric-npk.active{ background:#f59e0b; }
+.sectorMetricIconBtn.metric-ph.active{ background:#22c55e; }
+.sectorMetricIconBtn.metric-light.active{ background:#f59e0b; }
 
 .sectorMetricWrap{
   position: relative;
@@ -302,11 +552,11 @@
 /* ===== Sector grid ===== */
 .sectorGridTop, .sectorRow{
   display:grid;
-  column-gap: 10px;
+  column-gap: var(--sector-col-gap);
   align-items:center;
 }
 .sectorGridTop{ margin-top: 0; margin-bottom: 4px; }
-.sectorRow{ margin-bottom: 6px; }
+.sectorRow{ margin-bottom: var(--sector-row-gap); }
 .sectorColLabel, .sectorRowLabel{
   text-align:center;
   font-weight: 900;
@@ -353,6 +603,7 @@
 .cellGreen{ background:#3d6f5d; color:#fff; border-color: transparent; }
 
 .sectorCellValue{ font-size: 18px; font-weight: 1000; }
+.sectorCellValue.dim{ opacity:0.6; }
 .sectorHint{ margin-top: 10px; font-size: 12px; font-weight: 800; color:#94a3b8; }
 
 /* ===== Logs ===== */
@@ -413,11 +664,22 @@
 
 /* âœ… ì„¹í„° ì˜ì—­ë§Œ ìˆ˜í‰ ìŠ¤í¬ë¡¤í•„ìš”ì‹œ */
 .sectorGrid{
+  --sector-col-width: 160px;
+  --sector-row-height: 62px;
+  --sector-row-gap: 3px;
+  --sector-col-gap: 5px;
+  --sector-visible-rows: 5; /* A~E */
+  --sector-header-height: 32px;
   overflow-x: auto;
   overflow-y: auto;
   padding-top: 0;
   padding-bottom: 6px;
   position: relative;
+  max-height: calc(
+    var(--sector-header-height)
+    + (var(--sector-row-height) * var(--sector-visible-rows))
+    + (var(--sector-row-gap) * (var(--sector-visible-rows) - 1))
+  );
 }
 .sectorGrid::before{
   content: "";
@@ -432,8 +694,8 @@
 }
 
 .sectorGridInner{
-  min-width: 100%;
-  width: max-content;
+  min-width: max(100%, calc(44px + (var(--sector-col-width) * 8) + (var(--sector-col-gap) * 7)));
+  width: 100%;
   display: flex;
   flex-direction: column;
   min-height: auto;
@@ -441,7 +703,14 @@
 
 /* ✅ 로그 패널은 일정 높이(또는 최소 높이) 유지 */
 .logsPanel{
-  flex: 0 0 360px;     /* 필요하면 320~420 사이로 조정 */
+  flex: 1 1 auto;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+}
+
+.logsPanel > .panel{
+  height: 100%;
   display: flex;
   flex-direction: column;
 }

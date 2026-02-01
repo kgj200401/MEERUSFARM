@@ -1,19 +1,38 @@
 import "./topbar.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Search, Bell, ChevronDown, User, LayoutGrid, Circle, ImageUp, ChevronLeft } from "lucide-react";
+import { NavLink, useNavigate } from "react-router-dom";
+import {
+  Search,
+  Bell,
+  ChevronDown,
+  User,
+  LayoutDashboard,
+  Bot,
+  Sprout,
+  FileText,
+  HelpCircle,
+  Settings,
+  Shield,
+  ImageUp,
+  ChevronLeft,
+} from "lucide-react";
 import { fetchFarms, fetchRobotsByFarm } from "../../lib/dataApi";
+import EnvironmentThresholdPanel from "../settings/EnvironmentThresholdPanel.jsx";
 
 export default function Topbar({ user }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState(null); // null | "upload" | "farms" | "robots"
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("idle"); // idle | processing | done
   const [farms, setFarms] = useState([]);
   const [robots, setRobots] = useState([]);
   const [loadingFarms, setLoadingFarms] = useState(false);
   const [loadingRobots, setLoadingRobots] = useState(false);
   const wrapRef = useRef(null);
+  const settingsRef = useRef(null);
+  const searchInputRef = useRef(null);
 
   const displayName = user?.name || user?.username || "User";
   const role = user?.role || "Admin";
@@ -27,12 +46,28 @@ export default function Topbar({ user }) {
     .join("")
     .toUpperCase();
 
+  const isStaff = !!(user?.is_staff || user?.isStaff);
+  const navItems = useMemo(
+    () => [
+      { key: "dashboard", label: "Dashboard", Icon: LayoutDashboard, path: "/dashboard" },
+      { key: "robot", label: "Robot", Icon: Bot, path: "/robot" },
+      { key: "farm", label: "Farm", Icon: Sprout, path: "/farm" },
+      { key: "report", label: "Report", Icon: FileText, path: "/report" },
+      { key: "faq", label: "FAQ", Icon: HelpCircle, path: "/faq" },
+      { key: "settings", label: "Settings", Icon: Settings, path: "/settings" },
+      { key: "master", label: "Master", Icon: Shield, path: "/master", staffOnly: true },
+    ].filter((item) => (item.staffOnly ? isStaff : true)),
+    [isStaff]
+  );
+
   useEffect(() => {
     const onDown = (e) => {
-      if (!wrapRef.current) return;
-      if (!wrapRef.current.contains(e.target)) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
         setOpen(false);
         setPanel(null);
+      }
+      if (settingsRef.current && !settingsRef.current.contains(e.target)) {
+        setSettingsOpen(false);
       }
     };
     const onKey = (e) => {
@@ -143,14 +178,74 @@ export default function Topbar({ user }) {
 
   return (
     <header className="tb">
-      <div />
-
-      <div className="tbSearch">
-        <Search size={18} className="tbIcon" />
-        <input className="tbSearchInput" placeholder="Search" />
+      <div className="tbLeft">
+        <button type="button" className="tbBrand" onClick={() => navigate("/dashboard")}>
+          <span className="tbLogo" aria-hidden="true" />
+          <span className="tbBrandText">Meerusfarm</span>
+        </button>
       </div>
 
+      <nav className="tbNav">
+      {navItems.map(({ key, label, Icon, path }) => (
+        <NavLink key={key} to={path} className={({ isActive }) => `tbNavBtn ${isActive ? "active" : ""}`}>
+          {({ isActive }) => (
+            <>
+              {isActive ? (
+                <span className="tbNavIcon" aria-hidden="true">
+                  <Icon size={16} />
+                </span>
+              ) : null}
+              <span className="tbNavText">{label}</span>
+            </>
+          )}
+        </NavLink>
+      ))}
+      </nav>
+
       <div className="tbRight">
+        <div className={`tbSearch ${searchOpen ? "open" : ""}`}>
+          <button
+            type="button"
+            className="tbSearchBtn"
+            onClick={() => {
+              setSearchOpen(true);
+              setTimeout(() => searchInputRef.current?.focus(), 0);
+            }}
+            aria-label="Search"
+          >
+            <Search size={18} className="tbIcon" />
+          </button>
+          <input
+            ref={searchInputRef}
+            className="tbSearchInput"
+            placeholder="Search"
+            onFocus={() => setSearchOpen(true)}
+            onBlur={(e) => {
+              if (!e.target.value) setSearchOpen(false);
+            }}
+          />
+        </div>
+
+        <div className="tbSettingsWrap" ref={settingsRef}>
+          <button
+            className="tbIconBtn tbFaint"
+            type="button"
+            title="Settings"
+            onClick={() => {
+              setSettingsOpen((prev) => !prev);
+              setOpen(false);
+              setPanel(null);
+            }}
+          >
+            <Settings size={18} />
+          </button>
+          {settingsOpen ? (
+            <div className="tbSettingsPanel" role="dialog" aria-label="Alarm settings">
+              <EnvironmentThresholdPanel variant="popover" />
+            </div>
+          ) : null}
+        </div>
+
         <button className="tbNoti tbFaint" type="button" title="Notifications">
           <Bell size={20} className="tbNotiIcon" />
           <span className="tbDot" aria-hidden="true" />

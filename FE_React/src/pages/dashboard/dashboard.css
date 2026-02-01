@@ -1,6 +1,7 @@
 .dashPage{
+  --dash-row-gap: 18px;
   display:grid;
-  gap:18px;
+  gap: var(--dash-row-gap);
 }
 
 .dashBreadcrumb{
@@ -27,6 +28,69 @@
   flex-wrap:wrap;
 }
 
+.dashFarmTabsWrap{
+  display:flex;
+  align-items:center;
+  gap:18px;
+  width: 100%;
+  max-width: 100%;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.tabNavBtn{
+  width:34px;
+  height:34px;
+  border-radius:999px;
+  border:1px solid #e2e8f0;
+  background:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#64748b;
+  cursor:pointer;
+}
+
+.dashFarmTabs{
+  display:flex;
+  gap:18px;
+  padding-bottom:8px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  flex-wrap:nowrap;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+.dashFarmTabs::-webkit-scrollbar{ height: 8px; }
+.dashFarmTabs::-webkit-scrollbar-thumb{
+  background: rgba(148,163,184,.6);
+  border-radius: 999px;
+}
+
+.dashFarmTab{
+  border:1px solid #e2e7f0;
+  background:#ffffff;
+  border-radius:18px;
+  padding:16px 24px;
+  font-weight:900;
+  font-size:24px;
+  color:#1f2a44;
+  cursor:pointer;
+  white-space:nowrap;
+  flex: 0 0 auto;
+}
+
+.dashFarmTab.active{
+  background:#1f6f56;
+  border-color:#1f6f56;
+  color:#ffffff;
+}
+
 .dashFarmSelect{
   display:flex;
   align-items:center;
@@ -50,20 +114,27 @@
 
 .dashRowMid{
   display:grid;
-  grid-template-columns: minmax(0, 1fr) 520px;
+  grid-template-columns: minmax(0, 1fr) 600px;
   gap:18px;
-  align-items:start;
+  align-items:stretch;
 }
 
 .dashRowMid .sectorPanel{
   min-height: 401px;
+  height: 100%;
+}
+
+.dashRowMid .rkCard{
+  height: 100%;
+  min-height: 0;
 }
 
 .dashRowBottom{
   display:grid;
-  grid-template-columns: 270px minmax(0, 1fr) 520px;
+  grid-template-columns: 280px minmax(0, 1fr) 600px;
   gap:18px;
   align-items:start;
+  margin-top: calc(var(--dash-row-gap) * 2);
 }
 
 .dashRowBottom > *{

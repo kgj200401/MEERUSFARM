@@ -2,9 +2,13 @@ import "./metricCard.css";
 
 export default function MetricCard({ metric }) {
   const Icon = metric.Icon;
+  const keyClass =
+    metric.key === "lux" || metric.key === "npk"
+      ? "mCardWide"
+      : "mCardNarrow";
 
   return (
-    <div className="mCard">
+    <div className={`mCard ${keyClass} mCard-${metric.key}`}>
       <div
         className="mIcon"
         style={{ background: metric.iconBg || "#F4F7FE", color: metric.iconColor || "#1f6f56" }}

@@ -20,6 +20,12 @@ export default function RobotModal({
   setOnlyWorking,
   onlyInWork,
   setOnlyInWork,
+  modeFilter,
+  setModeFilter,
+  stopFilter,
+  setStopFilter,
+  returnFilter,
+  setReturnFilter,
   onToggleOne,
   onToggleAll,
   onClose,
@@ -45,25 +51,34 @@ export default function RobotModal({
   const allIds = useMemo(() => robots.map((r) => r.id), [robots]);
   const allSelected = allIds.length > 0 && allIds.every((id) => selectedIds.includes(id));
 
+  const hasAutoSelected = selectedRobots.some((r) => (r.mode || r.status || "").toUpperCase() === "AUTO");
+  const allAutoSelected = selectedRobots.length > 0 && selectedRobots.every((r) => (r.mode || r.status || "").toUpperCase() === "AUTO");
+
   const confirmTitle =
-    modalType === "AUTO_CONFIRM" ? "자동 모드 활성화" :
-    modalType === "RETURN_CONFIRM" ? "로봇 귀환" :
-    modalType === "STOP_CONFIRM" ? "긴급 정지" : "";
+    modalType === "AUTO_CONFIRM"
+      ? (allAutoSelected ? "\uc218\ub3d9 \ubaa8\ub4dc \uc804\ud658" : "\uc790\ub3d9 \ubaa8\ub4dc \ud65c\uc131\ud654")
+      : modalType === "RETURN_CONFIRM" ? "\ub85c\ubd07 \uadc0\ud658"
+      : modalType === "STOP_CONFIRM" ? "\uae34\uae09 \uc815\uc9c0" : "";
 
   const confirmSub =
     modalType === "AUTO_CONFIRM"
-      ? "선택한 로봇들을 자동 모드로 전환하시겠습니까?"
+      ? (allAutoSelected
+        ? "\uc120\ud0dd\ud55c \ub85c\ubd07\ub4e4\uc744 \uc218\ub3d9 \ubaa8\ub4dc\ub85c \uc804\ud658\ud558\uc2dc\uaca0\uc2b5\ub2c8\uae4c?"
+        : "\uc120\ud0dd\ud55c \ub85c\ubd07\ub4e4\uc744 \uc790\ub3d9 \ubaa8\ub4dc\ub85c \uc804\ud658\ud558\uc2dc\uaca0\uc2b5\ub2c8\uae4c?")
       : modalType === "RETURN_CONFIRM"
-      ? "선택한 로봇들을 귀환시키시겠습니까?"
-      : "선택한 로봇들을 긴급 정지하시겠습니까?";
+      ? "\uc120\ud0dd\ud55c \ub85c\ubd07\ub4e4\uc744 \uadc0\ud658\uc2dc\ud0a4\uc2dc\uaca0\uc2b5\ub2c8\uae4c?"
+      : "\uc120\ud0dd\ud55c \ub85c\ubd07\ub4e4\uc744 \uae34\uae09 \uc815\uc9c0\ud558\uc2dc\uaca0\uc2b5\ub2c8\uae4c?";
 
   const confirmHint =
     modalType === "AUTO_CONFIRM"
-      ? "자동 모드가 활성화되면 로봇이 자동으로 작업을 수행합니다."
+      ? (allAutoSelected
+        ? "\uc218\ub3d9 \ubaa8\ub4dc\ub85c \uc804\ud658\ub418\uba74 \ub85c\ubd07\uc744 \uc9c1\uc811 \uc870\uc791\ud560 \uc218 \uc788\uc2b5\ub2c8\ub2e4."
+        : (hasAutoSelected
+          ? "\uc120\ud0dd \uc911 \uc790\ub3d9 \ubaa8\ub4dc\uc778 \ub85c\ubd07\uc740 \uc218\ub3d9\uc73c\ub85c, \uc218\ub3d9 \ub85c\ubd07\uc740 \uc790\ub3d9\uc73c\ub85c \uc804\ud658\ub429\ub2c8\ub2e4."
+          : "\uc790\ub3d9 \ubaa8\ub4dc\uac00 \ud65c\uc131\ud654\ub418\uba74 \ub85c\ubd07\uc774 \uc790\ub3d9\uc73c\ub85c \uc791\uc5c5\uc744 \uc218\ud589\ud569\ub2c8\ub2e4."))
       : modalType === "RETURN_CONFIRM"
-      ? "로봇이 현재 위치에서 충전 스테이션으로 이동합니다."
-      : "긴급 정지 시 모든 작업이 즉시 중단됩니다.";
-
+      ? "\ub85c\ubd07\uc774 \ud604\uc7ac \uc704\uce58\uc5d0\uc11c \ucda9\uc804 \uc2a4\ud14c\uc774\uc158\uc73c\ub85c \uc774\ub3d9\ud569\ub2c8\ub2e4."
+      : "\uae34\uae09 \uc815\uc9c0 \uc2dc \ubaa8\ub4e0 \uc791\uc5c5\uc774 \uc989\uc2dc \uc911\ub2e8\ub429\ub2c8\ub2e4.";
   return (
     <div className="rmOverlay" role="dialog" aria-modal="true">
       <div className={`rmCard ${isConfirm ? "rmConfirm" : ""}`}>
@@ -92,11 +107,7 @@ export default function RobotModal({
                 {selectedRobots.map((r) => (
                   <div key={r.id} className="rmChip">{r.name}</div>
                 ))}
-                {modalType === "STOP_CONFIRM" ? (
-                  <button type="button" className="rmChipAdd" onClick={onBack}>
-                    <Plus size={16} /> 추가
-                  </button>
-                ) : null}
+
               </div>
             </div>
 
@@ -131,27 +142,54 @@ export default function RobotModal({
                 </select>
               </div>
 
-              {/* AUTO / STOP -> 자동 작업중만 */}
-              {(modalType === "AUTO_SELECT" || modalType === "STOP_SELECT") ? (
-                <label className="rmCheck">
-                  <input type="checkbox" checked={onlyWorking} onChange={(e) => setOnlyWorking(e.target.checked)} />
-                  <span>자동 작업중만</span>
-                </label>
+              {modalType === "AUTO_SELECT" ? (
+                <button
+                  type="button"
+                  className="rmFilterBtn"
+                  onClick={() => {
+                    const next = modeFilter === "ALL" ? "AUTO" : modeFilter === "AUTO" ? "MANUAL" : "ALL";
+                    setModeFilter?.(next);
+                  }}
+                >
+                  {modeFilter === "ALL" ? "\uc804\uccb4" : modeFilter === "AUTO" ? "\uc790\ub3d9 \ubaa8\ub4dc" : "\uc218\ub3d9 \ubaa8\ub4dc"}
+                </button>
               ) : null}
 
-              {/* RETURN -> 작업중만 */}
+              {modalType === "STOP_SELECT" ? (
+                <button
+                  type="button"
+                  className="rmFilterBtn"
+                  onClick={() => {
+                    const next = stopFilter === "ALL" ? "WORKING" : stopFilter === "WORKING" ? "IDLE" : "ALL";
+                    setStopFilter?.(next);
+                  }}
+                >
+                  {stopFilter === "ALL" ? "\uc804\uccb4" : stopFilter === "WORKING" ? "\uc791\uc5c5 \uc911" : "\ub300\uae30 \uc911"}
+                </button>
+              ) : null}
+
               {modalType === "RETURN_SELECT" ? (
-                <label className="rmCheck">
-                  <input type="checkbox" checked={onlyInWork} onChange={(e) => setOnlyInWork(e.target.checked)} />
-                  <span>작업중만</span>
-                </label>
+                <button
+                  type="button"
+                  className="rmFilterBtn"
+                  onClick={() => {
+                    const next = returnFilter === "ALL" ? "WORKING" : returnFilter === "WORKING" ? "IDLE" : "ALL";
+                    setReturnFilter?.(next);
+                  }}
+                >
+                  {returnFilter === "ALL" ? "\uc804\uccb4" : returnFilter === "WORKING" ? "\uc791\uc5c5 \uc911" : "\ub300\uae30 \uc911"}
+                </button>
               ) : null}
             </div>
 
             <div className="rmList">
               {robots.map((r) => {
                 const checked = selectedIds.includes(r.id);
-                const statusCls = r.status === "AUTO" ? "sGreen" : "sOrange";
+                const isAuto = (r.mode || r.status || "").toUpperCase() === "AUTO";
+                const statusCls = isAuto ? "sGreen" : "sOrange";
+                const modeText = isAuto ? "\uc790\ub3d9 \ubaa8\ub4dc" : "\uc218\ub3d9 \ubaa8\ub4dc";
+                const isWorking = r.status === "AUTO" || r.status === "RUNNING";
+                const workText = isWorking ? "\uc791\uc5c5 \uc911" : "\ub300\uae30 \uc911";
                 return (
                   <div key={r.id} className="rmRow">
                     <label className="rmRowCheck">
@@ -166,7 +204,7 @@ export default function RobotModal({
                         <div className="rmRowName">{r.name}</div>
                         <div className="rmRowMeta">
                           <span className="rmRowFarm">{r.farmName}</span>
-                          <span className={`rmRowStatus ${statusCls}`}>{r.statusLabel}</span>
+                          <span className={`rmRowStatus ${statusCls}`}>{(modalType === "STOP_SELECT" || modalType === "RETURN_SELECT") ? workText : modeText}</span>
                         </div>
                       </div>
                     </div>
@@ -194,3 +232,14 @@ export default function RobotModal({
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+

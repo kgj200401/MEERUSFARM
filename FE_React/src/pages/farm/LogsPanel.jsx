@@ -42,7 +42,7 @@ export default function LogsPanel({ logs = [], isAll = false }) {
     <div className="panel logsPanel">
       <div className="panel">
         <div className="panelHeader">
-          <div className="panelTitle">로그</div>
+          <div className="panelTitle">{"로그"}</div>
 
           <div className="logFilters">
             <select className="logSelect" value={workFilter} onChange={(e) => setWorkFilter(e.target.value)}>
@@ -67,10 +67,10 @@ export default function LogsPanel({ logs = [], isAll = false }) {
           <table className="logTable">
             <thead>
               <tr>
-                <th>로그명</th>
-                <th>작업</th>
+                <th>{"로그명"}</th>
+                <th>{"작업"}</th>
                 <th>{isAll ? "농장" : "섹터"}</th>
-                <th>년월일시</th>
+                <th>{"년월일시"}</th>
               </tr>
             </thead>
             <tbody>
@@ -85,7 +85,7 @@ export default function LogsPanel({ logs = [], isAll = false }) {
 
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="logEmpty">조건에 맞는 로그가 없습니다.</td>
+                  <td colSpan={4} className="logEmpty">{"조건에 맞는 로그가 없습니다."}</td>
                 </tr>
               )}
             </tbody>

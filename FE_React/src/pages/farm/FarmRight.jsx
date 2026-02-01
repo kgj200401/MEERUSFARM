@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { useMemo } from "react";
+import { Bug, Thermometer, Droplets, TestTubes, Leaf, Sun } from "lucide-react";
 
 const ROWS = ["A", "B", "C"];
 const COLS = [1, 2, 3, 4];
@@ -19,29 +19,35 @@ function rowLabelFromNumber(n) {
 function unitOf(metricKey) {
   switch (metricKey) {
     case "pest": return "%";
-    case "temp": return "°C";
+    case "temp": return "\xb0C";
     case "humid": return "%";
     case "npk": return "%";
     case "ph": return "pH";
-    case "light": return "μmol";
+    case "light": return "\xb5mol";
     default: return "";
   }
 }
 
 function fmt(metricKey, v) {
   if (v === null || v === undefined) return "";
-  if (metricKey === "ph" || metricKey === "npk") return Number(v).toFixed(1);
-  return String(v);
+  if (metricKey === "npk") return String(v);
+  const num = Number(v);
+  if (!Number.isFinite(num)) return "";
+  return num.toPrecision(4);
 }
 
-function fmtNpkRatio(obj) {
+function fmtNpkRatioTwo(obj) {
   if (!obj) return "";
   const toNum = (val) => (val === null || val === undefined ? null : Number(val));
   const n = toNum(obj.n);
   const p = toNum(obj.p);
   const k = toNum(obj.k);
   if (n === null && p === null && k === null) return "";
-  const fmtVal = (val) => (val === null || Number.isNaN(val) ? "-" : Number(val).toFixed(1));
+  const fmtVal = (val) => {
+    if (val === null || Number.isNaN(val)) return "00";
+    const safe = Math.max(0, Math.min(99, Math.round(Number(val))));
+    return String(safe).padStart(2, "0");
+  };
   return `${fmtVal(n)}:${fmtVal(p)}:${fmtVal(k)}`;
 }
 
@@ -105,16 +111,20 @@ export default function FarmRight({
   sectorEnvMap = {},
   selectedSector,
   onSelectSector,
+  onOpenSectorGallery,
   maxRows,
   maxCols,
+  panelRef,
 }) {
-  const [metricOpen, setMetricOpen] = useState(false);
   const unit = unitOf(metricKey);
-
-  const selectedMetricLabel = useMemo(() => {
-    const found = metricOptions?.find((m) => m.key === metricKey);
-    return found?.label || metricKey;
-  }, [metricKey, metricOptions]);
+  const metricIcons = {
+    pest: Bug,
+    temp: Thermometer,
+    humid: Droplets,
+    npk: TestTubes,
+    ph: Leaf,
+    light: Sun,
+  };
 
   const hasData = useMemo(
     () => Object.keys(sectorEnvMap || {}).length > 0,
@@ -173,50 +183,33 @@ export default function FarmRight({
   );
 
   return (
-    <div className="panel sectorPanel" onClick={() => onSelectSector(null)}>
+    <div ref={panelRef} className="panel sectorPanel" onClick={() => onSelectSector(null)}>
       <div className="panelHeader">
         <div className="panelTitle">{title}</div>
         {metricOptions?.length ? (
-          <div className="sectorMetricWrap" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="sectorMetricBtn"
-              onClick={() => setMetricOpen((v) => !v)}
-            >
-              {selectedMetricLabel}
-              <ChevronDown size={16} className={`sectorMetricChev ${metricOpen ? "open" : ""}`} />
-            </button>
-            {metricOpen && (
-              <div className="sectorMetricMenu">
-                {metricOptions.map((m) => (
-                  <button
-                    key={m.key}
-                    type="button"
-                    className={`sectorMetricItem ${m.key === metricKey ? "active" : ""}`}
-                    onClick={() => {
-                      onMetricChange?.(m.key);
-                      setMetricOpen(false);
-                    }}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            )}
+          <div className="sectorMetricIconRow">
+            {metricOptions.map((m) => {
+              const Icon = metricIcons[m.key];
+              return (
+                <button
+                  key={m.key}
+                  type="button"
+                  className={`sectorMetricIconBtn metric-${m.key} ${m.key === metricKey ? "active" : ""}`}
+                  title={m.label}
+                  onClick={() => onMetricChange?.(m.key)}
+                >
+                  {Icon ? <Icon size={16} /> : "?"}
+                </button>
+              );
+            })}
           </div>
         ) : null}
       </div>
 
       {!hasData ? (
-        <div className="sectorEmpty">현재 값이 없습니다.</div>
+        <div className="sectorEmpty">등록된 섹터가 없습니다.</div>
       ) : (
-      <div
-        className="sectorGrid"
-        onClick={(e) => {
-          e.stopPropagation();
-          setMetricOpen(false);
-        }}
-      >
+      <div className="sectorGrid">
         <div className="sectorGridInner">
           <div className="sectorGridTop" style={{ gridTemplateColumns }}>
             <div className="sectorCorner" />
@@ -233,11 +226,12 @@ export default function FarmRight({
                 const key = `${r}-${c}`;
                 const env = sectorEnvMap?.[key] ?? null;
                 const value = env?.[metricKey];
-                const npkRatio = metricKey === "npk" ? fmtNpkRatio(env?.npkObj) : "";
+                const npkRatio = metricKey === "npk" ? fmtNpkRatioTwo(env?.npkObj) : "";
                 const metricValueForColor = metricKey === "npk" ? npkValueForColor(env) : value;
 
                 const hasSelection = !!selectedSector;
                 const isSelected = selectedSector === key;
+                const dimValue = hasSelection && !isSelected;
 
                 const cellClass = hasSelection
                   ? (isSelected ? colorByMetric(metricKey, metricValueForColor) : "cellGray")
@@ -248,18 +242,23 @@ export default function FarmRight({
                     key={key}
                     type="button"
                     className={`sectorCellBtn ${cellClass} ${isSelected ? "active" : ""}`}
-                    onClick={() => onSelectSector(key)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (isSelected) {
+                        onOpenSectorGallery?.(env?.sectorId);
+                        return;
+                      }
+                      onSelectSector(key);
+                    }}
                   >
-                    {(!hasSelection || isSelected) ? (
-                      <div className="sectorCellValue">
-                        {metricKey === "npk"
-                          ? npkRatio
-                          : fmt(metricKey, value)}
-                        {metricKey === "npk"
-                          ? "%"
-                          : (fmt(metricKey, value) ? unit : "")}
-                      </div>
-                    ) : null}
+                    <div className={`sectorCellValue ${dimValue ? "dim" : ""}`}>
+                      {metricKey === "npk"
+                        ? npkRatio
+                        : fmt(metricKey, value)}
+                      {metricKey === "npk"
+                        ? "%"
+                        : (fmt(metricKey, value) ? unit : "")}
+                    </div>
                   </button>
                 );
               })}
@@ -268,10 +267,6 @@ export default function FarmRight({
         </div>
       </div>
       )}
-
-      <div className="sectorHint">
-        섹터 클릭: 좌측 값 변경 · 빈 공간 클릭: 전체(모든 섹터) 보기
-      </div>
     </div>
   );
 }

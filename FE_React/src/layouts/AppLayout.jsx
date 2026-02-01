@@ -1,6 +1,5 @@
 import { Outlet, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
-import Sidebar from "../components/layout/Sidebar.jsx";
 import Topbar from "../components/layout/Topbar.jsx";
 import GlobalAlert from "../components/common/GlobalAlert.jsx";
 import "../App.css";
@@ -29,7 +28,6 @@ export default function AppLayout() {
 
   return (
     <div className="appShell">
-      <Sidebar />
       <div className="appMain">
         {/* ✅ 여기! */}
         <Topbar user={user} />

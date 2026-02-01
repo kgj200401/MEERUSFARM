@@ -5,7 +5,7 @@
 
 /* ===== header ===== */
 .robotHeader{
-  margin-bottom: 12px;
+  margin-bottom: 36px;
 }
 .robotSelectWrap{ position: relative; display: inline-block; }
 .robotSelectBtn{
@@ -53,12 +53,82 @@
 .robotSelectItem:hover{ background:#f6f7fb; }
 .robotSelectItem.active{ background:#1f6f56; color:#fff; }
 
+/* ===== Tab header (robot) ===== */
+.tabHeader{
+  display:flex;
+  align-items:center;
+  gap:18px;
+  width: 100%;
+  max-width: 100%;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.tabNavBtn{
+  width:34px;
+  height:34px;
+  border-radius:999px;
+  border:1px solid #e2e8f0;
+  background:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#64748b;
+  cursor:pointer;
+}
+.tabList{
+  display:flex;
+  gap:18px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  flex-wrap:nowrap;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 6px;
+}
+.tabList::-webkit-scrollbar{ height: 0; }
+.tabList.scrolling{ scrollbar-width: thin; }
+.tabList.scrolling::-webkit-scrollbar{ height: 8px; }
+.tabList.scrolling::-webkit-scrollbar-thumb{
+  background: rgba(148,163,184,.6);
+  border-radius: 999px;
+}
+.tabList{
+  scrollbar-width: thin;
+}
+.tabList::-webkit-scrollbar{ height: 8px; }
+.tabList::-webkit-scrollbar-thumb{
+  background: rgba(148,163,184,.6);
+  border-radius: 999px;
+}
+.tabBtn{
+  border:1px solid #e2e7f0;
+  background:#ffffff;
+  border-radius:18px;
+  padding:12px 18px;
+  font-weight:900;
+  font-size:18px;
+  color:#1f2a44;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.tabBtn.active{
+  background:#1f6f56;
+  border-color:#1f6f56;
+  color:#ffffff;
+}
+
 /* ===== action cards ===== */
 .robotActions{
   display: grid;
   grid-template-columns: repeat(4, minmax(220px, 1fr));
   gap: 14px;
   margin-bottom: 16px;
+  margin-top: 16px;
 }
 
 .raCard{
@@ -283,6 +353,17 @@
 }
 .rmCheck{ display:flex; align-items:center; gap: 10px; font-weight: 1000; color:#1f2a44; }
 .rmFarmSelect{ display:flex; align-items:center; gap: 10px; font-weight: 1000; color:#64748b; }
+.rmFilterBtn{
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #1f2a44;
+  border-radius: 12px;
+  height: 36px;
+  padding: 0 14px;
+  font-weight: 1000;
+  cursor: pointer;
+}
+.rmFilterBtn:hover{ background: #f8fafc; }
 .rmFarmSelect select{
   border:0;
   background: transparent;

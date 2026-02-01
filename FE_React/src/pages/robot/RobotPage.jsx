@@ -44,8 +44,10 @@ export default function RobotPage() {
   // modal state
   const [modal, setModal] = useState(null);
   const [farmFilter, setFarmFilter] = useState("ALL");
-  const [onlyWorking, setOnlyWorking] = useState(false);
   const [onlyInWork, setOnlyInWork] = useState(false);
+  const [stopFilter, setStopFilter] = useState("ALL");
+  const [returnFilter, setReturnFilter] = useState("ALL");
+  const [modeFilter, setModeFilter] = useState("ALL");
   const [selectedIds, setSelectedIds] = useState([]);
 
   useEffect(() => {
@@ -139,8 +141,10 @@ export default function RobotPage() {
 
   const openSelectModal = (action) => {
     setFarmFilter("ALL");
-    setOnlyWorking(false);
     setOnlyInWork(false);
+    setModeFilter("ALL");
+    setStopFilter("ALL");
+    setReturnFilter("ALL");
     setSelectedIds([]);
 
     if (action === "AUTO") setModal({ type: "AUTO_SELECT" });
@@ -148,15 +152,42 @@ export default function RobotPage() {
     if (action === "STOP") setModal({ type: "STOP_SELECT" });
   };
 
+  const openConfirmModal = (action) => {
+    if (!selectedRobotId) {
+      openSelectModal(action);
+      return;
+    }
+    setFarmFilter("ALL");
+    setOnlyInWork(false);
+    setModeFilter("ALL");
+    setStopFilter("ALL");
+    setReturnFilter("ALL");
+    setSelectedIds([selectedRobotId]);
+    if (action === "AUTO") setModal({ type: "AUTO_CONFIRM" });
+    if (action === "RETURN") setModal({ type: "RETURN_CONFIRM" });
+    if (action === "STOP") setModal({ type: "STOP_CONFIRM" });
+  };
+
   const closeModal = () => setModal(null);
 
   const filteredRobots = useMemo(() => {
     let list = [...robots];
     if (farmFilter !== "ALL") list = list.filter((r) => String(r.farmId) === String(farmFilter));
-    if (onlyWorking) list = list.filter((r) => r.status === "AUTO" || r.status === "RUNNING");
+    if (modeFilter !== "ALL") {
+      const wantAuto = modeFilter === "AUTO";
+      list = list.filter((r) => ((r.mode || r.status || "").toUpperCase() === "AUTO") === wantAuto);
+    }
+    if (modal?.type === "STOP_SELECT") {
+      if (stopFilter === "WORKING") list = list.filter((r) => r.status === "AUTO" || r.status === "RUNNING");
+      if (stopFilter === "IDLE") list = list.filter((r) => r.status !== "AUTO" && r.status !== "RUNNING");
+    }
+    if (modal?.type === "RETURN_SELECT") {
+      if (returnFilter === "WORKING") list = list.filter((r) => r.status === "AUTO" || r.status === "RUNNING");
+      if (returnFilter === "IDLE") list = list.filter((r) => r.status !== "AUTO" && r.status !== "RUNNING");
+    }
     if (onlyInWork) list = list.filter((r) => r.status === "AUTO" || r.status === "RUNNING");
     return list;
-  }, [farmFilter, onlyWorking, onlyInWork, robots]);
+  }, [farmFilter, onlyInWork, modeFilter, robots, modal?.type, stopFilter, returnFilter]);
 
   const selectedRobots = useMemo(() => {
     const map = new Map(robots.map((r) => [r.id, r]));
@@ -187,9 +218,23 @@ export default function RobotPage() {
   };
 
   const onConfirmFinal = async () => {
+    const map = new Map(robots.map((r) => [r.id, r]));
     try {
       if (modal?.type === "AUTO_CONFIRM") {
-        await Promise.all(selectedIds.map((id) => updateRobot(id, { mode: "Auto" })));
+        const updates = selectedIds.map((id) => {
+          const r = map.get(id);
+          const isAuto = (r?.mode || r?.status || "").toUpperCase() === "AUTO";
+          const nextMode = isAuto ? "Manual" : "Auto";
+          return { id, nextMode };
+        });
+        await Promise.all(updates.map((u) => updateRobot(u.id, { mode: u.nextMode })));
+        setRobots((prev) =>
+          prev.map((r) => {
+            const u = updates.find((x) => x.id === r.id);
+            if (!u) return r;
+            return { ...r, mode: u.nextMode, status: u.nextMode === "Auto" ? "AUTO" : r.status };
+          })
+        );
       }
       if (modal?.type === "RETURN_CONFIRM") {
         await Promise.all(selectedIds.map((id) => robotActionReturn(id)));
@@ -212,9 +257,9 @@ export default function RobotPage() {
 
       <RobotActionCards
         robot={selectedRobot}
-        onAutoMode={() => openSelectModal("AUTO")}
-        onReturn={() => openSelectModal("RETURN")}
-        onStop={() => openSelectModal("STOP")}
+        onAutoMode={() => openConfirmModal("AUTO")}
+        onReturn={() => openConfirmModal("RETURN")}
+        onStop={() => openConfirmModal("STOP")}
       />
 
       <div className="robotGrid">
@@ -236,10 +281,14 @@ export default function RobotPage() {
         selectedRobots={selectedRobots}
         farmFilter={farmFilter}
         setFarmFilter={setFarmFilter}
-        onlyWorking={onlyWorking}
-        setOnlyWorking={setOnlyWorking}
         onlyInWork={onlyInWork}
         setOnlyInWork={setOnlyInWork}
+        modeFilter={modeFilter}
+        setModeFilter={setModeFilter}
+        stopFilter={stopFilter}
+        setStopFilter={setStopFilter}
+        returnFilter={returnFilter}
+        setReturnFilter={setReturnFilter}
         onToggleOne={toggleOne}
         onToggleAll={toggleAll}
         onClose={closeModal}
