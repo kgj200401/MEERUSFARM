@@ -58,7 +58,7 @@ export default function RiskChart({ title, reports = [] }) {
 
   useEffect(() => {
     setCursor(0);
-  }, [mode, normalizedReports]);
+  }, [normalizedReports]);
 
   const viewDate = useMemo(() => {
     const current = new Date(baseDate);

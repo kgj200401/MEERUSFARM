@@ -17,12 +17,6 @@ export const metrics = [
   { key: "lux", label: "조도", value: 600, unit: "μmol", Icon: Sun, iconColor: "#f59e0b", iconBg: "#fff7ed" },
 ];
 
-export const actions = [
-  { key: "auto", label: "자동 모드", Icon: Clock3, iconColor: "#6366f1", iconBg: "#eef2ff" },
-  { key: "stop", label: "긴급 정지", Icon: TriangleAlert, iconColor: "#ef4444", iconBg: "#fef2f2" },
-  { key: "return", label: "로봇 귀환", Icon: Home, iconColor: "#f59e0b", iconBg: "#fff7ed" },
-];
-
 export const schedules = [
   { id: 1, title: "1번 농장 순찰", robotName: "1번 로봇", etaText: "30분 후", startAt: "2026-01-27T09:30:00", isActive: true },
   { id: 2, title: "1번 농장 정밀 순찰", robotName: "1번 로봇", etaText: "4시간 30분 후", startAt: "2026-01-27T13:30:00" },

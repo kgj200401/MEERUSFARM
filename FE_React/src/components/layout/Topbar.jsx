@@ -15,6 +15,8 @@ import {
   Shield,
   ImageUp,
   ChevronLeft,
+  LayoutGrid,
+  Circle,
 } from "lucide-react";
 import { fetchFarms, fetchRobotsByFarm } from "../../lib/dataApi";
 import EnvironmentThresholdPanel from "../settings/EnvironmentThresholdPanel.jsx";

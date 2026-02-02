@@ -6,118 +6,14 @@ import FarmLeftInfo from "./FarmLeftInfo";
 import FarmRight from "./FarmRight";
 import LogsPanel from "./LogsPanel";
 import { fetchFarms, fetchSectors, fetchFarmLogs } from "../../lib/dataApi";
+import {
+  METRIC_KEYS,
+  buildSectorEnvMap,
+  minMaxOfFarm,
+  avgNpkFromMap,
+} from "../../lib/farmUtils";
 
-export const METRIC_KEYS = ["pest", "temp", "humid", "npk", "ph", "light"];
 
-function normalizeNpk(value) {
-  if (value === null || value === undefined) return null;
-  if (typeof value === "number") return value;
-  if (typeof value === "object") {
-    if (typeof value.n === "number") return value.n;
-    if (typeof value.N === "number") return value.N;
-    const n = value.n ?? value.N;
-    const p = value.p ?? value.P;
-    const k = value.k ?? value.K;
-    const nums = [n, p, k].filter((v) => typeof v === "number");
-    if (nums.length) return nums.reduce((a, b) => a + b, 0) / nums.length;
-  }
-  return null;
-}
-
-function normalizeNpkObj(value) {
-  if (value === null || value === undefined) return null;
-  if (typeof value === "number") {
-    return { n: value, p: value, k: value, avg: value };
-  }
-  if (typeof value === "object") {
-    const n = value.n ?? value.N;
-    const p = value.p ?? value.P;
-    const k = value.k ?? value.K;
-    const nums = [n, p, k].filter((v) => typeof v === "number");
-    if (nums.length) {
-      const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
-      return { n, p, k, avg };
-    }
-  }
-  return null;
-}
-
-function rowLabelFromNumber(n) {
-  let num = Number(n);
-  if (!Number.isFinite(num) || num <= 0) return "";
-  let label = "";
-  while (num > 0) {
-    const rem = (num - 1) % 26;
-    label = String.fromCharCode(65 + rem) + label;
-    num = Math.floor((num - 1) / 26);
-  }
-  return label;
-}
-
-function buildSectorEnvMap(sectors) {
-  const map = {};
-  sectors.forEach((s) => {
-    const rowLabel = rowLabelFromNumber(s.row);
-    const col = s.col ?? s.column;
-    const key = rowLabel && col ? `${rowLabel}-${col}` : s.name;
-    map[key] = {
-      sectorId: s.sectorId || s.id,
-      pest: s.pest ?? 0,
-      temp: s.temperature ?? 0,
-      humid: s.humidity ?? 0,
-      npk: normalizeNpk(s.soilNpk),
-      npkObj: normalizeNpkObj(s.soilNpk),
-      ph: s.soilPh ?? 0,
-      light: s.illumination ?? 0,
-    };
-  });
-  return map;
-}
-
-function minMaxOfFarm(sectorEnvMap) {
-  const sectors = Object.values(sectorEnvMap || {});
-  if (sectors.length === 0) return null;
-
-  const init = {};
-  METRIC_KEYS.forEach((k) => (init[k] = { min: Infinity, max: -Infinity }));
-
-  sectors.forEach((s) => {
-    METRIC_KEYS.forEach((k) => {
-      const v = s[k];
-      if (v === null || v === undefined) return;
-      init[k].min = Math.min(init[k].min, v);
-      init[k].max = Math.max(init[k].max, v);
-    });
-  });
-
-  METRIC_KEYS.forEach((k) => {
-    if (init[k].min === Infinity) init[k] = { min: null, max: null };
-  });
-
-  return init;
-}
-
-function avgNpkFromMap(sectorEnvMap) {
-  const values = Object.values(sectorEnvMap || {});
-  if (values.length === 0) return null;
-  const numsN = [];
-  const numsP = [];
-  const numsK = [];
-  values.forEach((v) => {
-    const obj = v?.npkObj;
-    if (!obj) return;
-    if (typeof obj.n === "number") numsN.push(obj.n);
-    if (typeof obj.p === "number") numsP.push(obj.p);
-    if (typeof obj.k === "number") numsK.push(obj.k);
-  });
-  if (!numsN.length && !numsP.length && !numsK.length) return null;
-  const avg = (arr) => arr.reduce((a, b) => a + b, 0) / arr.length;
-  return {
-    n: numsN.length ? avg(numsN) : null,
-    p: numsP.length ? avg(numsP) : null,
-    k: numsK.length ? avg(numsK) : null,
-  };
-}
 
 export default function FarmPage() {
   const navigate = useNavigate();

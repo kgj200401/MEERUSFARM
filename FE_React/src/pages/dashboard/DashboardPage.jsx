@@ -3,7 +3,7 @@ import "../farm/farmPage.css";
 import "../robot/robotPage.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bug, Thermometer, Droplets, TestTubes, Leaf, Sun, Clock3 as ClockIcon, Zap, Eye, ArrowRight } from "lucide-react";
+import { Thermometer, Droplets, TestTubes, Leaf, Sun, Clock3 as ClockIcon, Zap, Eye, ArrowRight } from "lucide-react";
 import MetricCards from "./MetricCards.jsx";
 import RiskChart from "./RiskChart.jsx";
 import FarmRight from "../farm/FarmRight.jsx";
@@ -11,79 +11,10 @@ import LogTable from "./LogTable.jsx";
 import { fetchFarms, fetchReportsByFarm, fetchSectors, fetchFarmLogs, fetchRobotsByFarm, fetchRobotSchedules, robotActionPause, robotActionReturn, updateRobot } from "../../lib/dataApi";
 import useTabPager from "../../components/common/useTabPager";
 import RobotModal from "../robot/RobotModal";
+import { buildSectorEnvMap } from "../../lib/farmUtils";
 
-function normalizeNpk(value) {
-  if (value === null || value === undefined) return null;
-  if (typeof value === "number") return value;
-  if (typeof value === "object") {
-    if (typeof value.n === "number") return value.n;
-    if (typeof value.N === "number") return value.N;
-    const n = value.n ?? value.N;
-    const p = value.p ?? value.P;
-    const k = value.k ?? value.K;
-    const nums = [n, p, k].filter((v) => typeof v === "number");
-    if (nums.length) return nums.reduce((a, b) => a + b, 0) / nums.length;
-  }
-  return null;
-}
 
-function normalizeNpkObj(value) {
-  if (value === null || value === undefined) return null;
-  if (typeof value === "number") {
-    return { n: value, p: value, k: value, avg: value };
-  }
-  if (typeof value === "object") {
-    const n = value.n ?? value.N;
-    const p = value.p ?? value.P;
-    const k = value.k ?? value.K;
-    const nums = [n, p, k].filter((v) => typeof v === "number");
-    if (nums.length) {
-      const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
-      return { n, p, k, avg };
-    }
-  }
-  return null;
-}
 
-function rowLabelFromNumber(n) {
-  let num = Number(n);
-  if (!Number.isFinite(num) || num <= 0) return "";
-  let label = "";
-  while (num > 0) {
-    const rem = (num - 1) % 26;
-    label = String.fromCharCode(65 + rem) + label;
-    num = Math.floor((num - 1) / 26);
-  }
-  return label;
-}
-
-function buildSectorEnvMap(sectors) {
-  const map = {};
-  sectors.forEach((s) => {
-    const rowLabel = rowLabelFromNumber(s.row);
-    const col = s.col ?? s.column;
-    const key = rowLabel && col ? `${rowLabel}-${col}` : s.name;
-    map[key] = {
-      sectorId: s.sectorId || s.id,
-      pest: s.pest ?? 0,
-      temp: s.temperature ?? 0,
-      humid: s.humidity ?? 0,
-      npk: normalizeNpk(s.soilNpk),
-      npkObj: normalizeNpkObj(s.soilNpk),
-      ph: s.soilPh ?? 0,
-      light: s.illumination ?? 0,
-    };
-  });
-  return map;
-}
-
-function riskFromPest(sectors) {
-  if (!sectors.length) return [];
-  return sectors.slice(0, 7).map((s, idx) => ({
-    dayLabel: String(idx + 1),
-    value: Math.min(100, Math.max(0, Number(s.pest ?? 0))),
-  }));
-}
 
 function toEtaText(startAt) {
   const t = new Date(startAt).getTime();
@@ -156,7 +87,7 @@ export default function DashboardPage() {
   const [reportData, setReportData] = useState([]);
   const [metrics, setMetrics] = useState([]);
   const [logs, setLogs] = useState([]);
-  const [schedules, setSchedules] = useState([]);
+
   const [allRobots, setAllRobots] = useState([]);
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [modal, setModal] = useState(null);
@@ -283,7 +214,7 @@ export default function DashboardPage() {
             }));
           })
         );
-        setSchedules(scheduleChunks.flat());
+
 
         const reportsRes = await fetchReportsByFarm(selectedFarmId);
         const list = reportsRes?.reports || [];
@@ -311,7 +242,7 @@ export default function DashboardPage() {
           setSectorEnvMap({});
           setReportData([]);
           setLogs([]);
-          setSchedules([]);
+
         }
       }
     };
@@ -383,20 +314,9 @@ export default function DashboardPage() {
       statusLabel: getLabel(),
       detail: progress !== null ? `진행률 ${progress}%` : robot.farmName ? `${robot.farmName} 배치` : "현재 작동 정보 없음",
     };
-  }, [allRobots, carouselIndex]);
+  }, [farmRobots, carouselIndex]);
   const RobotIcon = robotCarouselItem?.Icon;
 
-  const openSelectModal = (action) => {
-    setFarmFilter("ALL");
-    setOnlyInWork(false);
-    setModeFilter("ALL");
-    setStopFilter("ALL");
-    setReturnFilter("ALL");
-    setSelectedIds([]);
-    if (action === "AUTO") setModal({ type: "AUTO_SELECT" });
-    if (action === "RETURN") setModal({ type: "RETURN_SELECT" });
-    if (action === "STOP") setModal({ type: "STOP_SELECT" });
-  };
 
   const closeModal = () => setModal(null);
 
@@ -434,18 +354,7 @@ export default function DashboardPage() {
     setSelectedIds(allSelected ? selectedIds.filter((id) => !allIds.includes(id)) : Array.from(new Set([...selectedIds, ...allIds])));
   };
 
-  const goConfirm = () => {
-    if (!selectedIds.length) return;
-    if (modal?.type === "AUTO_SELECT") setModal({ type: "AUTO_CONFIRM" });
-    if (modal?.type === "RETURN_SELECT") setModal({ type: "RETURN_CONFIRM" });
-    if (modal?.type === "STOP_SELECT") setModal({ type: "STOP_CONFIRM" });
-  };
 
-  const backToSelect = () => {
-    if (modal?.type === "AUTO_CONFIRM") setModal({ type: "AUTO_SELECT" });
-    if (modal?.type === "RETURN_CONFIRM") setModal({ type: "RETURN_SELECT" });
-    if (modal?.type === "STOP_CONFIRM") setModal({ type: "STOP_SELECT" });
-  };
 
   const onConfirmFinal = async () => {
     const map = new Map(allRobots.map((r) => [r.id, r]));
@@ -570,9 +479,9 @@ export default function DashboardPage() {
               <div className="dashBottomCardBody">등록된 로봇 정보가 없습니다.</div>
             )}
           </button>
-          <div className="dashBottomCard">
-            <div className="dashBottomCardTitle">알림/액션</div>
-            <div className="dashBottomCardBody">실시간 경고나 조치 버튼으로 활용하세요.</div>
+          <div className="dashBottomCard dashGalleryCard">
+            <div className="dashGalleryCardTitle">알림/액션</div>
+            <div className="dashGalleryCardBody">실시간 경고나 조치 버튼으로 활용하세요.</div>
           </div>
         </div>
       </div>
@@ -598,8 +507,6 @@ export default function DashboardPage() {
         onToggleOne={toggleOne}
         onToggleAll={toggleAll}
         onClose={closeModal}
-        onNext={goConfirm}
-        onBack={backToSelect}
         onConfirmFinal={onConfirmFinal}
       />
     </div>
