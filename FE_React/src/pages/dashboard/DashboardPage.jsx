@@ -3,15 +3,12 @@ import "../farm/farmPage.css";
 import "../robot/robotPage.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { actions } from "./dashboardData";
-import { Bug, Thermometer, Droplets, TestTubes, Leaf, Sun } from "lucide-react";
+import { Bug, Thermometer, Droplets, TestTubes, Leaf, Sun, Clock3 as ClockIcon, Zap, Eye, ArrowRight } from "lucide-react";
 import MetricCards from "./MetricCards.jsx";
-import ActionButtons from "./ActionButtons.jsx";
-import ScheduleList from "./ScheduleList.jsx";
 import RiskChart from "./RiskChart.jsx";
 import FarmRight from "../farm/FarmRight.jsx";
 import LogTable from "./LogTable.jsx";
-import { fetchFarms, fetchSectors, fetchFarmLogs, fetchRobotsByFarm, fetchRobotSchedules, robotActionPause, robotActionReturn, updateRobot } from "../../lib/dataApi";
+import { fetchFarms, fetchReportsByFarm, fetchSectors, fetchFarmLogs, fetchRobotsByFarm, fetchRobotSchedules, robotActionPause, robotActionReturn, updateRobot } from "../../lib/dataApi";
 import useTabPager from "../../components/common/useTabPager";
 import RobotModal from "../robot/RobotModal";
 
@@ -124,9 +121,22 @@ function formatNpkRatioTwo(value) {
   return `${fmt(n)}:${fmt(p)}:${fmt(k)}%`;
 }
 
+function shortenFarmName(name) {
+  const safeName = String(name || "").trim();
+  if (!safeName) return "Farm";
+  const parts = safeName.split(/\s+/).filter(Boolean);
+  const initials = parts
+    .map((part) => {
+      const match = part.match(/[A-Za-z0-9]/);
+      return match ? match[0] : "";
+    })
+    .filter(Boolean)
+    .join("");
+  return (initials || safeName.slice(0, 1)).toUpperCase();
+}
+
 function buildMetricItems(env) {
   return [
-    { key: "pest", label: "병해충", value: formatSig(env.pest, 3), unit: "%", Icon: Bug, iconColor: "#7c3aed", iconBg: "#ede9fe" },
     { key: "temp", label: "온도", value: formatSig(env.temp, 3), unit: "\xb0C", Icon: Thermometer, iconColor: "#ef4444", iconBg: "#fef2f2" },
     { key: "hum", label: "습도", value: formatSig(env.humid, 3), unit: "%", Icon: Droplets, iconColor: "#3b82f6", iconBg: "#eff6ff" },
     { key: "ph", label: "산도", value: formatSig(env.ph, 3), unit: "pH", Icon: Leaf, iconColor: "#22c55e", iconBg: "#ecfdf3" },
@@ -143,11 +153,12 @@ export default function DashboardPage() {
   const sectorPanelRef = useRef(null);
   const [selectedSector, setSelectedSector] = useState(null);
   const [sectorEnvMap, setSectorEnvMap] = useState({});
-  const [riskPoints, setRiskPoints] = useState([]);
+  const [reportData, setReportData] = useState([]);
   const [metrics, setMetrics] = useState([]);
   const [logs, setLogs] = useState([]);
   const [schedules, setSchedules] = useState([]);
   const [allRobots, setAllRobots] = useState([]);
+  const [carouselIndex, setCarouselIndex] = useState(0);
   const [modal, setModal] = useState(null);
   const [farmFilter, setFarmFilter] = useState("ALL");
   const [onlyInWork, setOnlyInWork] = useState(false);
@@ -239,7 +250,6 @@ export default function DashboardPage() {
         const map = buildSectorEnvMap(sectors);
         if (!mounted) return;
         setSectorEnvMap(map);
-        setRiskPoints(riskFromPest(sectors));
 
         const logsRes = await fetchFarmLogs(selectedFarmId);
         const farmLogs = logsRes?.logs || [];
@@ -274,10 +284,32 @@ export default function DashboardPage() {
           })
         );
         setSchedules(scheduleChunks.flat());
+
+        const reportsRes = await fetchReportsByFarm(selectedFarmId);
+        const list = reportsRes?.reports || [];
+        const parsed = list
+          .map((r) => {
+            const dateValue = r.createdAt || r.create_time || r.createTime || "";
+            const numeric = Number(String(r.risk || "").replace("%", "").trim());
+            const value = Number.isFinite(numeric) ? numeric : 0;
+            return {
+              label: dateValue ? dateValue.toString().slice(0, 10) : "",
+              value,
+              createdAt: dateValue,
+              summary: r.summary || r.content || "",
+            };
+          })
+          .sort((a, b) => {
+            const da = new Date(a.createdAt || a.label).getTime();
+            const db = new Date(b.createdAt || b.label).getTime();
+            return db - da;
+          });
+        setReportData(parsed);
+
       } catch {
         if (mounted) {
           setSectorEnvMap({});
-          setRiskPoints([]);
+          setReportData([]);
           setLogs([]);
           setSchedules([]);
         }
@@ -313,6 +345,46 @@ export default function DashboardPage() {
         };
     setMetrics(buildMetricItems(activeEnv));
   }, [selectedFarmId, farms, selectedSector, sectorEnvMap]);
+
+  const farmRobots = useMemo(() => {
+    if (!selectedFarmId) return [];
+    return allRobots.filter((r) => String(r.farmId) === String(selectedFarmId));
+  }, [allRobots, selectedFarmId]);
+
+  useEffect(() => {
+    if (!farmRobots.length) return undefined;
+    const interval = window.setInterval(() => {
+      setCarouselIndex((prev) => (prev + 1) % farmRobots.length);
+    }, 5000);
+    return () => window.clearInterval(interval);
+  }, [farmRobots.length]);
+
+  const robotCarouselItem = useMemo(() => {
+    if (!farmRobots.length) return null;
+    const robot = farmRobots[carouselIndex % farmRobots.length];
+    const status = (robot.status || "").toUpperCase();
+    const mode = (robot.mode || "").toUpperCase();
+    const getIcon = () => {
+      if (status.includes("CHARG") || mode.includes("CHARG")) return ClockIcon;
+      if (status.includes("RETURN") || mode.includes("RETURN")) return ArrowRight;
+      if (status.includes("AUTO") || mode.includes("AUTO") || status.includes("RUN")) return Eye;
+      return Zap;
+    };
+    const getLabel = () => {
+      if (status.includes("CHARG") || mode.includes("CHARG")) return "충전 중";
+      if (status.includes("RETURN") || mode.includes("RETURN")) return "복귀 중";
+      if (status.includes("AUTO") || mode.includes("AUTO") || status.includes("RUN")) return "순찰 중";
+      return "상태 정보 없음";
+    };
+    const progress = robot.progress ?? robot.battery ?? robot.chargePercent ?? null;
+    return {
+      name: robot.name || `로봇 ${robot.id}`,
+        Icon: getIcon(),
+      statusLabel: getLabel(),
+      detail: progress !== null ? `진행률 ${progress}%` : robot.farmName ? `${robot.farmName} 배치` : "현재 작동 정보 없음",
+    };
+  }, [allRobots, carouselIndex]);
+  const RobotIcon = robotCarouselItem?.Icon;
 
   const openSelectModal = (action) => {
     setFarmFilter("ALL");
@@ -421,57 +493,90 @@ export default function DashboardPage() {
 
   return (
     <div className="dashPage">
-      <div className="dashFarmTabsWrap">
-        <div className="dashFarmTabs" ref={listRef}>
-          {visibleItems.map((farm) => (
-            <button
-              key={farm.id}
-              type="button"
-              className={`dashFarmTab ${farm.id === selectedFarmId ? "active" : ""}`}
-              onClick={() => setSelectedFarmId(farm.id)}
-              data-tab-btn="true"
-            >
-              {farm.name || `Farm ${farm.id}`}
-            </button>
-          ))}
+      <div className="dashLayout">
+        <div className="dashFarmTabsWrap">
+          <div className="dashFarmTabs" ref={listRef}>
+            {visibleItems.map((farm) => {
+              const fullName = farm.name || `Farm ${farm.id}`;
+              return (
+                <button
+                  key={farm.id}
+                  type="button"
+                  className={`dashFarmTab ${farm.id === selectedFarmId ? "active" : ""}`}
+                  onClick={() => setSelectedFarmId(farm.id)}
+                  data-tab-btn="true"
+                  title={fullName}
+                >
+                  {shortenFarmName(fullName)}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
 
-      <MetricCards items={metrics} />
+        <div className="dashMain">
+          <MetricCards items={metrics} />
 
-      <div className="dashRowMid">
-        <FarmRight
-          title="섹터 별 상태"
-          metricKey={metricKey}
-          metricOptions={metricOptions}
-          onMetricChange={setMetricKey}
-          sectorEnvMap={sectorEnvMap}
-          selectedSector={selectedSector}
-          onSelectSector={setSelectedSector}
-          onOpenSectorGallery={(sectorId) => {
-            if (!sectorId || !selectedFarmId) return;
-            navigate("/gallery", {
-              state: { farmId: selectedFarmId, sectorId },
-            });
-          }}
-          maxRows={selectedFarm?.row}
-          maxCols={selectedFarm?.column}
-          panelRef={sectorPanelRef}
-        />
-        <RiskChart title="병해충 위험도" points={riskPoints} rangeLabel="7 Days" />
-      </div>
+          <div className="dashRowMid">
+            <FarmRight
+              title="섹터 별 상태"
+              metricKey={metricKey}
+              metricOptions={metricOptions}
+              onMetricChange={setMetricKey}
+              sectorEnvMap={sectorEnvMap}
+              selectedSector={selectedSector}
+              onSelectSector={setSelectedSector}
+              onOpenSectorGallery={(sectorId) => {
+                if (!sectorId || !selectedFarmId) return;
+                navigate("/gallery", {
+                  state: { farmId: selectedFarmId, sectorId },
+                });
+              }}
+              maxRows={selectedFarm?.row}
+              maxCols={selectedFarm?.column}
+              panelRef={sectorPanelRef}
+            />
+          <RiskChart title="병해충 위험도" reports={reportData} rangeLabel="7 Days" />
+          </div>
 
       <div className="dashRowBottom">
-        <ActionButtons
-          items={actions}
-          onAction={(k) => {
-            if (k === "auto") openSelectModal("AUTO");
-            if (k === "stop") openSelectModal("STOP");
-            if (k === "return") openSelectModal("RETURN");
-          }}
-        />
-        <LogTable title="전체 로그" items={logs} />
-        <ScheduleList title="작업 일정" items={schedules} onSeeAll={() => console.log("see all")} />
+        <div className="dashLogPanel">
+          <LogTable title="전체 로그" items={logs} />
+        </div>
+        <div className="dashBottomExtras">
+          <button
+            type="button"
+            className="dashBottomCard dashRobotCard"
+            onClick={() => {
+              if (!robotCarouselItem) return;
+              navigate("/robot", { state: { robotId: robotCarouselItem.id, farmId: selectedFarmId } });
+            }}
+          >
+            {robotCarouselItem ? (
+              <div className="dashRobotCardInner">
+                <span className="dashRobotIcon">
+                  {RobotIcon ? <RobotIcon size={28} color="#7c3aed" /> : null}
+                </span>
+                <div className="dashRobotText">
+                  <div className="dashRobotName">{robotCarouselItem.name}</div>
+                  <div className="dashRobotStatus">{robotCarouselItem.statusLabel}</div>
+                  <div className="dashRobotDetail">{robotCarouselItem.detail}</div>
+                </div>
+                <span className="dashRobotArrow">
+                  <span className="dashRobotArrowIcon">›</span>
+                </span>
+              </div>
+            ) : (
+              <div className="dashBottomCardBody">등록된 로봇 정보가 없습니다.</div>
+            )}
+          </button>
+          <div className="dashBottomCard">
+            <div className="dashBottomCardTitle">알림/액션</div>
+            <div className="dashBottomCardBody">실시간 경고나 조치 버튼으로 활용하세요.</div>
+          </div>
+        </div>
+      </div>
+        </div>
       </div>
 
       <RobotModal

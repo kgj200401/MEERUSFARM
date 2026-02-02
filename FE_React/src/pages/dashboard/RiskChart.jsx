@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./riskChart.css";
 
 const MODES = [
@@ -14,12 +14,6 @@ function clampPct(v) {
   return Math.max(0, Math.min(100, num));
 }
 
-function addDays(d, days) {
-  const next = new Date(d);
-  next.setDate(next.getDate() + days);
-  return next;
-}
-
 function formatDate(d) {
   return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
 }
@@ -30,30 +24,84 @@ function formatWeek(d) {
   return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${week}주차`;
 }
 
-function toWeekly(points) {
-  if (!points.length) return [];
-  return WEEK_LABELS.map((label, i) => ({
-    label,
-    value: clampPct(points[i % points.length]?.value ?? 0),
-  }));
+function formatDateKey(value) {
+  if (!value) return "";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return parsed.toISOString().slice(0, 10);
 }
 
-export default function RiskChart({ title, points }) {
+export default function RiskChart({ title, reports = [] }) {
   const [mode, setMode] = useState("day");
   const [cursor, setCursor] = useState(0);
-  const baseDate = useMemo(() => new Date(), []);
+
+  const normalizedReports = useMemo(() => {
+    return [...reports]
+      .map((r) => {
+        const createdAt = formatDateKey(r.createdAt || r.label);
+        const value = typeof r.value === "number" ? r.value : Number(r.value) || 0;
+        return {
+          ...r,
+          createdAt: createdAt || formatDateKey(r.label),
+          value,
+          summary: r.summary || "",
+        };
+      })
+      .filter((r) => r.createdAt)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [reports]);
+
+  const baseDate = useMemo(() => {
+    if (!normalizedReports.length) return new Date();
+    return new Date(normalizedReports[0].createdAt);
+  }, [normalizedReports]);
+
+  useEffect(() => {
+    setCursor(0);
+  }, [mode, normalizedReports]);
 
   const viewDate = useMemo(() => {
-    if (mode === "day") return addDays(baseDate, cursor);
-    if (mode === "week") return addDays(baseDate, cursor * 7);
-    return baseDate;
+    const current = new Date(baseDate);
+    if (mode === "week") {
+      current.setDate(current.getDate() + cursor * 7);
+    } else {
+      current.setDate(current.getDate() + cursor);
+    }
+    return current;
   }, [baseDate, cursor, mode]);
 
-  const dayPoints = useMemo(() => points || [], [points]);
-  const weekPoints = useMemo(() => toWeekly(dayPoints), [dayPoints]);
+  const reportsByDate = useMemo(() => {
+    const map = new Map();
+    normalizedReports.forEach((item) => {
+      map.set(item.createdAt, item);
+    });
+    return map;
+  }, [normalizedReports]);
 
-  const activePoints = mode === "week" ? weekPoints : dayPoints;
   const dateLabel = mode === "week" ? formatWeek(viewDate) : formatDate(viewDate);
+  const dayKey = formatDateKey(viewDate);
+  const dayReport = reportsByDate.get(dayKey);
+  const dayValue = dayReport?.value;
+  const daySummary = dayReport?.summary;
+  const summaryText = daySummary?.trim()
+    ? daySummary
+    : "리포트 요약: 현재 데이터 기반으로 병해충 위험도를 모니터링 중입니다.";
+
+  const weekPoints = useMemo(() => {
+    const start = new Date(viewDate);
+    const offset = (start.getDay() + 6) % 7;
+    start.setDate(start.getDate() - offset);
+    return WEEK_LABELS.map((label, idx) => {
+      const day = new Date(start);
+      day.setDate(day.getDate() + idx);
+      const key = formatDateKey(day);
+      const report = reportsByDate.get(key);
+      return {
+        label,
+        value: clampPct(report?.value ?? 0),
+      };
+    });
+  }, [viewDate, reportsByDate]);
 
   return (
     <div className="rkCard">
@@ -93,26 +141,45 @@ export default function RiskChart({ title, points }) {
 
       {mode === "day" ? (
         <div className="rkDayPanel">
-          <div className="rkDayValue">{dayPoints[0] ? clampPct(dayPoints[0].value).toFixed(1) : "-"}%</div>
-          <div className="rkSummary">
-            {"리포트 요약: 현재 데이터 기반으로 병해충 위험도를 모니터링 중입니다."}
-          </div>
+          <div className="rkDayValue">{dayValue !== undefined ? `${dayValue.toFixed(1)}%` : "-"}</div>
+          <div className="rkSummary">{summaryText}</div>
         </div>
       ) : (
         <>
           <div className={`rkChart rkChart-${mode}`}>
-            {activePoints.length === 0 ? (
+            {weekPoints.length === 0 ? (
               <div className="rkEmpty">{"현재 값이 없습니다."}</div>
-            ) : activePoints.map((p) => (
-              <div key={p.label} className="rkBarWrap">
-                <div className="rkBar" style={{ height: `${Math.max(0, Math.min(100, p.value))}%` }} />
-              </div>
-            ))}
-          </div>
-          <div className="rkAxis">
-            {activePoints.map((p) => (
-              <div key={p.label} className="rkAxisLabel">{p.label}</div>
-            ))}
+            ) : (
+              (() => {
+                const maxValue = Math.max(...weekPoints.map((p) => p.value), 1);
+                const baseHeight = 12;
+                const chartPhysicalHeight = 180;
+                const getBarColor = (value) => {
+                  if (value >= 60) return "#ef4444";
+                  if (value >= 35) return "#facc15";
+                  return "#22c55e";
+                };
+                return weekPoints.map((p) => {
+                  const normalized =
+                    p.value === 0 ? baseHeight : baseHeight + ((p.value / maxValue) * (chartPhysicalHeight - baseHeight));
+                  return (
+                    <div key={p.label} className="rkBarWrap">
+                      <div
+                        className="rkBar"
+                        style={{
+                          height: `${normalized}px`,
+                          background: `linear-gradient(180deg, ${getBarColor(p.value)} 0%, ${getBarColor(p.value)} 100%)`,
+                        }}
+                      />
+                      <div className="rkBarLabel">
+                        <span className="rkBarValue">{p.value.toFixed(1)}</span>
+                        <span className="rkAxisLabel">{p.label}</span>
+                      </div>
+                    </div>
+                  );
+                });
+              })()
+            )}
           </div>
         </>
       )}

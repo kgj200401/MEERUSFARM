@@ -16,12 +16,15 @@
   align-items:flex-start;
   gap:16px;
   flex-wrap:wrap;
+  position: relative;
 }
 
 .rkTitleWrap{
   display:flex;
   flex-direction:column;
   gap:8px;
+  width: 100%;
+  padding-right: 55px;
 }
 
 .rkH{
@@ -34,6 +37,8 @@
   display:flex;
   align-items:center;
   gap:8px;
+  width: 100%;
+  justify-content: center;
 }
 
 .rkDateText{
@@ -54,6 +59,9 @@
 .rkModeBtns{
   display:flex;
   gap:8px;
+  position: absolute;
+  top: 0;
+  right: 0;
 }
 
 .rkModeBtn{
@@ -77,6 +85,8 @@
   align-items:flex-end;
   gap:16px;
   height:220px;
+  padding-bottom:12px;
+  padding-top: 60px;
 }
 
 .rkBarWrap{
@@ -85,13 +95,32 @@
   align-items:center;
   gap:8px;
   flex:1;
+  justify-content:flex-end;
+  position:relative;
+
+  z-index:1;
 }
+
 
 .rkBar{
   width:28px;
   background:linear-gradient(180deg, #ff7a6f 0%, #f1b7b1 100%);
   border-radius:999px;
   transition: height .2s ease;
+  min-height:16px;
+}
+
+.rkBarValue{
+  font-size:12px;
+  color:#0f172a;
+  font-weight:700;
+}
+
+.rkBarLabel{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
 }
 
 .rkDay{
@@ -110,6 +139,9 @@
   flex-direction:column;
   gap:10px;
   padding:10px 4px;
+  flex:1;
+  justify-content:flex-end;
+  margin-top:auto;
 }
 
 .rkDayValue{
@@ -156,17 +188,5 @@
 
 
 .rkAxis{
-  display:flex;
-  justify-content:space-between;
-  gap:8px;
-  margin-top: 6px;
+  display:none;
 }
-
-.rkAxisLabel{
-  flex:1;
-  text-align:center;
-  font-size:11px;
-  font-weight:700;
-  color:#94a3b8;
-}
-
