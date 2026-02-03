@@ -1,11 +1,31 @@
 .robotPage{
   width: 100%;
-  padding: 18px;
+  padding: 6px 18px 18px;
+  height: calc(100vh - 96px - 68px);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* ===== layout ===== */
+.robotLayout{
+  display:flex;
+  gap: 18px;
+  align-items: stretch;
+  min-height: 0;
+  height: 100%;
+}
+.robotMain{
+  flex: 1;
+  min-width: 0;
+  display:flex;
+  flex-direction:column;
+  gap: 16px;
+  min-height: 0;
 }
 
 /* ===== header ===== */
 .robotHeader{
-  margin-bottom: 36px;
+  margin-bottom: 10px;
 }
 .robotSelectWrap{ position: relative; display: inline-block; }
 .robotSelectBtn{
@@ -53,73 +73,67 @@
 .robotSelectItem:hover{ background:#f6f7fb; }
 .robotSelectItem.active{ background:#1f6f56; color:#fff; }
 
-/* ===== Tab header (robot) ===== */
-.tabHeader{
+/* ===== Robot tabs (left) ===== */
+.robotTabsWrap{
+  flex: 0 0 72px;
   display:flex;
+  align-items:flex-start;
+  justify-content:flex-start;
+  flex-direction: column;
+  gap: 10px;
+}
+.robotTabs{
+  display:flex;
+  flex-direction:column;
   align-items:center;
-  gap:18px;
-  width: 100%;
-  max-width: 100%;
-  flex: 1 1 100%;
-  min-width: 0;
+  gap: 14px;
 }
-.tabNavBtn{
-  width:34px;
-  height:34px;
-  border-radius:999px;
-  border:1px solid #e2e8f0;
-  background:#fff;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  color:#64748b;
-  cursor:pointer;
-}
-.tabList{
-  display:flex;
-  gap:18px;
-  overflow-x:auto;
-  overflow-y:hidden;
-  flex-wrap:nowrap;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  flex: 1 1 auto;
-  scrollbar-width: thin;
-  scrollbar-gutter: stable;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: 6px;
-}
-.tabList::-webkit-scrollbar{ height: 0; }
-.tabList.scrolling{ scrollbar-width: thin; }
-.tabList.scrolling::-webkit-scrollbar{ height: 8px; }
-.tabList.scrolling::-webkit-scrollbar-thumb{
-  background: rgba(148,163,184,.6);
+.robotTabBtn{
+  width: 56px;
+  height: 56px;
   border-radius: 999px;
-}
-.tabList{
-  scrollbar-width: thin;
-}
-.tabList::-webkit-scrollbar{ height: 8px; }
-.tabList::-webkit-scrollbar-thumb{
-  background: rgba(148,163,184,.6);
-  border-radius: 999px;
-}
-.tabBtn{
   border:1px solid #e2e7f0;
   background:#ffffff;
-  border-radius:18px;
-  padding:12px 18px;
-  font-weight:900;
-  font-size:18px;
+  font-weight:1000;
+  font-size:16px;
   color:#1f2a44;
   cursor:pointer;
-  white-space:nowrap;
 }
-.tabBtn.active{
+.robotTabBtn.active{
   background:#1f6f56;
   border-color:#1f6f56;
   color:#ffffff;
+}
+.robotTabBtn:hover{ background:#f8fafc; }
+
+.robotTools{
+  margin-top: 0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap: 10px;
+}
+.robotToolBtn{
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  border:1px solid #e2e7f0;
+  background:#ffffff;
+  color:#1f2a44;
+  font-size: 22px;
+  font-weight: 900;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+}
+.robotToolBtn:hover{ background:#f8fafc; }
+.robotToolIcon{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size: 22px;
+  line-height: 1;
 }
 
 /* ===== action cards ===== */
@@ -127,8 +141,8 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(220px, 1fr));
   gap: 14px;
-  margin-bottom: 16px;
-  margin-top: 16px;
+  margin-bottom: 12px;
+  margin-top: 6px;
 }
 
 .raCard{
@@ -136,7 +150,8 @@
   border:1px solid #eef1f5;
   border-radius: 18px;
   box-shadow: 0 10px 28px rgba(15,23,42,.06);
-  padding: 18px;
+  padding: 22px;
+  min-height: 132px;
   display:flex;
   justify-content:space-between;
   gap: 14px;
@@ -175,8 +190,10 @@
   grid-template-columns: 1.65fr 1fr;
   gap: 16px;
   align-items: stretch;     /* 중요: 좌우 높이 맞춤 */
+  flex: 1;
+  min-height: 0;
 }
-.robotLeftCol{ display:flex; flex-direction:column; gap: 16px; }
+.robotLeftCol{ display:flex; flex-direction:column; gap: 16px; height: 100%; }
 .robotRightCol{ display:flex; flex-direction:column; gap: 16px; height: 100%; }
 
 /* ===== shared panel ===== */
@@ -210,6 +227,21 @@
 .pfBtn:hover{ background:#f8fafc; }
 
 .logTableWrap{ overflow:auto; border-radius: 14px; border:1px solid #eef1f5; }
+.robotWorkLog{
+  flex: 1 1 auto;
+  min-height: 0;
+  --log-panel-padding: 32px;
+  --log-panel-header: 56px;
+  height: calc(var(--log-panel-padding) + var(--log-panel-header) + var(--log-head-height) + (var(--log-row-height) * var(--log-visible-rows)));
+}
+
+.robotWorkLog .logTableWrap{
+  --log-visible-rows: 8;
+  --log-row-height: 28px;
+  --log-head-height: 28px;
+  height: calc(var(--log-head-height) + (var(--log-row-height) * var(--log-visible-rows)));
+  overflow: auto;
+}
 .logTable{ width:100%; border-collapse: collapse; }
 .logTable th{
   background:#f8fafc;
@@ -242,6 +274,7 @@
   flex: 1;
   display:flex;
   flex-direction:column;
+  min-height: 0;
 }
 .schedulePanel .panelDate{ color:#94a3b8; font-weight: 1000; }
 .scheduleList{
@@ -517,6 +550,79 @@
   border-radius: 16px;
   padding: 14px;
   text-align:left;
+}
+
+/* ===== Provision-style modal (robot add) ===== */
+.provModal{
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+}
+.provModalCard{
+  width: min(640px, 92vw);
+  background: #fff;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.provModalTitle{
+  font-size: 20px;
+  font-weight: 900;
+  color: #0f172a;
+}
+.provModalField{
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 800;
+}
+.provModalField input,
+.provModalField select{
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  padding: 0 12px;
+  font-weight: 800;
+  color: #0f172a;
+  background: #fff;
+}
+.provModalActions{
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+.provModalGhost{
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.provModalPrimary{
+  border: 0;
+  background: #1f6f56;
+  color: #fff;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.provModalError{
+  color: #ef4444;
+  font-weight: 900;
+  font-size: 12px;
 }
 
 /* ✅ 작동 모드 시간: 24개용 레이아웃 */

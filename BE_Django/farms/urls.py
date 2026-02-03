@@ -5,6 +5,7 @@ urlpatterns = [
     # Spec-compliant paths
     path("farms", views.FarmCreateView.as_view()),
     path("farms/<int:farm_id>", views.FarmDetailView.as_view()),
+    path("farms/<int:farm_id>/settings", views.FarmSettingView.as_view()),
     path("farms/<int:farm_id>/refresh-avg", views.FarmRefreshAvgView.as_view()),
     path("farms/<int:farm_id>/sectors", views.FarmSectorsView.as_view()),
     path("farms/<int:farm_id>/sectors/<int:sector_id>", views.FarmSectorDetailView.as_view()),

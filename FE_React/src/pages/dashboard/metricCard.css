@@ -12,10 +12,10 @@
 }
 
 .mIcon{
-  width:90px; height:90px;
-  min-width:90px;
-  min-height:90px;
-  flex: 0 0 90px;
+  width:80px; height:80px;
+  min-width:80px;
+  min-height:80px;
+  flex: 0 0 80px;
   border-radius:999px;
   background:#F4F7FE;
   display:grid;
@@ -34,7 +34,7 @@
 .mValue{ display:flex; align-items:baseline; gap:6px; }
 .mNum{
   font-weight:700;
-  font-size:40px;
+  font-size:36px;
   line-height:34px;
   letter-spacing:-0.02em;
   color: var(--text);
@@ -53,17 +53,17 @@
 }
 
 .mCard-npk{
-  width: 22.5%;
+  width: 23.5%;
 }
 
 .mCard-temp{
-  width: 18.1%;
+  width: 17.5%;
 }
 
 .mCard-hum{
-  width: 18.1%;
+  width: 17.5%;
 }
 
 .mCard-ph{
-  width: 18.1%;
+  width: 17.5%;
 }

@@ -1,9 +1,17 @@
 /* ===== Layout ===== */
 .farmPage{
   width: 100%;
-  padding: 18px;
+  padding: -5px 18px 18px;
   min-height: auto; /* 중요 */
 
+}
+
+
+.farmShell{
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 16px;
+  align-items: stretch;
 }
 
 .farmLayout{
@@ -17,117 +25,80 @@
 
 @media (max-width: 1100px){
   .farmLayout{ grid-template-columns: 1fr; }
+  .farmShell{ grid-template-columns: 1fr; }
 }
 
-/* ===== Header (Farm Select) ===== */
-.farmHeader{ display:flex; align-items:center; margin-bottom: 18px; }
-
-.farmSelectBtn{
-  border: 0;
-  background: transparent;
-  cursor: pointer;
+/* ===== Farm tabs (left) ===== */
+.farmTabsWrap{
   display:flex;
-  align-items:center;
-  gap:8px;
-  font-size: 26px;
-  font-weight: 1000;
-  color:#1f2a44;
-  padding: 6px 8px;
-  border-radius: 12px;
+  flex-direction: column;
+  align-items:flex-start;
+  justify-content:flex-start;
+  width: 90px;
+  max-width: 90px;
 }
-.farmSelectBtn:hover{ background: rgba(15,23,42,.04); }
-
-.farmSelectChev{ color:#1f6f56; transition: transform .15s ease; }
-.farmSelectChev.rot{ transform: rotate(180deg); }
-
-.farmSelectMenu{
-  position:absolute;
-  margin-top: 8px;
-  background:#fff;
-  border:1px solid #eef1f5;
-  box-shadow: 0 18px 50px rgba(15,23,42,.12);
-  border-radius: 14px;
-  padding: 8px;
+.farmTabs{
   display:flex;
-  flex-direction:column;
-  gap:6px;
-  z-index: 50;
+  flex-direction: column;
+  align-items:flex-start;
+  gap: 12px;
+  padding: 8px 0 8px 8px;
+  overflow-x: hidden;
 }
-.farmSelectItem{
-  border:0;
-  background:transparent;
-  cursor:pointer;
-  text-align:left;
-  padding: 10px 12px;
-  border-radius: 12px;
-  font-weight: 900;
-  color:#334155;
-}
-.farmSelectItem:hover{ background:#f6f7fb; }
-.farmSelectItem.isActive{ background:#1f6f56; color:#fff; }
-
-/* ===== Tab header (shared) ===== */
-.tabHeader{
-  display:flex;
-  align-items:center;
-  gap:18px;
-}
-.tabHeaderInline{
-  margin-left: 5px;
-}
-.tabNavBtn{
-  width:34px;
-  height:34px;
-  border-radius:999px;
-  border:1px solid #e2e8f0;
-  background:#fff;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  color:#64748b;
-  cursor:pointer;
-}
-.tabList{
-  display:flex;
-  gap:18px;
-  overflow-x:auto;
-  overflow-y:hidden;
-  flex-wrap:nowrap;
-  max-width: 100%;
-  scrollbar-width: none;
-  padding-bottom: 2px;
-}
-.tabList::-webkit-scrollbar{ height: 0; }
-.tabList.scrolling{ scrollbar-width: thin; }
-.tabList.scrolling::-webkit-scrollbar{ height: 8px; }
-.tabList.scrolling::-webkit-scrollbar-thumb{
-  background: rgba(148,163,184,.6);
-  border-radius: 999px;
-}
-.tabBtn{
+.farmTab{
   border:1px solid #e2e7f0;
   background:#ffffff;
-  border-radius:18px;
-  padding:12px 18px;
-  font-weight:900;
-  font-size:18px;
+  border-radius:999px;
+  width: 64px;
+  height: 64px;
+  padding: 0 10px;
+  font-weight:1000;
+  font-size: 16px;
   color:#1f2a44;
   cursor:pointer;
-  white-space:nowrap;
 }
-.tabBtn.active{
+.farmTab.active{
   background:#1f6f56;
   border-color:#1f6f56;
   color:#ffffff;
 }
+.farmTabs::-webkit-scrollbar{ width: 6px; }
+.farmTabs::-webkit-scrollbar-thumb{
+  background: rgba(148,163,184,.6);
+  border-radius: 999px;
+}
+.farmTools{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:10px;
+  padding: 6px 0 4px 8px;
+}
+.farmToolBtn{
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  border:1px solid #e2e7f0;
+  background:#ffffff;
+  color:#1f2a44;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+}
+.farmToolBtn svg{
+  width:26px;
+  height:26px;
+  display:block;
+}
+.farmToolBtn:hover{ background:#f8fafc; }
 
 /* ===== Left panel container ===== */
 .farmLeft{
-  background:#fff;
-  border:1px solid #eef1f5;
-  border-radius: 18px;
-  box-shadow: 0 10px 28px rgba(15,23,42,.06);
-  padding: 14px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
 }
 
 .farmLeftInfo{
@@ -146,7 +117,7 @@
 .metricCards{
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 17px;
   margin-top: 22px;
   padding-bottom: 11px;
 }
@@ -162,7 +133,7 @@
   gap: 16px;
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
-  margin: 11px;
+  margin: 8px;
 }
 .metricCard:hover{
   transform: translateY(-1px);
@@ -285,7 +256,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: -22px;
+  top: -17px;
   height: 1px;
   background: #eef1f5;
 }
@@ -450,6 +421,13 @@
   box-shadow: 0 10px 28px rgba(15,23,42,.06);
   padding: 16px;
 }
+
+.panel.farmPanel{
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
 .panelHeader{
   display:flex;
   justify-content:space-between;
@@ -557,6 +535,10 @@
 }
 .sectorGridTop{ margin-top: 0; margin-bottom: 4px; }
 .sectorRow{ margin-bottom: var(--sector-row-gap); }
+.sectorRow{
+  flex: 1 1 0;
+  min-height: var(--sector-row-height);
+}
 .sectorColLabel, .sectorRowLabel{
   text-align:center;
   font-weight: 900;
@@ -580,7 +562,7 @@
 }
 
 .sectorCellBtn{
-  height: 62px;
+  height: 100%;
   border-radius: 18px;
   border: 1px solid #eef1f5;
   cursor: pointer;
@@ -589,7 +571,7 @@
   align-items:center;
   justify-content:center;
   transition: transform .12s ease, filter .12s ease, outline .12s ease;
-  width: calc(100% - 6px);
+  width: 100%;
   margin: 0;
   padding: 0;
 }
@@ -602,7 +584,7 @@
 .cellLightGreen{ background:#cfe8c7; color:#1f2a44; border-color: transparent; }
 .cellGreen{ background:#3d6f5d; color:#fff; border-color: transparent; }
 
-.sectorCellValue{ font-size: 18px; font-weight: 1000; }
+.sectorCellValue{ font-size: 23px; font-weight: 1000; }
 .sectorCellValue.dim{ opacity:0.6; }
 .sectorHint{ margin-top: 10px; font-size: 12px; font-weight: 800; color:#94a3b8; }
 
@@ -664,11 +646,11 @@
 
 /* âœ… ì„¹í„° ì˜ì—­ë§Œ ìˆ˜í‰ ìŠ¤í¬ë¡¤í•„ìš”ì‹œ */
 .sectorGrid{
-  --sector-col-width: 160px;
-  --sector-row-height: 62px;
-  --sector-row-gap: 3px;
-  --sector-col-gap: 5px;
-  --sector-visible-rows: 5; /* A~E */
+  --sector-col-width: 180px;
+  --sector-row-height: 70px;
+  --sector-row-gap: 9px;
+  --sector-col-gap: 15px;
+  --sector-visible-rows: 4; /* A~D */
   --sector-header-height: 32px;
   overflow-x: auto;
   overflow-y: auto;
@@ -680,6 +662,7 @@
     + (var(--sector-row-height) * var(--sector-visible-rows))
     + (var(--sector-row-gap) * (var(--sector-visible-rows) - 1))
   );
+  min-height: 0;
 }
 .sectorGrid::before{
   content: "";
@@ -694,7 +677,6 @@
 }
 
 .sectorGridInner{
-  min-width: max(100%, calc(44px + (var(--sector-col-width) * 8) + (var(--sector-col-gap) * 7)));
   width: 100%;
   display: flex;
   flex-direction: column;

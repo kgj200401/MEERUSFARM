@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "./farmPage.css";
+import "./farmpage.css";
 import FarmHeader from "./FarmHeader";
 import FarmLeftInfo from "./FarmLeftInfo";
 import FarmRight from "./FarmRight";
@@ -139,44 +139,51 @@ export default function FarmPage() {
   }
 
   return (
-    <div className="panel sectorPanel">
+    <div className="panel sectorPanel farmPanel">
       <div className="farmPage">
-        <FarmHeader
-          farms={farms}
-          selectedFarmId={selectedFarm.id}
-          onFarmChange={(id) => {
-            setSelectedFarmId(id);
-            setSelectedSector(null);
-          }}
-        />
-
-        <div className="farmLayout">
-          <FarmLeftInfo
-            metricKey={metricKey}
-            onSelectMetric={setMetricKey}
-            valueModel={leftValue}
-            robotActive={robotActive}
-            onToggleRobot={() => setRobotActive((prev) => !prev)}
+        <div className="farmShell">
+          <FarmHeader
+            farms={farms}
+            selectedFarmId={selectedFarm.id}
+            onFarmChange={(id) => {
+              setSelectedFarmId(id);
+              setSelectedSector(null);
+            }}
+            onAddFarm={() => navigate("/settings/provision")}
+            onOpenDetail={(id) => {
+              if (!id) return;
+              navigate(`/farm/${id}`);
+            }}
           />
 
-          <div className="farmRight">
-            <FarmRight
-              panelRef={sectorPanelRef}
+          <div className="farmLayout">
+            <FarmLeftInfo
               metricKey={metricKey}
-              sectorEnvMap={sectorEnvMap}
-              selectedSector={selectedSector}
-              onSelectSector={setSelectedSector}
-              onOpenSectorGallery={(sectorId) => {
-                if (!sectorId || !selectedFarmId) return;
-                navigate("/gallery", {
-                  state: { farmId: selectedFarmId, sectorId },
-                });
-              }}
-              maxRows={selectedFarm?.row}
-              maxCols={selectedFarm?.column}
+              onSelectMetric={setMetricKey}
+              valueModel={leftValue}
+              robotActive={robotActive}
+              onToggleRobot={() => setRobotActive((prev) => !prev)}
             />
 
-            <LogsPanel logs={farmLogs} isAll={false} />
+            <div className="farmRight">
+              <FarmRight
+                panelRef={sectorPanelRef}
+                metricKey={metricKey}
+                sectorEnvMap={sectorEnvMap}
+                selectedSector={selectedSector}
+                onSelectSector={setSelectedSector}
+                onOpenSectorGallery={(sectorId) => {
+                  if (!sectorId || !selectedFarmId) return;
+                  navigate("/gallery", {
+                    state: { farmId: selectedFarmId, sectorId },
+                  });
+                }}
+                maxRows={selectedFarm?.row}
+                maxCols={selectedFarm?.column}
+              />
+
+              <LogsPanel logs={farmLogs} isAll={false} />
+            </div>
           </div>
         </div>
       </div>

@@ -1,12 +1,12 @@
 .tb{
-  height: 74px;
+  height: 96px;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  padding: 0 22px;
-  gap: 18px;
-  background: #fff;
-  border-bottom: 1px solid #e6ebf2;
+  padding: 0 28px;
+  gap: 24px;
+  background: #f5f7fb;
+  border-bottom: none;
 }
 
 .tbLeft{
@@ -19,17 +19,17 @@
   background: #fff;
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
+  gap: 16px;
+  padding: 12px 18px;
   border-radius: 999px;
   cursor: pointer;
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
 }
 
 .tbLogo{
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
   background-color: #1f6f56;
   background-image: url("../../assets/meerusfarm-logo.png");
   background-repeat: no-repeat;
@@ -38,7 +38,7 @@
 }
 
 .tbBrandText{
-  font-size: 16px;
+  font-size: 21px;
   font-weight: 900;
   color: #0f172a;
 }
@@ -47,7 +47,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 18px;
 }
 
 .tbNavBtn{
@@ -55,13 +55,13 @@
   background: #ffffff;
   color: #1f6f56;
   border-radius: 999px;
-  padding: 8px 16px;
+  padding: 10px 20px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   text-decoration: none;
   font-weight: 900;
-  font-size: 14px;
+  font-size: 18px;
   line-height: 1;
   white-space: nowrap;
 }
@@ -81,26 +81,27 @@
 .tbSearch{
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: #f5f7fb;
+  gap: 8px;
+  background: #ffffff;
   border: 1px solid #e5e7eb;
   border-radius: 999px;
-  padding: 6px 10px;
-  width: 44px;
+  padding: 8px 12px;
+  width: 58px;
   overflow: hidden;
   transition: width 0.2s ease;
 }
-.tbSearch.open{ width: 240px; }
+.tbSearch.open{ width: 312px; }
 .tbIcon{ color: #94a3b8; }
 .tbSearchBtn{
   border: 0;
-  background: transparent;
+  background: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 42px;
+  height: 42px;
   cursor: pointer;
+  border-radius: 999px;
 }
 .tbSearchInput{
   width: 100%;
@@ -121,12 +122,12 @@
 .tbRight{
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 18px;
 }
 
 .tbIconBtn{
-  width: 40px;
-  height: 40px;
+  width: 52px;
+  height: 52px;
   border-radius: 999px;
   border: 1px solid #e5e7eb;
   background: #ffffff;
@@ -171,9 +172,9 @@
 
 /* Notification */
 .tbNoti{
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
   border: 0;
   background: #fff7ed;
   display: inline-flex;
@@ -185,10 +186,10 @@
 .tbNotiIcon{ color: #f59e0b; }
 .tbDot{
   position: absolute;
-  right: 10px;
-  top: 10px;
-  width: 8px;
-  height: 8px;
+  right: 12px;
+  top: 12px;
+  width: 10px;
+  height: 10px;
   border-radius: 999px;
   background: #ef4444;
 }
@@ -204,9 +205,9 @@
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 6px 10px;
-  border-radius: 14px;
+  gap: 16px;
+  padding: 8px 12px;
+  border-radius: 18px;
 }
 
 .tbProfileBtn.isOpen{
@@ -214,8 +215,8 @@
 }
 
 .tbAvatar{
-  width: 44px;
-  height: 44px;
+  width: 58px;
+  height: 58px;
   border-radius: 999px;
   background: #e5e7eb;
   background-image: url("https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80");
@@ -230,20 +231,20 @@
   line-height: 1.1;
 }
 .tbName{
-  font-size: 18px;
+  font-size: 23px;
   font-weight: 900;
   color: #0f172a;
 }
 .tbRole{
-  margin-top: 4px;
-  font-size: 13px;
+  margin-top: 6px;
+  font-size: 16px;
   font-weight: 700;
   color: #64748b;
 }
 
 .tbChevIcon{
   color: #94a3b8;
-  margin-left: 6px;
+  margin-left: 8px;
   transition: transform .15s ease;
 }
 .tbChevIcon.rot{
@@ -255,8 +256,8 @@
   position: absolute;
   top: calc(100% + 12px);
   right: 0;
-  width: 340px;
-  padding: 18px 18px;
+  width: 442px;
+  padding: 22px 22px;
   background: #fff;
   border-radius: 18px;
   box-shadow: 0 18px 50px rgba(15, 23, 42, .12);
@@ -277,14 +278,14 @@
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 22px 18px;
+  gap: 20px;
+  padding: 26px 22px;
   border-radius: 18px;
 
   background: #1f6f56;  /* ✅ 맨 위(마이페이지) 색으로 고정 */
   color: #fff;
 
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 900;
 
   transition: transform .15s ease, filter .15s ease, opacity .15s ease;
@@ -312,8 +313,8 @@
 }
 
 .tbAvatarImg{
-  width: 44px;
-  height: 44px;
+  width: 58px;
+  height: 58px;
   border-radius: 999px;
   object-fit: cover;
   background: #e5e7eb;
@@ -322,8 +323,8 @@
 
 /* ✅ 이미지 없을 때 이니셜 */
 .tbAvatarFallback{
-  width: 44px;
-  height: 44px;
+  width: 58px;
+  height: 58px;
   border-radius: 999px;
   background: #e8f5ea;
   color: #1f6f56;
@@ -356,13 +357,13 @@
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   border: 0;
   background: #f1f5f9;
   color: #334155;
   font-weight: 900;
   border-radius: 10px;
-  padding: 8px 10px;
+  padding: 10px 12px;
   cursor: pointer;
 }
 
@@ -373,14 +374,14 @@
 }
 
 .tbPanelTitle{
-  font-size: 18px;
+  font-size: 23px;
   font-weight: 900;
   color: #0f172a;
 }
 
 .tbPanelDesc{
   margin: 0;
-  font-size: 13px;
+  font-size: 16px;
   color: #64748b;
   line-height: 1.4;
 }
@@ -392,7 +393,7 @@
   color: #fff;
   font-weight: 900;
   border-radius: 12px;
-  padding: 10px 14px;
+  padding: 12px 18px;
   cursor: pointer;
   box-shadow: 0 10px 20px rgba(31,111,86,.22);
 }
@@ -400,18 +401,18 @@
 .tbUploadStatus{
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
+  gap: 10px;
+  font-size: 15px;
   font-weight: 900;
   color: #1f6f56;
   background: #ecfdf3;
   border-radius: 10px;
-  padding: 8px 10px;
+  padding: 10px 12px;
 }
 
 .tbSpinner{
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   border-radius: 999px;
   border: 2px solid rgba(31,111,86,.2);
   border-top-color: #1f6f56;
@@ -432,8 +433,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 12px;
+  padding: 12px 14px;
   border: 1px solid #eef1f5;
   border-radius: 12px;
   background: #f8fafc;
@@ -457,21 +458,21 @@
 }
 
 .tbListTitle{
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 900;
   color: #0f172a;
 }
 
 .tbListSub{
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 800;
   color: #94a3b8;
 }
 
 .tbBadge{
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 900;
-  padding: 6px 8px;
+  padding: 8px 10px;
   border-radius: 999px;
   background: #e2e8f0;
   color: #475569;
@@ -489,7 +490,7 @@
 }
 
 .tbEmpty{
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 900;
   color: #94a3b8;
   padding: 8px 2px;

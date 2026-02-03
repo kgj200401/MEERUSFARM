@@ -10,6 +10,7 @@ from .models import (
     Report,
     ReportSummary,
     ReportLog,
+    FarmSetting,
 )
 
 
@@ -168,6 +169,7 @@ class PlantPhotoSerializer(serializers.ModelSerializer):
             "created_at",
             "deleteAt",
             "imageUrl",
+            "is_checked",
             "detections",
         ]
 
@@ -227,3 +229,24 @@ class ReportLogSerializer(serializers.ModelSerializer):
     class Meta:
         model = ReportLog
         fields = ["reportId", "log_type", "log_id"]
+
+
+class FarmSettingSerializer(serializers.ModelSerializer):
+    farmId = serializers.IntegerField(source="farm_id", read_only=True)
+
+    class Meta:
+        model = FarmSetting
+        fields = [
+            "farmId",
+            "auto_watering",
+            "soil_humidity_threshold",
+            "soil_temperature_threshold",
+            "auto_hvac",
+            "temperature_threshold",
+            "auto_nutrient_control",
+            "ph_threshold",
+            "npk_threshold",
+            "auto_ventilation",
+            "humidity_threshold",
+            "illumination_threshold",
+        ]

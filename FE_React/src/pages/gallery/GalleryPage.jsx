@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import "./galleryPage.css";
-import { fetchFarms, fetchSectors, fetchSectorPhotos, deletePhoto } from "../../lib/dataApi";
+import { fetchFarms, fetchSectors, fetchSectorPhotos, deletePhoto, fetchPhoto } from "../../lib/dataApi";
 import GalleryHeader from "./GalleryHeader";
 
 export default function GalleryPage() {
@@ -101,19 +101,23 @@ export default function GalleryPage() {
                     ...p,
                     id: `${sectorId}-${p.id}`,
                   }));
+              const unreadCount = photos.filter((p) => p && p.is_checked === false).length;
               return {
                 sectorId,
                 name: s.name,
                 photos,
+                unreadCount,
               };
             } catch {
+              const photos = fallbackPhotos.map((p) => ({
+                ...p,
+                id: `${sectorId}-${p.id}`,
+              }));
               return {
                 sectorId,
                 name: s.name,
-                photos: fallbackPhotos.map((p) => ({
-                  ...p,
-                  id: `${sectorId}-${p.id}`,
-                })),
+                photos,
+                unreadCount: 0,
               };
             }
           })
@@ -187,6 +191,38 @@ export default function GalleryPage() {
       // no-op
     }
   };
+
+  useEffect(() => {
+    if (!activePhoto || !selectedSectorId) return;
+    const photoId = activePhoto.photoId;
+    if (!photoId) return;
+    if (activePhoto.is_checked === true) return;
+    let mounted = true;
+    const markChecked = async () => {
+      try {
+        const updated = await fetchPhoto(photoId);
+        if (!mounted) return;
+        const isChecked = updated?.is_checked ?? true;
+        setSectorGalleries((prev) =>
+          prev.map((g) => {
+            if (g.sectorId !== selectedSectorId) return g;
+            const nextPhotos = g.photos.map((p) => {
+              const pid = p.photoId || p.id;
+              if (pid !== photoId) return p;
+              return { ...p, is_checked: isChecked };
+            });
+            return { ...g, photos: nextPhotos };
+          })
+        );
+      } catch {
+        // no-op
+      }
+    };
+    markChecked();
+    return () => {
+      mounted = false;
+    };
+  }, [activePhoto, selectedSectorId]);
 
   useEffect(() => {
     if (!selectedGallery || selectedPhotos.length === 0) return;
@@ -275,6 +311,9 @@ export default function GalleryPage() {
                 onClick={() => setSelectedPhotoIdx(idx)}
               >
                 <img src={p.imageUrl} alt="thumb" />
+                {p.is_checked === false && idx !== selectedPhotoIdx ? (
+                  <div className="thumbUnread" aria-label="미확인 이미지" />
+                ) : null}
                 {idx === selectedPhotoIdx ? <div className="thumbCheck">✓</div> : null}
               </button>
             ))}
@@ -303,6 +342,7 @@ export default function GalleryPage() {
                 >
                   <div className="sectorThumb">
                     {cover ? <img src={cover.imageUrl} alt="cover" /> : null}
+                    {g.unreadCount > 0 ? <div className="unreadDot" aria-label="미확인 이미지" /> : null}
                     <div className={`riskBadge ${cardRiskClass}`}>위험도 {cardRiskLabel}</div>
                   </div>
                   <div className="sectorMeta">

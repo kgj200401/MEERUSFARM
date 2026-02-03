@@ -1,6 +1,6 @@
 export default function RobotWorkLog({ logs }) {
   return (
-    <div className="panel">
+    <div className="panel robotWorkLog">
       <div className="panelHeader">
         <div className="panelTitle">작업 로그</div>
         <div className="panelFilters">

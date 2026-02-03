@@ -3,12 +3,37 @@ import "../farm/farmPage.css";
 import "../robot/robotPage.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Thermometer, Droplets, TestTubes, Leaf, Sun, Clock3 as ClockIcon, Zap, Eye, ArrowRight } from "lucide-react";
+import {
+  Thermometer,
+  Droplets,
+  TestTubes,
+  Leaf,
+  Sun,
+  Clock3 as ClockIcon,
+  Zap,
+  Eye,
+  ArrowRight,
+  Plus,
+  Settings,
+} from "lucide-react";
 import MetricCards from "./MetricCards.jsx";
 import RiskChart from "./RiskChart.jsx";
 import FarmRight from "../farm/FarmRight.jsx";
 import LogTable from "./LogTable.jsx";
-import { fetchFarms, fetchReportsByFarm, fetchSectors, fetchFarmLogs, fetchRobotsByFarm, fetchRobotSchedules, robotActionPause, robotActionReturn, updateRobot } from "../../lib/dataApi";
+import {
+  createFarm,
+  fetchFarm,
+  fetchFarms,
+  fetchReportsByFarm,
+  fetchSectors,
+  fetchFarmLogs,
+  fetchRobotsByFarm,
+  fetchRobotSchedules,
+  fetchSectorPhotos,
+  robotActionPause,
+  robotActionReturn,
+  updateRobot,
+} from "../../lib/dataApi";
 import useTabPager from "../../components/common/useTabPager";
 import RobotModal from "../robot/RobotModal";
 import { buildSectorEnvMap } from "../../lib/farmUtils";
@@ -90,6 +115,7 @@ export default function DashboardPage() {
 
   const [allRobots, setAllRobots] = useState([]);
   const [carouselIndex, setCarouselIndex] = useState(0);
+  const [galleryPreview, setGalleryPreview] = useState({ count: 0, photoUrl: "" });
   const [modal, setModal] = useState(null);
   const [farmFilter, setFarmFilter] = useState("ALL");
   const [onlyInWork, setOnlyInWork] = useState(false);
@@ -97,6 +123,15 @@ export default function DashboardPage() {
   const [returnFilter, setReturnFilter] = useState("ALL");
   const [modeFilter, setModeFilter] = useState("ALL");
   const [selectedIds, setSelectedIds] = useState([]);
+  const [addFarmOpen, setAddFarmOpen] = useState(false);
+  const [addFarmForm, setAddFarmForm] = useState({
+    name: "",
+    address: "",
+    row: "3",
+    column: "3",
+    floors: "1",
+  });
+  const [savingFarm, setSavingFarm] = useState(false);
 
   const metricOptions = useMemo(
     () => [
@@ -254,6 +289,44 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!selectedFarmId) return;
+    let mounted = true;
+    const loadGallery = async () => {
+      try {
+        const sectorsRes = await fetchSectors(selectedFarmId);
+        const sectors = sectorsRes?.sectors || [];
+        const photoLists = await Promise.all(
+          sectors.map(async (s) => {
+            const sectorId = s.sectorId || s.id;
+            const photosRes = await fetchSectorPhotos(sectorId);
+            return photosRes?.photos || [];
+          })
+        );
+        const allPhotos = photoLists.flat();
+        const uncheckedCount = allPhotos.filter((p) => p && p.is_checked === false).length;
+        const sorted = allPhotos.sort((a, b) => {
+          const da = new Date(a.created_at || a.createdAt || 0).getTime();
+          const db = new Date(b.created_at || b.createdAt || 0).getTime();
+          return db - da;
+        });
+        const latest = sorted[0] || null;
+        if (mounted) {
+          setGalleryPreview({
+            count: uncheckedCount,
+            photoUrl: latest?.imageUrl || latest?.image_url || latest?.url || "",
+          });
+        }
+      } catch {
+        if (mounted) setGalleryPreview({ count: 0, photoUrl: "" });
+      }
+    };
+    loadGallery();
+    return () => {
+      mounted = false;
+    };
+  }, [selectedFarmId]);
+
+  useEffect(() => {
+    if (!selectedFarmId) return;
     const farm = farms.find((f) => f.id === selectedFarmId);
     const farmEnv = farm?.environment || {};
     const sectorEnv = selectedSector ? sectorEnvMap?.[selectedSector] : null;
@@ -309,10 +382,16 @@ export default function DashboardPage() {
     };
     const progress = robot.progress ?? robot.battery ?? robot.chargePercent ?? null;
     return {
+      id: robot.id,
       name: robot.name || `로봇 ${robot.id}`,
-        Icon: getIcon(),
+      Icon: getIcon(),
       statusLabel: getLabel(),
-      detail: progress !== null ? `진행률 ${progress}%` : robot.farmName ? `${robot.farmName} 배치` : "현재 작동 정보 없음",
+      detail:
+        progress !== null
+          ? `진행률 ${progress}%`
+          : robot.farmName
+          ? `${robot.farmName} 배치`
+          : "현재 작동 정보 없음",
     };
   }, [farmRobots, carouselIndex]);
   const RobotIcon = robotCarouselItem?.Icon;
@@ -392,6 +471,50 @@ export default function DashboardPage() {
   );
   const { listRef, visibleItems } = useTabPager(farms);
 
+  const onCreateFarm = async (event) => {
+    event.preventDefault();
+    if (savingFarm) return;
+    setSavingFarm(true);
+    try {
+      const payload = {
+        name: addFarmForm.name.trim() || "New Farm",
+        address: addFarmForm.address.trim(),
+        row: Number(addFarmForm.row) || 1,
+        column: Number(addFarmForm.column) || 1,
+        floors: Number(addFarmForm.floors) || 1,
+      };
+      const created = await createFarm(payload);
+      const farmId = created?.farmId || created?.id;
+      let farmDetail = null;
+      if (farmId) farmDetail = await fetchFarm(farmId);
+      const normalized = farmDetail
+        ? {
+            id: farmDetail.farmId || farmDetail.id,
+            name: farmDetail.name || farmDetail.address || `Farm ${farmId}`,
+            environment: farmDetail.environment || {},
+            row: farmDetail.row ?? 0,
+            column: farmDetail.column ?? 0,
+            floors: farmDetail.floors ?? 1,
+            address: farmDetail.address || "",
+          }
+        : {
+            id: farmId || `temp-${Date.now()}`,
+            name: payload.name,
+            environment: {},
+            row: payload.row,
+            column: payload.column,
+            floors: payload.floors,
+            address: payload.address || "",
+          };
+      setFarms((prev) => [...prev, normalized]);
+      setSelectedFarmId(normalized.id);
+      setAddFarmOpen(false);
+      setAddFarmForm({ name: "", address: "", row: "3", column: "3", floors: "1" });
+    } finally {
+      setSavingFarm(false);
+    }
+  };
+
   if (!selectedFarmId) {
     return (
       <div className="dashPage">
@@ -420,6 +543,27 @@ export default function DashboardPage() {
                 </button>
               );
             })}
+          </div>
+          <div className="dashFarmTools">
+            <button
+              type="button"
+              className="dashFarmToolBtn"
+              onClick={() => setAddFarmOpen(true)}
+              title="농장 추가"
+            >
+              <Plus size={20} />
+            </button>
+            <button
+              type="button"
+              className="dashFarmToolBtn"
+              onClick={() => {
+                if (!selectedFarmId) return;
+                navigate(`/farm/${selectedFarmId}`);
+              }}
+              title="농장 설정"
+            >
+              <Settings size={20} />
+            </button>
           </div>
         </div>
 
@@ -479,10 +623,27 @@ export default function DashboardPage() {
               <div className="dashBottomCardBody">등록된 로봇 정보가 없습니다.</div>
             )}
           </button>
-          <div className="dashBottomCard dashGalleryCard">
-            <div className="dashGalleryCardTitle">알림/액션</div>
-            <div className="dashGalleryCardBody">실시간 경고나 조치 버튼으로 활용하세요.</div>
-          </div>
+          <button
+            type="button"
+            className="dashBottomCard dashGalleryCard"
+            onClick={() => {
+              if (!selectedFarmId) return;
+              navigate("/gallery", { state: { farmId: selectedFarmId } });
+            }}
+          >
+            <div className="dashGalleryText">
+              <div className="dashGalleryTitle">갤러리</div>
+              <div className="dashGalleryCount">업데이트 항목 {galleryPreview.count}건</div>
+              <div className="dashGalleryLink">→ 바로가기</div>
+            </div>
+            <div className="dashGalleryThumb">
+              {galleryPreview.photoUrl ? (
+                <img src={galleryPreview.photoUrl} alt="최근 사진" />
+              ) : (
+                <div className="dashGalleryPlaceholder">이미지 없음</div>
+              )}
+            </div>
+          </button>
         </div>
       </div>
         </div>
@@ -509,6 +670,77 @@ export default function DashboardPage() {
         onClose={closeModal}
         onConfirmFinal={onConfirmFinal}
       />
+
+      {addFarmOpen && (
+        <div className="dashModalOverlay" role="dialog" aria-modal="true">
+          <div className="dashModalCard">
+            <div className="dashModalHeader">
+              <div className="dashModalTitle">농장 추가</div>
+              <button type="button" className="dashModalClose" onClick={() => setAddFarmOpen(false)}>
+                ×
+              </button>
+            </div>
+            <form className="dashModalBody" onSubmit={onCreateFarm}>
+              <label className="dashModalField">
+                <span>농장 이름</span>
+                <input
+                  type="text"
+                  value={addFarmForm.name}
+                  onChange={(e) => setAddFarmForm((prev) => ({ ...prev, name: e.target.value }))}
+                  placeholder="예) Farm A"
+                />
+              </label>
+              <label className="dashModalField">
+                <span>주소</span>
+                <input
+                  type="text"
+                  value={addFarmForm.address}
+                  onChange={(e) => setAddFarmForm((prev) => ({ ...prev, address: e.target.value }))}
+                  placeholder="예) Seoul"
+                />
+              </label>
+              <div className="dashModalRow">
+                <label className="dashModalField">
+                  <span>행 (Row)</span>
+                  <input
+                    type="number"
+                    min="1"
+                    value={addFarmForm.row}
+                    onChange={(e) => setAddFarmForm((prev) => ({ ...prev, row: e.target.value }))}
+                  />
+                </label>
+                <label className="dashModalField">
+                  <span>열 (Column)</span>
+                  <input
+                    type="number"
+                    min="1"
+                    value={addFarmForm.column}
+                    onChange={(e) => setAddFarmForm((prev) => ({ ...prev, column: e.target.value }))}
+                  />
+                </label>
+                <label className="dashModalField">
+                  <span>층수</span>
+                  <input
+                    type="number"
+                    min="1"
+                    value={addFarmForm.floors}
+                    onChange={(e) => setAddFarmForm((prev) => ({ ...prev, floors: e.target.value }))}
+                  />
+                </label>
+              </div>
+              <div className="dashModalActions">
+                <button type="button" className="dashModalGhost" onClick={() => setAddFarmOpen(false)}>
+                  취소
+                </button>
+                <button type="submit" className="dashModalPrimary" disabled={savingFarm}>
+                  추가
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

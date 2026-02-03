@@ -21,6 +21,7 @@ from .models import (
     Report,
     ReportSummary,
     ReportLog,
+    FarmSetting,
 )
 from .serializers import (
     FarmCreateSerializer,
@@ -32,6 +33,7 @@ from .serializers import (
     MapSerializer,
     ReportSerializer,
     ReportSummarySerializer,
+    FarmSettingSerializer,
 )
 
 def _is_staff(user):
@@ -110,6 +112,35 @@ class FarmDetailView(APIView):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
         serializer = FarmCreateSerializer(farm, data=request.data, partial=True)
+        if not serializer.is_valid():
+            return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
+        serializer.save()
+        return Response({"message": "Success"}, status=status.HTTP_200_OK)
+
+
+class FarmSettingView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def _get_farm(self, request, farm_id):
+        farm = get_object_or_404(Farm, id=farm_id)
+        if _forbidden(request, farm.user_id):
+            return None
+        return farm
+
+    def get(self, request, farm_id):
+        farm = self._get_farm(request, farm_id)
+        if farm is None:
+            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
+        setting, _ = FarmSetting.objects.get_or_create(farm=farm)
+        serializer = FarmSettingSerializer(setting)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def patch(self, request, farm_id):
+        farm = self._get_farm(request, farm_id)
+        if farm is None:
+            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
+        setting, _ = FarmSetting.objects.get_or_create(farm=farm)
+        serializer = FarmSettingSerializer(setting, data=request.data, partial=True)
         if not serializer.is_valid():
             return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
         serializer.save()
@@ -422,6 +453,9 @@ class PhotoDetailView(APIView):
         photo = get_object_or_404(PlantPhoto, id=photo_id)
         if _forbidden(request, photo.sector.farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
+        if not photo.is_checked:
+            photo.is_checked = True
+            photo.save(update_fields=["is_checked"])
         serializer = PlantPhotoSerializer(photo, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 

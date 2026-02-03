@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { X, Bot, ToggleLeft, Home, OctagonAlert, Plus } from "lucide-react";
 
 function themeByType(modalType) {
@@ -32,10 +32,12 @@ export default function RobotModal({
   onNext,
   onBack,
   onConfirmFinal,
+  onAddRobot,
 }) {
   const open = !!modalType;
   if (!open) return null;
 
+  const isAdd = modalType === "ADD";
   const isSelect =
     modalType === "AUTO_SELECT" ||
     modalType === "RETURN_SELECT" ||
@@ -47,6 +49,82 @@ export default function RobotModal({
     modalType === "STOP_CONFIRM";
 
   const { theme, title, icon } = themeByType(modalType);
+
+  const availableFarms = (farms || []).filter((f) => String(f.id) !== "ALL");
+  const [form, setForm] = useState({ name: "", serial: "", farmId: "", mode: "Auto" });
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!isAdd) return;
+    setError("");
+    setForm((prev) => ({
+      name: "",
+      serial: "",
+      farmId: prev.farmId || availableFarms[0]?.id || "",
+      mode: "Auto",
+    }));
+  }, [isAdd, availableFarms]);
+
+  if (isAdd) {
+    return (
+      <div className="provModal">
+        <div className="provModalCard">
+          <div className="provModalTitle">로봇 추가</div>
+          <label className="provModalField">
+            <span>로봇 이름</span>
+            <input
+              value={form.name}
+              onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
+            />
+          </label>
+          <label className="provModalField">
+            <span>시리얼 넘버</span>
+            <input
+              value={form.serial}
+              onChange={(e) => setForm((prev) => ({ ...prev, serial: e.target.value }))}
+            />
+          </label>
+          <label className="provModalField">
+            <span>농장 선택</span>
+            <select
+              value={form.farmId}
+              onChange={(e) => setForm((prev) => ({ ...prev, farmId: e.target.value }))}
+            >
+              {availableFarms.map((f) => (
+                <option key={f.id} value={f.id}>{f.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className="provModalField">
+            <span>모드</span>
+            <select
+              value={form.mode}
+              onChange={(e) => setForm((prev) => ({ ...prev, mode: e.target.value }))}
+            >
+              <option value="Auto">Auto</option>
+              <option value="Manual">Manual</option>
+            </select>
+          </label>
+          {error ? <div className="provModalError">{error}</div> : null}
+          <div className="provModalActions">
+            <button type="button" className="provModalGhost" onClick={onClose}>
+              취소
+            </button>
+            <button
+              type="button"
+              className="provModalPrimary"
+              onClick={async () => {
+                const result = await onAddRobot?.(form);
+                if (result?.ok === false) setError(result.message || "로봇 추가에 실패했습니다.");
+              }}
+            >
+              추가
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const allIds = useMemo(() => robots.map((r) => r.id), [robots]);
   const allSelected = allIds.length > 0 && allIds.every((id) => selectedIds.includes(id));
@@ -232,8 +310,6 @@ export default function RobotModal({
     </div>
   );
 }
-
-
 
 
 

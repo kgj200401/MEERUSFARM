@@ -163,6 +163,17 @@
   font-size: 12px;
   font-weight: 1000;
 }
+.unreadDot{
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #facc15;
+  box-shadow: 0 6px 14px rgba(250, 204, 21, 0.35);
+  border: 2px solid rgba(255,255,255,.9);
+}
 .riskHigh{ background: rgba(239,68,68,.15); color:#ef4444; }
 .riskMid{ background: rgba(245,158,11,.18); color:#f59e0b; }
 .riskLow{ background: rgba(34,197,94,.14); color:#22c55e; }
@@ -206,6 +217,7 @@
   align-items:center;
   gap: 14px;
   margin-bottom: 14px;
+  padding-right: 100px;
 }
 .backBtn{
   width: 44px;
@@ -344,6 +356,17 @@
   display:flex;
   align-items:center;
   justify-content:center;
+}
+.thumbUnread{
+  position:absolute;
+  right: 10px;
+  top: 10px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #facc15;
+  border: 2px solid rgba(255,255,255,.9);
+  box-shadow: 0 6px 14px rgba(250, 204, 21, 0.35);
 }
 
 @media (max-width: 1100px){

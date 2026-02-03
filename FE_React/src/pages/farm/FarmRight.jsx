@@ -178,8 +178,16 @@ export default function FarmRight({
   }, [sectorEnvMap, maxRows, maxCols]);
 
   const gridTemplateColumns = useMemo(
-    () => `44px repeat(${cols.length || 1}, minmax(160px, 1fr))`,
+    () => `44px repeat(${cols.length || 1}, minmax(var(--sector-col-width), 1fr))`,
     [cols.length]
+  );
+  const gridMinWidth = useMemo(
+    () => `calc(44px + (var(--sector-col-width) * ${cols.length || 1}) + (var(--sector-col-gap) * ${Math.max(0, cols.length - 1)}))`,
+    [cols.length]
+  );
+  const gridMinHeight = useMemo(
+    () => `calc(var(--sector-header-height) + (var(--sector-row-height) * ${rows.length || 1}) + (var(--sector-row-gap) * ${Math.max(0, rows.length - 1)}))`,
+    [rows.length]
   );
 
   return (
@@ -210,7 +218,7 @@ export default function FarmRight({
         <div className="sectorEmpty">등록된 섹터가 없습니다.</div>
       ) : (
       <div className="sectorGrid">
-        <div className="sectorGridInner">
+        <div className="sectorGridInner" style={{ minWidth: gridMinWidth, minHeight: gridMinHeight }}>
           <div className="sectorGridTop" style={{ gridTemplateColumns }}>
             <div className="sectorCorner" />
             {cols.map((c) => (

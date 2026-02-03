@@ -1,19 +1,41 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "./farmDetail.css";
-import { fetchFarm, updateFarm, deleteFarm } from "../../lib/dataApi";
+import {
+  fetchFarm,
+  fetchFarmSetting,
+  updateFarm,
+  updateFarmSetting,
+  deleteFarm,
+} from "../../lib/dataApi";
 
 export default function FarmDetailPage() {
   const navigate = useNavigate();
   const { farmId } = useParams();
 
   const [farm, setFarm] = useState(null);
+  const [setting, setSetting] = useState(null);
   const [form, setForm] = useState({
     name: "",
     address: "",
     row: 1,
     column: 1,
     floors: 1,
+  });
+  const [settingForm, setSettingForm] = useState({
+    soilTemperatureTarget: "",
+    soilHumidityTarget: "",
+    temperatureTarget: "",
+    humidityTarget: "",
+    illuminationTarget: "",
+    phTarget: "",
+    npkN: "",
+    npkP: "",
+    npkK: "",
+    autoWatering: false,
+    autoHvac: false,
+    autoVentilation: false,
+    autoNutrient: false,
   });
   const [loading, setLoading] = useState(false);
 
@@ -23,8 +45,10 @@ export default function FarmDetailPage() {
       setLoading(true);
       try {
         const data = await fetchFarm(farmId);
+        const settingData = await fetchFarmSetting(farmId);
         if (!mounted) return;
         setFarm(data);
+        setSetting(settingData);
         setForm({
           name: data?.name || "",
           address: data?.address || "",
@@ -32,8 +56,26 @@ export default function FarmDetailPage() {
           column: data?.column || 1,
           floors: data?.floors || 1,
         });
+        setSettingForm({
+          soilTemperatureTarget: settingData?.soil_temperature_threshold?.target ?? "",
+          soilHumidityTarget: settingData?.soil_humidity_threshold?.target ?? "",
+          temperatureTarget: settingData?.temperature_threshold?.target ?? "",
+          humidityTarget: settingData?.humidity_threshold?.target ?? "",
+          illuminationTarget: settingData?.illumination_threshold?.target ?? "",
+          phTarget: settingData?.ph_threshold?.target ?? "",
+          npkN: settingData?.npk_threshold?.N ?? settingData?.npk_threshold?.n ?? "",
+          npkP: settingData?.npk_threshold?.P ?? settingData?.npk_threshold?.p ?? "",
+          npkK: settingData?.npk_threshold?.K ?? settingData?.npk_threshold?.k ?? "",
+          autoWatering: !!settingData?.auto_watering,
+          autoHvac: !!settingData?.auto_hvac,
+          autoVentilation: !!settingData?.auto_ventilation,
+          autoNutrient: !!settingData?.auto_nutrient_control,
+        });
       } catch {
-        if (mounted) setFarm(null);
+        if (mounted) {
+          setFarm(null);
+          setSetting(null);
+        }
       } finally {
         if (mounted) setLoading(false);
       }
@@ -49,9 +91,56 @@ export default function FarmDetailPage() {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
+  const onSettingChange = (key) => (e) => {
+    const { type, value, checked } = e.target;
+    const next = type === "checkbox" ? checked : value;
+    setSettingForm((prev) => ({ ...prev, [key]: next }));
+  };
+
+  const toNum = (value) => {
+    const num = Number(value);
+    return Number.isFinite(num) ? num : null;
+  };
+
   const onSave = async () => {
     try {
       await updateFarm(farmId, form);
+      const tempTarget = toNum(settingForm.temperatureTarget);
+      const humidTarget = toNum(settingForm.humidityTarget);
+      const illumTarget = toNum(settingForm.illuminationTarget);
+      const phTarget = toNum(settingForm.phTarget);
+      const soilTempTarget = toNum(settingForm.soilTemperatureTarget);
+      const soilHumidTarget = toNum(settingForm.soilHumidityTarget);
+      const npkN = toNum(settingForm.npkN);
+      const npkP = toNum(settingForm.npkP);
+      const npkK = toNum(settingForm.npkK);
+
+      const payload = {
+        auto_watering: settingForm.autoWatering,
+        auto_hvac: settingForm.autoHvac,
+        auto_ventilation: settingForm.autoVentilation,
+        auto_nutrient_control: settingForm.autoNutrient,
+        soil_humidity_threshold:
+          soilHumidTarget === null ? setting?.soil_humidity_threshold || {} : { target: soilHumidTarget },
+        soil_temperature_threshold:
+          soilTempTarget === null ? setting?.soil_temperature_threshold || {} : { target: soilTempTarget },
+        temperature_threshold:
+          tempTarget === null ? setting?.temperature_threshold || {} : { target: tempTarget },
+        humidity_threshold:
+          humidTarget === null ? setting?.humidity_threshold || {} : { target: humidTarget },
+        illumination_threshold:
+          illumTarget === null ? setting?.illumination_threshold || {} : { target: illumTarget },
+        ph_threshold: phTarget === null ? setting?.ph_threshold || {} : { target: phTarget },
+        npk_threshold:
+          npkN === null && npkP === null && npkK === null
+            ? setting?.npk_threshold || {}
+            : {
+                N: npkN,
+                P: npkP,
+                K: npkK,
+              },
+      };
+      await updateFarmSetting(farmId, payload);
     } catch {
       // no-op: global forbidden modal will handle 403
     }
@@ -121,61 +210,177 @@ export default function FarmDetailPage() {
       </div>
 
       <div className="detailGrid">
-        <div className="detailCard">
-          <div className="detailCardTitle">기본 정보</div>
-          <div className="detailForm">
-            <label className="detailField">
-              <span>농장 이름</span>
-              <input value={form.name} onChange={onChange("name")} />
-            </label>
-            <label className="detailField">
-              <span>주소</span>
-              <input value={form.address} onChange={onChange("address")} />
-            </label>
-            <label className="detailField">
-              <span>행(row)</span>
-              <input type="number" min="1" value={form.row} onChange={onChange("row")} />
-            </label>
-            <label className="detailField">
-              <span>열(column)</span>
-              <input type="number" min="1" value={form.column} onChange={onChange("column")} />
-            </label>
-            <label className="detailField">
-              <span>층(floors)</span>
-              <input type="number" min="1" value={form.floors} onChange={onChange("floors")} />
-            </label>
+        <div className="detailLeftCol">
+          <div className="detailCard">
+            <div className="detailCardTitle">기본 정보</div>
+            <div className="detailForm">
+              <label className="detailField">
+                <span>농장 이름</span>
+                <input value={form.name} onChange={onChange("name")} />
+              </label>
+              <label className="detailField">
+                <span>주소</span>
+                <input value={form.address} onChange={onChange("address")} />
+              </label>
+              <label className="detailField">
+                <span>행(row)</span>
+                <input type="number" min="1" value={form.row} onChange={onChange("row")} />
+              </label>
+              <label className="detailField">
+                <span>열(column)</span>
+                <input type="number" min="1" value={form.column} onChange={onChange("column")} />
+              </label>
+              <label className="detailField">
+                <span>층(floors)</span>
+                <input type="number" min="1" value={form.floors} onChange={onChange("floors")} />
+              </label>
+            </div>
+          </div>
+
+          <div className="detailCard">
+            <div className="detailCardTitle">환경 요약</div>
+            <div className="detailStats">
+              <div className="detailStat">
+                <span>온도</span>
+                <strong>{env.totalTemperature ?? "-"}°C</strong>
+              </div>
+              <div className="detailStat">
+                <span>습도</span>
+                <strong>{env.totalHumidity ?? "-"}%</strong>
+              </div>
+              <div className="detailStat">
+                <span>조도</span>
+                <strong>{env.illumination ?? "-"} μmol</strong>
+              </div>
+              <div className="detailStat">
+                <span>pH</span>
+                <strong>{env.pH ?? "-"}</strong>
+              </div>
+              <div className="detailStat">
+                <span>NPK</span>
+                <strong>{npkText}</strong>
+              </div>
+              <div className="detailStat">
+                <span>병해충</span>
+                <strong>{env.pest ?? "-"}%</strong>
+              </div>
+            </div>
+            <div className="detailHint">환경 수치는 센서 측정값으로 저장 대상이 아닙니다.</div>
           </div>
         </div>
 
-        <div className="detailCard">
-          <div className="detailCardTitle">환경 요약</div>
-          <div className="detailStats">
-            <div className="detailStat">
-              <span>온도</span>
-              <strong>{env.totalTemperature ?? "-"}°C</strong>
+        <div className="detailRightCol">
+          <div className="detailCard detailSettingsCard">
+            <div className="detailCardTitle">팜 셋팅</div>
+            <div className="detailSettingsGroup">
+              <div className="detailSettingsTitle">목표 값</div>
+              <div className="detailSettingsGrid">
+                <label className="detailField">
+                  <span>온도</span>
+                  <input
+                    type="number"
+                    value={settingForm.temperatureTarget}
+                    onChange={onSettingChange("temperatureTarget")}
+                  />
+                </label>
+                <label className="detailField">
+                  <span>습도</span>
+                  <input
+                    type="number"
+                    value={settingForm.humidityTarget}
+                    onChange={onSettingChange("humidityTarget")}
+                  />
+                </label>
+                <label className="detailField">
+                  <span>조도</span>
+                  <input
+                    type="number"
+                    value={settingForm.illuminationTarget}
+                    onChange={onSettingChange("illuminationTarget")}
+                  />
+                </label>
+                <label className="detailField">
+                  <span>토양 온도</span>
+                  <input
+                    type="number"
+                    value={settingForm.soilTemperatureTarget}
+                    onChange={onSettingChange("soilTemperatureTarget")}
+                  />
+                </label>
+                <label className="detailField">
+                  <span>토양 습도</span>
+                  <input
+                    type="number"
+                    value={settingForm.soilHumidityTarget}
+                    onChange={onSettingChange("soilHumidityTarget")}
+                  />
+                </label>
+                <label className="detailField">
+                  <span>pH</span>
+                  <input type="number" value={settingForm.phTarget} onChange={onSettingChange("phTarget")} />
+                </label>
+                <label className="detailField">
+                  <span>N</span>
+                  <input type="number" value={settingForm.npkN} onChange={onSettingChange("npkN")} />
+                </label>
+                <label className="detailField">
+                  <span>P</span>
+                  <input type="number" value={settingForm.npkP} onChange={onSettingChange("npkP")} />
+                </label>
+                <label className="detailField">
+                  <span>K</span>
+                  <input type="number" value={settingForm.npkK} onChange={onSettingChange("npkK")} />
+                </label>
+              </div>
             </div>
-            <div className="detailStat">
-              <span>습도</span>
-              <strong>{env.totalHumidity ?? "-"}%</strong>
-            </div>
-            <div className="detailStat">
-              <span>조도</span>
-              <strong>{env.illumination ?? "-"} μmol</strong>
-            </div>
-            <div className="detailStat">
-              <span>pH</span>
-              <strong>{env.pH ?? "-"}</strong>
-            </div>
-            <div className="detailStat">
-              <span>NPK</span>
-              <strong>{npkText}</strong>
-            </div>
-            <div className="detailStat">
-              <span>병해충</span>
-              <strong>{env.pest ?? "-"}%</strong>
+            <div className="detailSettingsGroup">
+              <div className="detailSettingsTitle">자동 제어</div>
+              <div className="detailToggleRow toneBlue">
+                <span>수동 물주기</span>
+                <label className="settingsToggle">
+                  <input
+                    type="checkbox"
+                    checked={settingForm.autoWatering}
+                    onChange={onSettingChange("autoWatering")}
+                  />
+                  <span className="settingsToggleTrack" />
+                </label>
+              </div>
+              <div className="detailToggleRow toneOrange">
+                <span>냉난방</span>
+                <label className="settingsToggle">
+                  <input
+                    type="checkbox"
+                    checked={settingForm.autoHvac}
+                    onChange={onSettingChange("autoHvac")}
+                  />
+                  <span className="settingsToggleTrack" />
+                </label>
+              </div>
+              <div className="detailToggleRow toneGreen">
+                <span>환기</span>
+                <label className="settingsToggle">
+                  <input
+                    type="checkbox"
+                    checked={settingForm.autoVentilation}
+                    onChange={onSettingChange("autoVentilation")}
+                  />
+                  <span className="settingsToggleTrack" />
+                </label>
+              </div>
+              <div className="detailToggleRow tonePurple">
+                <span>양분 공급</span>
+                <label className="settingsToggle">
+                  <input
+                    type="checkbox"
+                    checked={settingForm.autoNutrient}
+                    onChange={onSettingChange("autoNutrient")}
+                  />
+                  <span className="settingsToggleTrack" />
+                </label>
+              </div>
             </div>
           </div>
-          <div className="detailHint">환경 수치는 센서 측정값으로 저장 대상이 아닙니다.</div>
         </div>
       </div>
     </div>

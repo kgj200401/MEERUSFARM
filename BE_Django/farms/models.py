@@ -33,6 +33,7 @@ class FarmSetting(models.Model):
 
     auto_watering = models.BooleanField(default=False)
     soil_humidity_threshold = models.JSONField(default=dict, blank=True)
+    soil_temperature_threshold = models.JSONField(default=dict, blank=True)
 
     auto_hvac = models.BooleanField(default=False)
     temperature_threshold = models.JSONField(default=dict, blank=True)
@@ -43,6 +44,7 @@ class FarmSetting(models.Model):
 
     auto_ventilation = models.BooleanField(default=False)
     humidity_threshold = models.JSONField(default=dict, blank=True)
+    illumination_threshold = models.JSONField(default=dict, blank=True)
 
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -126,6 +128,7 @@ class PlantPhoto(models.Model):
     image = models.ImageField(upload_to="plant_photos/")
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="NORMAL")
     delete_at = models.DateTimeField(null=True, blank=True)
+    is_checked = models.BooleanField(default=False)
 
     class Meta:
         indexes = [

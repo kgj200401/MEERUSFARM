@@ -1,12 +1,13 @@
 import { useMemo, useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import "./robotPage.css";
 
 import RobotHeader from "./RobotHeader";
 import RobotActionCards from "./RobotActionCards";
 import RobotWorkLog from "./RobotWorkLog";
 import RobotSchedule from "./RobotSchedule";
-import RobotModeTime from "./RobotModeTime";
 import RobotModal from "./RobotModal";
+import { api } from "../../lib/api";
 import {
   fetchFarms,
   fetchRobotsByFarm,
@@ -35,6 +36,7 @@ function statusLabel(status) {
 }
 
 export default function RobotPage() {
+  const navigate = useNavigate();
   const [farms, setFarms] = useState([{ id: "ALL", name: "전체" }]);
   const [robots, setRobots] = useState([]);
   const [selectedRobotId, setSelectedRobotId] = useState(null);
@@ -253,23 +255,35 @@ export default function RobotPage() {
 
   return (
     <div className="robotPage">
-      <RobotHeader robots={robots} selectedRobotId={selectedRobotId} onChangeRobot={setSelectedRobotId} />
+      <div className="robotLayout">
+      <RobotHeader
+          robots={robots}
+          selectedRobotId={selectedRobotId}
+          onChangeRobot={setSelectedRobotId}
+          onAddRobot={() => setModal({ type: "ADD" })}
+          onOpenDetail={() => {
+            if (!selectedRobotId) return;
+            navigate(`/robot/${selectedRobotId}`);
+          }}
+        />
 
-      <RobotActionCards
-        robot={selectedRobot}
-        onAutoMode={() => openConfirmModal("AUTO")}
-        onReturn={() => openConfirmModal("RETURN")}
-        onStop={() => openConfirmModal("STOP")}
-      />
+        <div className="robotMain">
+          <RobotActionCards
+            robot={selectedRobot}
+            onAutoMode={() => openConfirmModal("AUTO")}
+            onReturn={() => openConfirmModal("RETURN")}
+            onStop={() => openConfirmModal("STOP")}
+          />
 
-      <div className="robotGrid">
-        <div className="robotLeftCol">
+          <div className="robotGrid">
+            <div className="robotLeftCol">
           <RobotWorkLog logs={logs} />
-          <RobotModeTime />
-        </div>
+            </div>
 
-        <div className="robotRightCol">
-          <RobotSchedule items={schedules} />
+            <div className="robotRightCol">
+              <RobotSchedule items={schedules} />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -295,6 +309,43 @@ export default function RobotPage() {
         onNext={goConfirm}
         onBack={backToSelect}
         onConfirmFinal={onConfirmFinal}
+        onAddRobot={async ({ name, serial, farmId, mode }) => {
+          const cleanSerial = serial.trim();
+          if (!cleanSerial || !farmId) return { ok: false, message: "시리얼과 농장을 확인해주세요." };
+          const dup = robots.some((r) => (r.serial || "").toLowerCase() === cleanSerial.toLowerCase());
+          if (dup) return { ok: false, message: "중복되는 시리얼 넘버입니다." };
+          try {
+            const res = await api.post("/api/robots", {
+              farmId,
+              name: name || cleanSerial,
+              SN: cleanSerial,
+              mode,
+            });
+            const robotId = res.data?.robotId || res.data?.id;
+            const farmName = farms.find((f) => String(f.id) === String(farmId))?.name || `Farm ${farmId}`;
+            setRobots((prev) => [
+              ...prev,
+              {
+                id: robotId,
+                name: name || cleanSerial,
+                serial: cleanSerial,
+                farmId,
+                farmName,
+                status: "IDLE",
+                statusLabel: statusLabel("IDLE"),
+                mode: mode || "Auto",
+              },
+            ]);
+            if (robotId) setSelectedRobotId(robotId);
+            closeModal();
+            return { ok: true };
+          } catch (e) {
+            if (e?.response?.status === 409) {
+              return { ok: false, message: "중복되는 시리얼 넘버입니다." };
+            }
+            return { ok: false, message: "로봇 추가에 실패했습니다." };
+          }
+        }}
       />
     </div>
   );
