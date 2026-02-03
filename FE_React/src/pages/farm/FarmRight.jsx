@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Bug, Thermometer, Droplets, TestTubes, Leaf, Sun } from "lucide-react";
 
 const ROWS = ["A", "B", "C"];
@@ -116,6 +116,8 @@ export default function FarmRight({
   maxCols,
   panelRef,
 }) {
+  const gridRef = useRef(null);
+  const [gridMetrics, setGridMetrics] = useState({ colWidth: null, colGap: 15, labelWidth: 44 });
   const unit = unitOf(metricKey);
   const metricIcons = {
     pest: Bug,
@@ -134,19 +136,8 @@ export default function FarmRight({
   const { rows, cols } = useMemo(() => {
     const safeMaxRows = Number(maxRows) > 0 ? Number(maxRows) : null;
     const safeMaxCols = Number(maxCols) > 0 ? Number(maxCols) : null;
-    if (safeMaxRows || safeMaxCols) {
-      const nextRows = safeMaxRows
-        ? Array.from({ length: safeMaxRows }, (_, i) => rowLabelFromNumber(i + 1))
-        : ROWS;
-      const nextCols = safeMaxCols
-        ? Array.from({ length: safeMaxCols }, (_, i) => i + 1)
-        : COLS;
-      return { rows: nextRows, cols: nextCols };
-    }
 
     const keys = Object.keys(sectorEnvMap || {});
-    if (keys.length === 0) return { rows: ROWS, cols: COLS };
-
     const rowSet = new Set();
     const colSet = new Set();
 
@@ -156,11 +147,11 @@ export default function FarmRight({
       if (c) colSet.add(c);
     }
 
-    const nextRows = rowSet.size
+    const derivedRows = rowSet.size
       ? Array.from(rowSet).sort((a, b) => String(a).localeCompare(String(b)))
-      : ROWS;
+      : [];
 
-    const nextCols = colSet.size
+    const derivedCols = colSet.size
       ? Array.from(colSet)
         .sort((a, b) => {
           const na = Number(a);
@@ -172,19 +163,66 @@ export default function FarmRight({
           const n = Number(c);
           return Number.isFinite(n) ? n : c;
         })
-      : COLS;
+      : [];
+
+    const minRows = ROWS.length;
+    const minCols = Math.max(COLS.length, 5);
+    const rowCount = safeMaxRows
+      ? Math.max(safeMaxRows, derivedRows.length || 0, minRows)
+      : Math.max(derivedRows.length || 0, minRows);
+    const colCount = safeMaxCols
+      ? Math.max(safeMaxCols, derivedCols.length || 0, minCols)
+      : Math.max(derivedCols.length || 0, minCols);
+
+    const nextRows = Array.from({ length: rowCount }, (_, i) => rowLabelFromNumber(i + 1));
+    const nextCols = Array.from({ length: colCount }, (_, i) => i + 1);
 
     return { rows: nextRows, cols: nextCols };
   }, [sectorEnvMap, maxRows, maxCols]);
 
-  const gridTemplateColumns = useMemo(
-    () => `44px repeat(${cols.length || 1}, minmax(var(--sector-col-width), 1fr))`,
-    [cols.length]
-  );
-  const gridMinWidth = useMemo(
-    () => `calc(44px + (var(--sector-col-width) * ${cols.length || 1}) + (var(--sector-col-gap) * ${Math.max(0, cols.length - 1)}))`,
-    [cols.length]
-  );
+  useLayoutEffect(() => {
+    const gridEl = gridRef.current;
+    const panelEl = panelRef?.current;
+    const measureEl = panelEl || gridEl;
+    const gridBox = gridEl || panelEl;
+    if (!measureEl || !gridBox) return undefined;
+    const readMetrics = () => {
+      const gridStyles = window.getComputedStyle(gridBox);
+      const panelStyles = window.getComputedStyle(measureEl);
+      const labelWidth = Number.parseFloat(gridStyles.getPropertyValue("--sector-label-width")) || 44;
+      const visibleCols = Number(gridStyles.getPropertyValue("--sector-visible-cols")) || 4;
+      const colGap = Number.parseFloat(gridStyles.getPropertyValue("--sector-col-gap")) || 15;
+      const paddingLeft = Number.parseFloat(panelStyles.paddingLeft) || 0;
+      const paddingRight = Number.parseFloat(panelStyles.paddingRight) || 0;
+      const width = measureEl.clientWidth - paddingLeft - paddingRight;
+      const available = width - labelWidth - colGap * (visibleCols - 1);
+      const colWidth = available > 0 ? Math.floor(available / visibleCols) : null;
+      setGridMetrics({ colWidth, colGap, labelWidth });
+    };
+    readMetrics();
+    const ro = new ResizeObserver(readMetrics);
+    ro.observe(measureEl);
+    return () => ro.disconnect();
+  }, []);
+
+  const gridTemplateColumns = useMemo(() => {
+    const count = cols.length || 1;
+    if (gridMetrics.colWidth) {
+      const labelWidth = gridMetrics.labelWidth || 44;
+      return `${labelWidth}px repeat(${count}, ${gridMetrics.colWidth}px)`;
+    }
+    return `var(--sector-label-width) repeat(${count}, minmax(var(--sector-col-width), 1fr))`;
+  }, [cols.length, gridMetrics.colWidth]);
+
+  const gridMinWidth = useMemo(() => {
+    const count = cols.length || 1;
+    if (gridMetrics.colWidth) {
+      const labelWidth = gridMetrics.labelWidth || 44;
+      const total = labelWidth + (gridMetrics.colWidth * count) + (gridMetrics.colGap * Math.max(0, count - 1));
+      return `${Math.max(0, total)}px`;
+    }
+    return `calc(var(--sector-label-width) + (var(--sector-col-width) * ${count}) + (var(--sector-col-gap) * ${Math.max(0, count - 1)}))`;
+  }, [cols.length, gridMetrics.colWidth, gridMetrics.colGap]);
   const gridMinHeight = useMemo(
     () => `calc(var(--sector-header-height) + (var(--sector-row-height) * ${rows.length || 1}) + (var(--sector-row-gap) * ${Math.max(0, rows.length - 1)}))`,
     [rows.length]
@@ -217,7 +255,7 @@ export default function FarmRight({
       {!hasData ? (
         <div className="sectorEmpty">등록된 섹터가 없습니다.</div>
       ) : (
-      <div className="sectorGrid">
+      <div className="sectorGrid" ref={gridRef}>
         <div className="sectorGridInner" style={{ minWidth: gridMinWidth, minHeight: gridMinHeight }}>
           <div className="sectorGridTop" style={{ gridTemplateColumns }}>
             <div className="sectorCorner" />

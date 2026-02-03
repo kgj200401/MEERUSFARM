@@ -167,14 +167,6 @@ export default function AccountSettings() {
     <div className="acctPage">
       <div className="acctCard">
         <div className="acctHeader">
-          <button
-            type="button"
-            className="acctBackBtn"
-            onClick={() => navigate("/settings")}
-            aria-label="Back to settings"
-          >
-            <IconBack />
-          </button>
 
           <div>
             <h2 className="acctTitle">계정</h2>
@@ -233,7 +225,7 @@ export default function AccountSettings() {
           />
         </div>
 
-        <button type="button" className="acctSave" onClick={() => navigate("/settings")}>
+        <button type="button" className="acctSave" onClick={() => navigate(-1)}>
           돌아가기
         </button>
       </div>

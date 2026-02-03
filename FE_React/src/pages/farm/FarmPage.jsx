@@ -1,19 +1,140 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./farmpage.css";
+import "../dashboard/dashboard.css";
 import FarmHeader from "./FarmHeader";
 import FarmLeftInfo from "./FarmLeftInfo";
 import FarmRight from "./FarmRight";
 import LogsPanel from "./LogsPanel";
-import { fetchFarms, fetchSectors, fetchFarmLogs } from "../../lib/dataApi";
-import {
-  METRIC_KEYS,
-  buildSectorEnvMap,
-  minMaxOfFarm,
-  avgNpkFromMap,
-} from "../../lib/farmUtils";
+import { fetchFarms, fetchSectors, fetchFarmLogs, createFarm, fetchFarm } from "../../lib/dataApi";
+import { buildSectorEnvMap, minMaxOfFarm, avgNpkFromMap, normalizeNpk } from "../../lib/farmUtils";
 
+function unitOf(metricKey) {
+  switch (metricKey) {
+    case "pest": return "%";
+    case "temp": return "\xb0C";
+    case "humid": return "%";
+    case "npk": return "%";
+    case "ph": return "pH";
+    case "light": return "\xb5mol";
+    default: return "";
+  }
+}
 
+function formatSig(value, digits) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return "-";
+  return num.toPrecision(digits);
+}
+
+function formatNpkRatioTwo(value) {
+  const n = value?.N ?? value?.n ?? 0;
+  const p = value?.P ?? value?.p ?? 0;
+  const k = value?.K ?? value?.k ?? 0;
+  const fmt = (v) => {
+    const num = Number(v);
+    const safe = Number.isFinite(num) ? Math.round(num) : 0;
+    const clamped = Math.max(0, Math.min(99, safe));
+    return String(clamped).padStart(2, "0");
+  };
+  return `${fmt(n)}:${fmt(p)}:${fmt(k)}%`;
+}
+
+function colorByMetric(metricKey, v) {
+  if (v === null || v === undefined) return "cellGray";
+
+  if (metricKey === "pest" || metricKey === "humid") {
+    if (v >= 70) return "cellRed";
+    if (v >= 40) return "cellPink";
+    if (v >= 15) return "cellLightGreen";
+    return "cellGreen";
+  }
+
+  if (metricKey === "temp") {
+    if (v >= 28) return "cellRed";
+    if (v >= 25) return "cellPink";
+    if (v >= 22) return "cellLightGreen";
+    return "cellGreen";
+  }
+
+  if (metricKey === "npk") {
+    if (v >= 2.0) return "cellRed";
+    if (v >= 1.7) return "cellPink";
+    if (v >= 1.4) return "cellLightGreen";
+    return "cellGreen";
+  }
+
+  if (metricKey === "ph") {
+    if (v < 5.5 || v > 7.0) return "cellRed";
+    if (v < 5.8 || v > 6.7) return "cellPink";
+    if (v < 6.0 || v > 6.5) return "cellLightGreen";
+    return "cellGreen";
+  }
+
+  if (metricKey === "light") {
+    if (v >= 700) return "cellGreen";
+    if (v >= 600) return "cellLightGreen";
+    if (v >= 500) return "cellPink";
+    return "cellRed";
+  }
+
+  return "cellGray";
+}
+
+function getFarmMetricValue(env, metricKey) {
+  if (!env) return null;
+  switch (metricKey) {
+    case "pest": return env.pest;
+    case "temp": return env.totalTemperature ?? env.temperature;
+    case "humid": return env.totalHumidity ?? env.humidity;
+    case "npk": return normalizeNpk(env.NPK ?? env.npk ?? env.soilNpk);
+    case "ph": return env.pH ?? env.ph ?? env.soilPh;
+    case "light": return env.illumination ?? env.light;
+    default: return null;
+  }
+}
+
+function AllFarmStatusPanel({ farms, metricKey, onSelectFarm }) {
+  const unit = unitOf(metricKey);
+  return (
+    <div className="panel sectorPanel farmStatusPanel">
+      <div className="panelHeader">
+        <div className="panelTitle">{"\ub18d\uc7a5 \ubcc4 \uc0c1\ud0dc"}</div>
+      </div>
+      {farms.length === 0 ? (
+        <div className="sectorEmpty">{"\ub18d\uc7a5 \ub370\uc774\ud130\uac00 \uc5c6\uc2b5\ub2c8\ub2e4."}</div>
+      ) : (
+        <div className="farmStatusList">
+          {farms.map((farm) => {
+            const env = farm.environment || {};
+            const metricValue = getFarmMetricValue(env, metricKey);
+            const valueForColor = metricKey === "npk" ? normalizeNpk(env.NPK ?? env.npk ?? env.soilNpk) : metricValue;
+            const hasMetric = metricKey === "npk"
+              ? valueForColor !== null && valueForColor !== undefined
+              : Number.isFinite(Number(metricValue));
+            const displayValue = hasMetric
+              ? (metricKey === "npk" ? formatNpkRatioTwo(env.NPK ?? env.npk ?? env.soilNpk) : formatSig(metricValue, 4))
+              : "-";
+            return (
+              <button
+                key={farm.id}
+                type="button"
+                className="farmStatusItem"
+                onClick={() => onSelectFarm?.(farm.id)}
+                title={farm.name || `Farm ${farm.id}`}
+              >
+                <div className="farmStatusName">{farm.name || `Farm ${farm.id}`}</div>
+                <div className={`farmStatusValue ${colorByMetric(metricKey, valueForColor)}`}>
+                  {displayValue}{hasMetric ? unit : ""}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function FarmPage() {
   const navigate = useNavigate();
@@ -27,6 +148,16 @@ export default function FarmPage() {
   const [farmLogs, setFarmLogs] = useState([]);
   const [loading, setLoading] = useState(false);
 
+  const [addFarmOpen, setAddFarmOpen] = useState(false);
+  const [addFarmForm, setAddFarmForm] = useState({
+    name: "",
+    address: "",
+    row: "3",
+    column: "3",
+    floors: "1",
+  });
+  const [savingFarm, setSavingFarm] = useState(false);
+
   useEffect(() => {
     let mounted = true;
     const load = async () => {
@@ -37,9 +168,10 @@ export default function FarmPage() {
         const normalized = list.map((f) => ({
           id: f.farmId || f.id,
           name: f.name || f.address || `Farm ${f.farmId || f.id}`,
-          address: f.address || "", 
+          address: f.address || "",
           row: f.row ?? 0,
           column: f.column ?? 0,
+          environment: f.environment || {},
         }));
         setFarms(normalized);
         setSelectedFarmId(normalized[0]?.id || null);
@@ -55,7 +187,6 @@ export default function FarmPage() {
     };
   }, []);
 
-
   useEffect(() => {
     const handleOutsideSectorClick = (event) => {
       const panel = sectorPanelRef.current;
@@ -70,6 +201,11 @@ export default function FarmPage() {
 
   useEffect(() => {
     if (!selectedFarmId) return;
+    if (selectedFarmId === "ALL") {
+      setSectorEnvMap({});
+      setFarmLogs([]);
+      return;
+    }
     let mounted = true;
     const load = async () => {
       try {
@@ -88,7 +224,7 @@ export default function FarmPage() {
           title: l.title,
           workType: l.type || l.category,
           farmName,
-          sector: l.sectorId ? sectorNameById.get(l.sectorId) || "-" : "전체",
+          sector: l.sectorId ? sectorNameById.get(l.sectorId) || "-" : "\uC804\uCCB4",
           at: (l.createdAt || "").toString().replace("T", " ").slice(0, 19),
         }));
         if (mounted) setFarmLogs(normalizedLogs);
@@ -105,10 +241,58 @@ export default function FarmPage() {
     };
   }, [selectedFarmId, farms]);
 
+  const onCreateFarm = async (event) => {
+    event.preventDefault();
+    if (savingFarm) return;
+    setSavingFarm(true);
+    try {
+      const payload = {
+        name: addFarmForm.name.trim() || "New Farm",
+        address: addFarmForm.address.trim(),
+        row: Number(addFarmForm.row) || 1,
+        column: Number(addFarmForm.column) || 1,
+        floors: Number(addFarmForm.floors) || 1,
+      };
+      const created = await createFarm(payload);
+      const farmId = created?.farmId || created?.id;
+      let farmDetail = null;
+      try {
+        if (farmId) farmDetail = await fetchFarm(farmId);
+      } catch {
+        farmDetail = null;
+      }
+      const normalized = farmDetail
+        ? {
+            id: farmDetail.farmId || farmDetail.id,
+            name: farmDetail.name || farmDetail.address || `Farm ${farmId}`,
+            address: farmDetail.address || "",
+            row: farmDetail.row ?? 0,
+            column: farmDetail.column ?? 0,
+            floors: farmDetail.floors ?? 1,
+          }
+        : {
+            id: farmId || `temp-${Date.now()}`,
+            name: payload.name,
+            address: payload.address || "",
+            row: payload.row,
+            column: payload.column,
+            floors: payload.floors,
+          };
+      setFarms((prev) => [...prev, normalized]);
+      setSelectedFarmId(normalized.id);
+      setAddFarmOpen(false);
+      setAddFarmForm({ name: "", address: "", row: "3", column: "3", floors: "1" });
+    } finally {
+      setSavingFarm(false);
+    }
+  };
+
   const selectedFarm = useMemo(
-    () => farms.find((f) => f.id === selectedFarmId) || farms[0],
+    () => (selectedFarmId && selectedFarmId !== "ALL" ? farms.find((f) => f.id === selectedFarmId) || farms[0] : null),
     [farms, selectedFarmId]
   );
+
+  const farmTabs = useMemo(() => [{ id: "ALL", name: "ALL" }, ...farms], [farms]);
 
   const leftValue = useMemo(() => {
     if (selectedSector) {
@@ -125,15 +309,15 @@ export default function FarmPage() {
   if (loading && farms.length === 0) {
     return (
       <div className="panel sectorPanel">
-        <div className="farmPage">데이터를 불러오는 중입니다.</div>
+        <div className="farmPage">{"\uB370\uC774\uD130\uB97C \uBD88\uB7EC\uC624\uB294 \uC911\uC785\uB2C8\uB2E4."}</div>
       </div>
     );
   }
 
-  if (!selectedFarm) {
+  if (!selectedFarm && selectedFarmId !== "ALL") {
     return (
       <div className="panel sectorPanel">
-        <div className="farmPage">농장 데이터가 없습니다.</div>
+        <div className="farmPage">{"\uB18D\uC7A5 \uB370\uC774\uD130\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4."}</div>
       </div>
     );
   }
@@ -143,15 +327,15 @@ export default function FarmPage() {
       <div className="farmPage">
         <div className="farmShell">
           <FarmHeader
-            farms={farms}
-            selectedFarmId={selectedFarm.id}
+            farms={farmTabs}
+            selectedFarmId={selectedFarmId}
             onFarmChange={(id) => {
               setSelectedFarmId(id);
               setSelectedSector(null);
             }}
-            onAddFarm={() => navigate("/settings/provision")}
+            onAddFarm={() => setAddFarmOpen(true)}
             onOpenDetail={(id) => {
-              if (!id) return;
+              if (!id || id === "ALL") return;
               navigate(`/farm/${id}`);
             }}
           />
@@ -166,26 +350,105 @@ export default function FarmPage() {
             />
 
             <div className="farmRight">
-              <FarmRight
-                panelRef={sectorPanelRef}
-                metricKey={metricKey}
-                sectorEnvMap={sectorEnvMap}
-                selectedSector={selectedSector}
-                onSelectSector={setSelectedSector}
-                onOpenSectorGallery={(sectorId) => {
-                  if (!sectorId || !selectedFarmId) return;
-                  navigate("/gallery", {
-                    state: { farmId: selectedFarmId, sectorId },
-                  });
-                }}
-                maxRows={selectedFarm?.row}
-                maxCols={selectedFarm?.column}
-              />
+              {selectedFarmId === "ALL" ? (
+                <AllFarmStatusPanel
+                  farms={farms}
+                  metricKey={metricKey}
+                  onSelectFarm={(id) => {
+                    setSelectedFarmId(id);
+                    setSelectedSector(null);
+                  }}
+                />
+              ) : (
+                <FarmRight
+                  panelRef={sectorPanelRef}
+                  metricKey={metricKey}
+                  sectorEnvMap={sectorEnvMap}
+                  selectedSector={selectedSector}
+                  onSelectSector={setSelectedSector}
+                  onOpenSectorGallery={(sectorId) => {
+                    if (!sectorId || !selectedFarmId) return;
+                    navigate("/gallery", {
+                      state: { farmId: selectedFarmId, sectorId },
+                    });
+                  }}
+                  maxRows={selectedFarm?.row}
+                  maxCols={selectedFarm?.column}
+                />
+              )}
 
               <LogsPanel logs={farmLogs} isAll={false} />
             </div>
           </div>
         </div>
+
+        {addFarmOpen && (
+          <div className="dashModalOverlay" role="dialog" aria-modal="true">
+            <div className="dashModalCard">
+              <div className="dashModalHeader">
+                <div className="dashModalTitle">{"\uB18D\uC7A5 \uCD94\uAC00"}</div>
+                <button type="button" className="dashModalClose" onClick={() => setAddFarmOpen(false)}>x</button>
+              </div>
+              <form className="dashModalBody" onSubmit={onCreateFarm}>
+                <label className="dashModalField">
+                  <span>{"\uB18D\uC7A5 \uC774\uB984"}</span>
+                  <input
+                    type="text"
+                    value={addFarmForm.name}
+                    onChange={(e) => setAddFarmForm((prev) => ({ ...prev, name: e.target.value }))}
+                    placeholder={"\uC608) Farm A"}
+                  />
+                </label>
+                <label className="dashModalField">
+                  <span>{"\uC8FC\uC18C"}</span>
+                  <input
+                    type="text"
+                    value={addFarmForm.address}
+                    onChange={(e) => setAddFarmForm((prev) => ({ ...prev, address: e.target.value }))}
+                    placeholder={"\uC608) Seoul"}
+                  />
+                </label>
+                <div className="dashModalRow">
+                  <label className="dashModalField">
+                    <span>{"\uD589 (Row)"}</span>
+                    <input
+                      type="number"
+                      min="1"
+                      value={addFarmForm.row}
+                      onChange={(e) => setAddFarmForm((prev) => ({ ...prev, row: e.target.value }))}
+                    />
+                  </label>
+                  <label className="dashModalField">
+                    <span>{"\uC5F4 (Column)"}</span>
+                    <input
+                      type="number"
+                      min="1"
+                      value={addFarmForm.column}
+                      onChange={(e) => setAddFarmForm((prev) => ({ ...prev, column: e.target.value }))}
+                    />
+                  </label>
+                  <label className="dashModalField">
+                    <span>{"\uCE35\uC218"}</span>
+                    <input
+                      type="number"
+                      min="1"
+                      value={addFarmForm.floors}
+                      onChange={(e) => setAddFarmForm((prev) => ({ ...prev, floors: e.target.value }))}
+                    />
+                  </label>
+                </div>
+                <div className="dashModalActions">
+                  <button type="button" className="dashModalGhost" onClick={() => setAddFarmOpen(false)}>
+                    {"\uCDE8\uC18C"}
+                  </button>
+                  <button type="submit" className="dashModalPrimary" disabled={savingFarm}>
+                    {"\uCD94\uAC00"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

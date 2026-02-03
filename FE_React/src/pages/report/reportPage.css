@@ -4,80 +4,61 @@
   min-height: calc(100vh - 90px);
 }
 
-/* ===== Header ===== */
+/* ===== Shell / Farm Tabs ===== */
+.reportShell{
+  display:grid;
+  grid-template-columns: 90px 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+.reportMain{
+  min-width: 0;
+}
 .reportHeader{
-  display: flex;
-  align-items: center;
-  margin-bottom: 18px;
+  display:flex;
+  flex-direction: column;
+  align-items:flex-start;
+  width: 90px;
+  max-width: 90px;
 }
-.reportHeaderLeft{
-  display: flex;
-  align-items: center;
+.reportFarmTabs{
+  display:flex;
+  flex-direction: column;
+  align-items:flex-start;
   gap: 12px;
-  flex: 1;
-  min-width: 0;
-}
-.reportTitle{
-  font-size: 22px;
-  font-weight: 1000;
-  color: #1f2a44;
-}
-
-/* ===== Tab header (report) ===== */
-.tabHeader{
-  display:flex;
-  align-items:center;
-  gap:12px;
+  padding: 8px 0 8px 8px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex-wrap: nowrap;
   width: 100%;
-}
-.tabHeaderInline{
-  margin-left: 6px;
-  flex: 1;
+  max-width: 100%;
   min-width: 0;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
 }
-.tabNavBtn{
-  flex: 0 0 34px;
-  width:34px;
-  height:34px;
-  border-radius:999px;
-  border:1px solid #e2e8f0;
-  background:#fff;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  color:#64748b;
-  cursor:pointer;
-}
-.tabList{
-  flex: 1;
-  min-width: 0;
-  display:flex;
-  gap:18px;
-  overflow-x:auto;
-  overflow-y:hidden;
-  flex-wrap:nowrap;
-  scrollbar-width: none;
-  padding-bottom: 2px;
-}
-.tabList::-webkit-scrollbar{ height: 0; }
-.tabList.scrolling{ scrollbar-width: thin; }
-.tabList.scrolling::-webkit-scrollbar{ height: 8px; }
-.tabList.scrolling::-webkit-scrollbar-thumb{
+.reportFarmTabs::-webkit-scrollbar{ width: 6px; }
+.reportFarmTabs::-webkit-scrollbar-thumb{
   background: rgba(148,163,184,.6);
   border-radius: 999px;
 }
-.tabBtn{
+.reportFarmTab{
   border:1px solid #e2e7f0;
   background:#ffffff;
-  border-radius:18px;
-  padding:12px 18px;
+  border-radius:999px;
+  width: 64px;
+  height: 64px;
+  padding:0 10px;
   font-weight:900;
-  font-size:18px;
+  font-size:16px;
   color:#1f2a44;
   cursor:pointer;
   white-space:nowrap;
+  flex: 0 0 auto;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
-.tabBtn.active{
+.reportFarmTab.active{
   background:#1f6f56;
   border-color:#1f6f56;
   color:#ffffff;
@@ -139,7 +120,26 @@
 }
 
 @media (max-width: 1100px){
+  .reportShell{ grid-template-columns: 1fr; }
   .reportLayout{ grid-template-columns: 1fr; }
+  .reportHeader{
+    width: 100%;
+    max-width: 100%;
+  }
+  .reportFarmTabs{
+    flex-direction: row;
+    gap: 18px;
+    padding: 0 0 8px 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .reportFarmTab{
+    width: auto;
+    height: auto;
+    padding:16px 24px;
+    border-radius:18px;
+    font-size:24px;
+  }
 }
 
 /* ===== Summary Panel ===== */

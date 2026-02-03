@@ -177,6 +177,72 @@
   height: 100%;
 }
 
+.farmStatusPanel{
+  display:flex;
+  flex-direction: column;
+  --farm-status-cols: 4;
+  --farm-status-rows: 4;
+  --farm-status-col-gap: 12px;
+  --farm-status-row-gap: 12px;
+  --farm-status-col-width: clamp(
+    150px,
+    calc((100% - (var(--farm-status-col-gap) * (var(--farm-status-cols) - 1))) / var(--farm-status-cols)),
+    220px
+  );
+  --farm-status-row-height: 70px;
+}
+
+.farmStatusList{
+  display:grid;
+  grid-template-columns: repeat(var(--farm-status-cols), minmax(var(--farm-status-col-width), 1fr));
+  column-gap: var(--farm-status-col-gap);
+  row-gap: var(--farm-status-row-gap);
+  padding: 12px 16px 16px;
+  width: 100%;
+  overflow: auto;
+  max-height: calc(
+    (var(--farm-status-row-height) * var(--farm-status-rows))
+    + (var(--farm-status-row-gap) * (var(--farm-status-rows) - 1))
+  );
+  min-width: calc(
+    (var(--farm-status-col-width) * var(--farm-status-cols))
+    + (var(--farm-status-col-gap) * (var(--farm-status-cols) - 1))
+  );
+}
+
+.farmStatusItem{
+  border:1px solid #eef1f5;
+  background:#ffffff;
+  border-radius:16px;
+  padding:14px 16px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  cursor:pointer;
+  text-align:left;
+  min-height: var(--farm-status-row-height);
+}
+
+.farmStatusItem:hover{
+  background:#f8fafc;
+}
+
+.farmStatusName{
+  font-weight:800;
+  font-size:16px;
+  color:#0f172a;
+}
+
+.farmStatusValue{
+  min-width:80px;
+  padding:6px 10px;
+  border-radius:999px;
+  font-weight:900;
+  font-size:14px;
+  text-align:center;
+}
+
 .dashRowMid .rkCard{
   height: 100%;
   min-height: 0;

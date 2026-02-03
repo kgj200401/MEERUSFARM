@@ -34,7 +34,7 @@ export default function FarmHeader({
             onClick={() => onFarmChange(f.id)}
             title={fullName}
           >
-            {shortenFarmName(fullName)}
+            {f.id === "ALL" ? "ALL" : shortenFarmName(fullName)}
           </button>
         )})}
       </div>

@@ -157,37 +157,41 @@ export default function ReportPage() {
 
   return (
     <div className="reportPage">
-      <ReportHeader
-        farms={farms}
-        farmId={farmId}
-        onFarmChange={(next) => {
-          setFarmId(next);
-          setSelectedDate(formatYMD(new Date()));
-          setViewMode("CALENDAR");
-        }}
-      />
-
-      <div className="reportLayout">
-        <SummaryReportPanel
-          date={selectedDate}
-          summary={summary}
-          onPrevDay={() => shiftDate(-1)}
-          onNextDay={() => shiftDate(1)}
-          onToggleDetail={() => setViewMode(viewMode === "CALENDAR" ? "DETAIL" : "CALENDAR")}
-          isDetail={viewMode === "DETAIL"}
+      <div className="reportShell">
+        <ReportHeader
+          farms={farms}
+          farmId={farmId}
+          onFarmChange={(next) => {
+            setFarmId(next);
+            setSelectedDate(formatYMD(new Date()));
+            setViewMode("CALENDAR");
+          }}
         />
 
-        {viewMode === "CALENDAR" ? (
-          <ReportCalendar
-            monthDate={monthCursor}
-            selectedDate={selectedDate}
-            dayMetaMap={dayMetaMap}
-            onDateSelect={setSelectedDate}
-            onMonthChange={(next) => setMonthCursor(next)}
-          />
-        ) : (
-          <SmartFarmAnalysisReport date={selectedDate} report={analysis} />
-        )}
+        <div className="reportMain">
+          <div className="reportLayout">
+            <SummaryReportPanel
+              date={selectedDate}
+              summary={summary}
+              onPrevDay={() => shiftDate(-1)}
+              onNextDay={() => shiftDate(1)}
+              onToggleDetail={() => setViewMode(viewMode === "CALENDAR" ? "DETAIL" : "CALENDAR")}
+              isDetail={viewMode === "DETAIL"}
+            />
+
+            {viewMode === "CALENDAR" ? (
+              <ReportCalendar
+                monthDate={monthCursor}
+                selectedDate={selectedDate}
+                dayMetaMap={dayMetaMap}
+                onDateSelect={setSelectedDate}
+                onMonthChange={(next) => setMonthCursor(next)}
+              />
+            ) : (
+              <SmartFarmAnalysisReport date={selectedDate} report={analysis} />
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

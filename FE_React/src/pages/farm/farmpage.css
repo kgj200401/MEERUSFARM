@@ -406,7 +406,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-
+  min-width: 0;
 }
 
 .farmRight .sectorPanel{
@@ -637,6 +637,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 /* ✅ 섹터 그리드가 커지도록 */
@@ -646,14 +647,17 @@
 
 /* âœ… ì„¹í„° ì˜ì—­ë§Œ ìˆ˜í‰ ìŠ¤í¬ë¡¤í•„ìš”ì‹œ */
 .sectorGrid{
+  --sector-visible-cols: 5;
+  --sector-visible-rows: 4; /* A~D */
+  --sector-col-gap: 15px;
+  --sector-row-gap: 9px;
+  --sector-label-width: 44px;
   --sector-col-width: 180px;
   --sector-row-height: 70px;
-  --sector-row-gap: 9px;
-  --sector-col-gap: 15px;
-  --sector-visible-rows: 4; /* A~D */
   --sector-header-height: 32px;
   overflow-x: auto;
   overflow-y: auto;
+  overscroll-behavior-x: contain;
   padding-top: 0;
   padding-bottom: 6px;
   position: relative;

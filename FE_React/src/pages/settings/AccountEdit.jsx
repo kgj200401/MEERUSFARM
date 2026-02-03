@@ -225,7 +225,7 @@ export default function AccountEdit() {
           <button
             type="button"
             className="acctBackBtn"
-            onClick={() => navigate("/settings/account")}
+            onClick={() => navigate(-1)}
             aria-label="Back to account"
           >
             <IconBack />

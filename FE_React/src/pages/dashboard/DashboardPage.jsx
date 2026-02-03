@@ -4,6 +4,7 @@ import "../robot/robotPage.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  Bug,
   Thermometer,
   Droplets,
   TestTubes,
@@ -36,7 +37,7 @@ import {
 } from "../../lib/dataApi";
 import useTabPager from "../../components/common/useTabPager";
 import RobotModal from "../robot/RobotModal";
-import { buildSectorEnvMap } from "../../lib/farmUtils";
+import { buildSectorEnvMap, normalizeNpk, normalizeNpkObj } from "../../lib/farmUtils";
 
 
 
@@ -77,6 +78,176 @@ function formatNpkRatioTwo(value) {
   return `${fmt(n)}:${fmt(p)}:${fmt(k)}%`;
 }
 
+function unitOf(metricKey) {
+  switch (metricKey) {
+    case "pest": return "%";
+    case "temp": return "\xb0C";
+    case "humid": return "%";
+    case "npk": return "%";
+    case "ph": return "pH";
+    case "light": return "\xb5mol";
+    default: return "";
+  }
+}
+
+function colorByMetric(metricKey, v) {
+  if (v === null || v === undefined) return "cellGray";
+
+  if (metricKey === "pest" || metricKey === "humid") {
+    if (v >= 70) return "cellRed";
+    if (v >= 40) return "cellPink";
+    if (v >= 15) return "cellLightGreen";
+    return "cellGreen";
+  }
+
+  if (metricKey === "temp") {
+    if (v >= 28) return "cellRed";
+    if (v >= 25) return "cellPink";
+    if (v >= 22) return "cellLightGreen";
+    return "cellGreen";
+  }
+
+  if (metricKey === "npk") {
+    if (v >= 2.0) return "cellRed";
+    if (v >= 1.7) return "cellPink";
+    if (v >= 1.4) return "cellLightGreen";
+    return "cellGreen";
+  }
+
+  if (metricKey === "ph") {
+    if (v < 5.5 || v > 7.0) return "cellRed";
+    if (v < 5.8 || v > 6.7) return "cellPink";
+    if (v < 6.0 || v > 6.5) return "cellLightGreen";
+    return "cellGreen";
+  }
+
+  if (metricKey === "light") {
+    if (v >= 700) return "cellGreen";
+    if (v >= 600) return "cellLightGreen";
+    if (v >= 500) return "cellPink";
+    return "cellRed";
+  }
+
+  return "cellGray";
+}
+
+function getFarmMetricValue(env, metricKey) {
+  if (!env) return null;
+  switch (metricKey) {
+    case "pest": return env.pest;
+    case "temp": return env.totalTemperature ?? env.temperature;
+    case "humid": return env.totalHumidity ?? env.humidity;
+    case "npk": return normalizeNpk(env.NPK ?? env.npk ?? env.soilNpk);
+    case "ph": return env.pH ?? env.ph ?? env.soilPh;
+    case "light": return env.illumination ?? env.light;
+    default: return null;
+  }
+}
+
+function getFarmNpkDisplay(env) {
+  const npkValue = env?.NPK ?? env?.npk ?? env?.soilNpk;
+  return formatNpkRatioTwo(npkValue);
+}
+
+function aggregateEnvFromFarms(farms) {
+  const average = (nums) => {
+    const values = nums.filter((v) => Number.isFinite(v));
+    if (!values.length) return null;
+    return values.reduce((a, b) => a + b, 0) / values.length;
+  };
+  const pest = average(farms.map((f) => Number(f.environment?.pest)));
+  const temp = average(farms.map((f) => Number(f.environment?.totalTemperature ?? f.environment?.temperature)));
+  const humid = average(farms.map((f) => Number(f.environment?.totalHumidity ?? f.environment?.humidity)));
+  const ph = average(farms.map((f) => Number(f.environment?.pH ?? f.environment?.ph ?? f.environment?.soilPh)));
+  const light = average(farms.map((f) => Number(f.environment?.illumination ?? f.environment?.light)));
+
+  const npkObjs = farms
+    .map((f) => normalizeNpkObj(f.environment?.NPK ?? f.environment?.npk ?? f.environment?.soilNpk))
+    .filter(Boolean);
+  const avgN = average(npkObjs.map((o) => o.n));
+  const avgP = average(npkObjs.map((o) => o.p));
+  const avgK = average(npkObjs.map((o) => o.k));
+  const npk = avgN !== null || avgP !== null || avgK !== null ? { n: avgN ?? 0, p: avgP ?? 0, k: avgK ?? 0 } : null;
+
+  return { pest, temp, humid, ph, light, npk };
+}
+
+function AllFarmStatusPanel({
+  farms,
+  metricKey,
+  metricOptions,
+  onMetricChange,
+  onSelectFarm,
+}) {
+  const unit = unitOf(metricKey);
+  const metricIcons = {
+    pest: Bug,
+    temp: Thermometer,
+    humid: Droplets,
+    npk: TestTubes,
+    ph: Leaf,
+    light: Sun,
+  };
+
+  return (
+    <div className="panel sectorPanel farmStatusPanel">
+      <div className="panelHeader">
+        <div className="panelTitle">{"\ub18d\uc7a5 \ubcc4 \uc0c1\ud0dc"}</div>
+        {metricOptions?.length ? (
+          <div className="sectorMetricIconRow">
+            {metricOptions.map((m) => {
+              const Icon = metricIcons[m.key];
+              return (
+                <button
+                  key={m.key}
+                  type="button"
+                  className={`sectorMetricIconBtn metric-${m.key} ${m.key === metricKey ? "active" : ""}`}
+                  title={m.label}
+                  onClick={() => onMetricChange?.(m.key)}
+                >
+                  {Icon ? <Icon size={16} /> : "?"}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+
+      {farms.length === 0 ? (
+        <div className="sectorEmpty">{"\ub18d\uc7a5 \ub370\uc774\ud130\uac00 \uc5c6\uc2b5\ub2c8\ub2e4."}</div>
+      ) : (
+        <div className="farmStatusList">
+          {farms.map((farm) => {
+            const env = farm.environment || {};
+            const metricValue = getFarmMetricValue(env, metricKey);
+            const valueForColor = metricKey === "npk" ? normalizeNpk(env.NPK ?? env.npk ?? env.soilNpk) : metricValue;
+            const hasMetric = metricKey === "npk"
+              ? valueForColor !== null && valueForColor !== undefined
+              : Number.isFinite(Number(metricValue));
+            const displayValue = hasMetric
+              ? (metricKey === "npk" ? getFarmNpkDisplay(env) : formatSig(metricValue, 4))
+              : "-";
+            return (
+              <button
+                key={farm.id}
+                type="button"
+                className="farmStatusItem"
+                onClick={() => onSelectFarm?.(farm.id)}
+                title={farm.name || `Farm ${farm.id}`}
+              >
+                <div className="farmStatusName">{farm.name || `Farm ${farm.id}`}</div>
+                <div className={`farmStatusValue ${colorByMetric(metricKey, valueForColor)}`}>
+                  {displayValue}{hasMetric ? unit : ""}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function shortenFarmName(name) {
   const safeName = String(name || "").trim();
   if (!safeName) return "Farm";
@@ -89,6 +260,29 @@ function shortenFarmName(name) {
     .filter(Boolean)
     .join("");
   return (initials || safeName.slice(0, 1)).toUpperCase();
+}
+
+function reportDateKey(report) {
+  const dateValue = report?.createdAt || report?.create_time || report?.createTime || report?.label || "";
+  if (!dateValue) return "";
+  const parsed = new Date(dateValue);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return parsed.toISOString().slice(0, 10);
+}
+
+function reportRiskValue(report) {
+  const raw = report?.risk ?? report?.value ?? "";
+  const numeric = Number(String(raw).replace("%", "").trim());
+  return Number.isFinite(numeric) ? numeric : null;
+}
+
+function toRiskLevel(value) {
+  if (!Number.isFinite(value)) return 1;
+  if (value >= 80) return 5;
+  if (value >= 60) return 4;
+  if (value >= 40) return 3;
+  if (value >= 20) return 2;
+  return 1;
 }
 
 function buildMetricItems(env) {
@@ -132,6 +326,7 @@ export default function DashboardPage() {
     floors: "1",
   });
   const [savingFarm, setSavingFarm] = useState(false);
+  const isAllSelected = selectedFarmId === "ALL";
 
   const metricOptions = useMemo(
     () => [
@@ -183,7 +378,9 @@ export default function DashboardPage() {
         }
       }
     };
-    load();
+    if (selectedFarmId !== "ALL") {
+      load();
+    }
     return () => {
       mounted = false;
     };
@@ -209,6 +406,55 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!selectedFarmId) return;
     let mounted = true;
+    const loadAllReports = async () => {
+      try {
+        if (farms.length === 0) {
+          if (mounted) setReportData([]);
+          return;
+        }
+        const chunks = await Promise.all(
+          farms.map(async (f) => {
+            try {
+              return await fetchReportsByFarm(f.id);
+            } catch {
+              return null;
+            }
+          })
+        );
+        const map = new Map();
+        chunks.forEach((res) => {
+          const list = res?.reports || [];
+          list.forEach((r) => {
+            const key = reportDateKey(r);
+            if (!key) return;
+            const value = reportRiskValue(r);
+            if (value === null) return;
+            const current = map.get(key) || { sum: 0, count: 0 };
+            current.sum += value;
+            current.count += 1;
+            map.set(key, current);
+          });
+        });
+        const list = Array.from(map.entries())
+          .map(([key, agg]) => {
+            const avg = agg.count ? agg.sum / agg.count : 0;
+            return {
+              label: key,
+              createdAt: key,
+              value: toRiskLevel(avg),
+            };
+          })
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        if (mounted) setReportData(list);
+      } catch {
+        if (mounted) setReportData([]);
+      }
+    };
+    if (selectedFarmId === "ALL") {
+      setSectorEnvMap({});
+      setLogs([]);
+      loadAllReports();
+    }
     const load = async () => {
       try {
         const sectorRes = await fetchSectors(selectedFarmId);
@@ -255,13 +501,13 @@ export default function DashboardPage() {
         const list = reportsRes?.reports || [];
         const parsed = list
           .map((r) => {
-            const dateValue = r.createdAt || r.create_time || r.createTime || "";
-            const numeric = Number(String(r.risk || "").replace("%", "").trim());
+            const dateValue = reportDateKey(r);
+            const numeric = reportRiskValue(r);
             const value = Number.isFinite(numeric) ? numeric : 0;
             return {
-              label: dateValue ? dateValue.toString().slice(0, 10) : "",
+              label: dateValue || "",
               value,
-              createdAt: dateValue,
+              createdAt: dateValue || "",
               summary: r.summary || r.content || "",
             };
           })
@@ -289,6 +535,10 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!selectedFarmId) return;
+    if (selectedFarmId === "ALL") {
+      setGalleryPreview({ count: 0, photoUrl: "" });
+      return;
+    }
     let mounted = true;
     const loadGallery = async () => {
       try {
@@ -327,6 +577,11 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!selectedFarmId) return;
+    if (selectedFarmId === "ALL") {
+      const allEnv = aggregateEnvFromFarms(farms);
+      setMetrics(buildMetricItems(allEnv));
+      return;
+    }
     const farm = farms.find((f) => f.id === selectedFarmId);
     const farmEnv = farm?.environment || {};
     const sectorEnv = selectedSector ? sectorEnvMap?.[selectedSector] : null;
@@ -352,6 +607,7 @@ export default function DashboardPage() {
 
   const farmRobots = useMemo(() => {
     if (!selectedFarmId) return [];
+    if (selectedFarmId === "ALL") return allRobots;
     return allRobots.filter((r) => String(r.farmId) === String(selectedFarmId));
   }, [allRobots, selectedFarmId]);
 
@@ -384,6 +640,7 @@ export default function DashboardPage() {
     return {
       id: robot.id,
       name: robot.name || `로봇 ${robot.id}`,
+      farmId: robot.farmId,
       Icon: getIcon(),
       statusLabel: getLabel(),
       detail:
@@ -466,10 +723,11 @@ export default function DashboardPage() {
   };
 
   const selectedFarm = useMemo(
-    () => farms.find((f) => f.id === selectedFarmId) || farms[0],
+    () => (selectedFarmId && selectedFarmId !== "ALL" ? farms.find((f) => f.id === selectedFarmId) || farms[0] : null),
     [farms, selectedFarmId]
   );
-  const { listRef, visibleItems } = useTabPager(farms);
+  const farmTabs = useMemo(() => [{ id: "ALL", name: "ALL" }, ...farms], [farms]);
+  const { listRef, visibleItems } = useTabPager(farmTabs);
 
   const onCreateFarm = async (event) => {
     event.preventDefault();
@@ -539,7 +797,7 @@ export default function DashboardPage() {
                   data-tab-btn="true"
                   title={fullName}
                 >
-                  {shortenFarmName(fullName)}
+                  {farm.id === "ALL" ? "ALL" : shortenFarmName(fullName)}
                 </button>
               );
             })}
@@ -557,7 +815,7 @@ export default function DashboardPage() {
               type="button"
               className="dashFarmToolBtn"
               onClick={() => {
-                if (!selectedFarmId) return;
+                if (!selectedFarmId || selectedFarmId === "ALL") return;
                 navigate(`/farm/${selectedFarmId}`);
               }}
               title="농장 설정"
@@ -571,25 +829,36 @@ export default function DashboardPage() {
           <MetricCards items={metrics} />
 
           <div className="dashRowMid">
-            <FarmRight
-              title="섹터 별 상태"
-              metricKey={metricKey}
-              metricOptions={metricOptions}
-              onMetricChange={setMetricKey}
-              sectorEnvMap={sectorEnvMap}
-              selectedSector={selectedSector}
-              onSelectSector={setSelectedSector}
-              onOpenSectorGallery={(sectorId) => {
-                if (!sectorId || !selectedFarmId) return;
-                navigate("/gallery", {
-                  state: { farmId: selectedFarmId, sectorId },
-                });
-              }}
-              maxRows={selectedFarm?.row}
-              maxCols={selectedFarm?.column}
-              panelRef={sectorPanelRef}
-            />
-          <RiskChart title="병해충 위험도" reports={reportData} rangeLabel="7 Days" />
+            {isAllSelected ? (
+              <AllFarmStatusPanel
+                farms={farms}
+                metricKey={metricKey}
+                metricOptions={metricOptions}
+                onMetricChange={setMetricKey}
+                onSelectFarm={(id) => setSelectedFarmId(id)}
+              />
+            ) : (
+              <FarmRight
+                title={"\uc139\ud130 \ubcc4 \uc0c1\ud0dc"}
+                metricKey={metricKey}
+                metricOptions={metricOptions}
+                onMetricChange={setMetricKey}
+                sectorEnvMap={sectorEnvMap}
+                selectedSector={selectedSector}
+                onSelectSector={setSelectedSector}
+                onOpenSectorGallery={(sectorId) => {
+                  if (!sectorId || !selectedFarmId) return;
+                  navigate("/gallery", {
+                    state: { farmId: selectedFarmId, sectorId },
+                  });
+                }}
+                maxRows={selectedFarm?.row}
+                maxCols={selectedFarm?.column}
+                panelRef={sectorPanelRef}
+              />
+            )}
+
+          <RiskChart title="병해충 위험도" reports={reportData} rangeLabel="7 Days" allMode={isAllSelected} />
           </div>
 
       <div className="dashRowBottom">
@@ -602,7 +871,7 @@ export default function DashboardPage() {
             className="dashBottomCard dashRobotCard"
             onClick={() => {
               if (!robotCarouselItem) return;
-              navigate("/robot", { state: { robotId: robotCarouselItem.id, farmId: selectedFarmId } });
+              navigate("/robot", { state: { robotId: robotCarouselItem.id, farmId: robotCarouselItem.farmId || selectedFarmId } });
             }}
           >
             {robotCarouselItem ? (
@@ -627,7 +896,7 @@ export default function DashboardPage() {
             type="button"
             className="dashBottomCard dashGalleryCard"
             onClick={() => {
-              if (!selectedFarmId) return;
+              if (!selectedFarmId || selectedFarmId === "ALL") return;
               navigate("/gallery", { state: { farmId: selectedFarmId } });
             }}
           >

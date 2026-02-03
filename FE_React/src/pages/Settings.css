@@ -328,6 +328,23 @@
   gap: 15px;
 }
 
+.envRowRightWrap{
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.envToggleGroup{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  color: #334155;
+}
+
+.envToggleLabel{
+  font-size: 13px;
+}
+
 .envLabel{
   font-size: 14px;
   font-weight: 700;

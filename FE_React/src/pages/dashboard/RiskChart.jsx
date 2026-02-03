@@ -31,7 +31,7 @@ function formatDateKey(value) {
   return parsed.toISOString().slice(0, 10);
 }
 
-export default function RiskChart({ title, reports = [] }) {
+export default function RiskChart({ title, reports = [], allMode = false }) {
   const [mode, setMode] = useState("day");
   const [cursor, setCursor] = useState(0);
 
@@ -103,45 +103,104 @@ export default function RiskChart({ title, reports = [] }) {
     });
   }, [viewDate, reportsByDate]);
 
+  const allPoints = useMemo(() => {
+    if (!allMode) return [];
+    const sorted = [...normalizedReports].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    const last = sorted.slice(-7);
+    return last.map((r) => {
+      const d = new Date(r.createdAt);
+      const label = Number.isNaN(d.getTime()) ? r.createdAt : `${d.getMonth() + 1}.${d.getDate()}`;
+      const level = Math.max(1, Math.min(5, Math.round(Number(r.value) || 1)));
+      return { label, value: level };
+    });
+  }, [allMode, normalizedReports]);
+
+  const levelColor = (level) => {
+    if (level >= 5) return "#ef4444";
+    if (level >= 4) return "#f97316";
+    if (level >= 3) return "#facc15";
+    if (level >= 2) return "#86efac";
+    return "#22c55e";
+  };
+
+  const toLevel = (value) => {
+    const num = Number(value);
+    if (!Number.isFinite(num)) return 1;
+    if (num >= 80) return 5;
+    if (num >= 60) return 4;
+    if (num >= 40) return 3;
+    if (num >= 20) return 2;
+    return 1;
+  };
+
   return (
     <div className="rkCard">
       <div className="rkHead">
         <div className="rkTitleWrap">
           <div className="rkH">{title}</div>
-          <div className="rkDateRow">
-            <button type="button" className="rkNav" onClick={() => setCursor((c) => c - 1)} aria-label="previous">
-              <svg className="rkNavIcon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
-            <div className="rkDateText">{dateLabel}</div>
-            <button type="button" className="rkNav" onClick={() => setCursor((c) => c + 1)} aria-label="next">
-              <svg className="rkNavIcon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
+          {!allMode ? (
+            <div className="rkDateRow">
+              <button type="button" className="rkNav" onClick={() => setCursor((c) => c - 1)} aria-label="previous">
+                <svg className="rkNavIcon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              <div className="rkDateText">{dateLabel}</div>
+              <button type="button" className="rkNav" onClick={() => setCursor((c) => c + 1)} aria-label="next">
+                <svg className="rkNavIcon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            </div>
+          ) : null}
+        </div>
+        {!allMode ? (
+          <div className="rkModeBtns">
+            {MODES.map((m) => (
+              <button
+                key={m.key}
+                type="button"
+                className={`rkModeBtn ${mode === m.key ? "active" : ""}`}
+                onClick={() => {
+                  setMode(m.key);
+                  setCursor(0);
+                }}
+              >
+                {m.label}
+              </button>
+            ))}
           </div>
-        </div>
-        <div className="rkModeBtns">
-          {MODES.map((m) => (
-            <button
-              key={m.key}
-              type="button"
-              className={`rkModeBtn ${mode === m.key ? "active" : ""}`}
-              onClick={() => {
-                setMode(m.key);
-                setCursor(0);
-              }}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
+        ) : null}
       </div>
 
-      {mode === "day" ? (
+      {allMode ? (
+        <div className="rkChart rkChart-all">
+          {allPoints.length === 0 ? (
+            <div className="rkEmpty">{"현재 값이 없습니다."}</div>
+          ) : (
+            allPoints.map((p) => {
+              const normalized = 12 + ((p.value / 5) * (180 - 12));
+              return (
+                <div key={p.label} className="rkBarWrap">
+                  <div
+                    className="rkBar"
+                    style={{
+                      height: `${normalized}px`,
+                      background: `linear-gradient(180deg, ${levelColor(p.value)} 0%, ${levelColor(p.value)} 100%)`,
+                    }}
+                  />
+                  <div className="rkBarLabel">
+                    <span className="rkBarValue">{`${p.value}단계`}</span>
+                    <span className="rkAxisLabel">{p.label}</span>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      ) : mode === "day" ? (
         <div className="rkDayPanel">
-          <div className="rkDayValue">{dayValue !== undefined ? `${dayValue.toFixed(1)}%` : "-"}</div>
+          <div className="rkDayValue">{dayValue !== undefined ? `${toLevel(dayValue)}단계` : "-"}</div>
           <div className="rkSummary">{summaryText}</div>
         </div>
       ) : (
@@ -172,7 +231,7 @@ export default function RiskChart({ title, reports = [] }) {
                         }}
                       />
                       <div className="rkBarLabel">
-                        <span className="rkBarValue">{p.value.toFixed(1)}</span>
+                        <span className="rkBarValue">{toLevel(p.value)}단계</span>
                         <span className="rkAxisLabel">{p.label}</span>
                       </div>
                     </div>

@@ -185,6 +185,8 @@ export default function EnvironmentThresholdPanel({ variant }) {
   const [alarmNpk, setAlarmNpk] = useState(true);
   const [alarmPh, setAlarmPh] = useState(true);
   const [alarmLight, setAlarmLight] = useState(true);
+  const [alarmObstacle, setAlarmObstacle] = useState(true);
+  const [alarmBattery, setAlarmBattery] = useState(true);
 
   useEffect(() => {
     try {
@@ -197,6 +199,8 @@ export default function EnvironmentThresholdPanel({ variant }) {
       if (typeof prefs.npk === "boolean") setAlarmNpk(prefs.npk);
       if (typeof prefs.ph === "boolean") setAlarmPh(prefs.ph);
       if (typeof prefs.light === "boolean") setAlarmLight(prefs.light);
+      if (typeof prefs.obstacle === "boolean") setAlarmObstacle(prefs.obstacle);
+      if (typeof prefs.battery === "boolean") setAlarmBattery(prefs.battery);
     } catch {
       // ignore
     }
@@ -210,13 +214,15 @@ export default function EnvironmentThresholdPanel({ variant }) {
       npk: alarmNpk,
       ph: alarmPh,
       light: alarmLight,
+      obstacle: alarmObstacle,
+      battery: alarmBattery,
     };
     try {
       localStorage.setItem("alarmPrefs", JSON.stringify(prefs));
     } catch {
       // ignore
     }
-  }, [alarmEnabled, alarmTemp, alarmHumid, alarmNpk, alarmPh, alarmLight]);
+  }, [alarmEnabled, alarmTemp, alarmHumid, alarmNpk, alarmPh, alarmLight, alarmObstacle, alarmBattery]);
 
   const alarmsDisabled = useMemo(() => !alarmEnabled, [alarmEnabled]);
 
@@ -390,6 +396,38 @@ export default function EnvironmentThresholdPanel({ variant }) {
           onToggle={setAlarmLight}
           toggleDisabled={alarmsDisabled}
         />
+
+        <div className="envRow">
+          <div className="envRowTop">
+            <span className="envLabel">로봇 알림</span>
+            <div className="envRowRight envRowRightWrap">
+              <label className={`envToggleGroup ${alarmsDisabled ? "isDisabled" : ""}`}>
+                <span className="envToggleLabel">장애물</span>
+                <span className={`envToggle ${alarmsDisabled ? "isDisabled" : ""}`}>
+                  <input
+                    type="checkbox"
+                    checked={alarmObstacle}
+                    onChange={() => setAlarmObstacle((v) => !v)}
+                    disabled={alarmsDisabled}
+                  />
+                  <span className="envToggleTrack" />
+                </span>
+              </label>
+              <label className={`envToggleGroup ${alarmsDisabled ? "isDisabled" : ""}`}>
+                <span className="envToggleLabel">배터리</span>
+                <span className={`envToggle ${alarmsDisabled ? "isDisabled" : ""}`}>
+                  <input
+                    type="checkbox"
+                    checked={alarmBattery}
+                    onChange={() => setAlarmBattery((v) => !v)}
+                    disabled={alarmsDisabled}
+                  />
+                  <span className="envToggleTrack" />
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
 
         <button type="button" className="envSave" onClick={onSave}>
           설정 저장
