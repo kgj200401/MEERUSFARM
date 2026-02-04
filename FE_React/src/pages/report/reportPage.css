@@ -1,14 +1,14 @@
 .reportPage{
   width: 100%;
-  padding: 18px;
+  padding: 0 0 18px;
   min-height: calc(100vh - 90px);
 }
 
 /* ===== Shell / Farm Tabs ===== */
 .reportShell{
   display:grid;
-  grid-template-columns: 90px 1fr;
-  gap: 16px;
+  grid-template-columns: 108px 1fr;
+  gap: 18px;
   align-items: stretch;
 }
 .reportMain{
@@ -18,8 +18,8 @@
   display:flex;
   flex-direction: column;
   align-items:flex-start;
-  width: 90px;
-  max-width: 90px;
+  width: 108px;
+  max-width: 108px;
 }
 .reportFarmTabs{
   display:flex;
@@ -46,11 +46,11 @@
   border:1px solid #e2e7f0;
   background:#ffffff;
   border-radius:999px;
-  width: 64px;
-  height: 64px;
+  width: 84px;
+  height: 84px;
   padding:0 10px;
   font-weight:900;
-  font-size:16px;
+  font-size:24px;
   color:#1f2a44;
   cursor:pointer;
   white-space:nowrap;
@@ -161,7 +161,7 @@
   margin-bottom: 12px;
 }
 .summaryTitle{
-  font-size: 22px;
+  font-size: 31px;
   font-weight: 1000;
   color: #1f2a44;
   text-align: center;
@@ -188,14 +188,14 @@
 }
 .summaryNavBtn:hover{ filter: brightness(0.98); }
 .summaryDate{
-  font-size: 18px;
+  font-size: 25px;
   color: #1f2a44;
 }
 .summaryStatus{
   margin: 8px auto 14px;
   padding: 8px 14px;
   border-radius: 12px;
-  font-size: 13px;
+  font-size: 18px;
   font-weight: 1000;
   text-align: center;
 }
@@ -221,7 +221,7 @@
 }
 .summaryItem:last-child{ border-bottom: 0; }
 .summaryTime{
-  font-size: 13px;
+  font-size: 18px;
   font-weight: 900;
   color: #94a3b8;
   text-align: right;
@@ -241,12 +241,12 @@
   gap: 4px;
 }
 .summaryItemTitle{
-  font-size: 14px;
+  font-size: 20px;
   font-weight: 1000;
   color: #1f2a44;
 }
 .summaryItemSub{
-  font-size: 12px;
+  font-size: 17px;
   font-weight: 900;
   color: #94a3b8;
 }
@@ -259,6 +259,7 @@
   background: #1f6f56;
   color: #fff;
   font-weight: 1000;
+  font-size: 22px;
   cursor: pointer;
 }
 .summaryActionBtn:hover{ filter: brightness(0.98); }
@@ -297,7 +298,7 @@
 }
 .calendarNavBtn:hover{ filter: brightness(0.98); }
 .calendarTitle{
-  font-size: 18px;
+  font-size: 25px;
   font-weight: 1000;
   color: #1f2a44;
   min-width: 90px;
@@ -322,7 +323,7 @@
 }
 .calendarWeekday{
   text-align: center;
-  font-size: 12px;
+  font-size: 17px;
   font-weight: 900;
   color: #64748b;
   padding: 6px 0;
@@ -362,7 +363,7 @@
   color: #94a3b8;
 }
 .calendarDate{
-  font-size: 14px;
+  font-size: 20px;
   font-weight: 900;
   color: #1f2a44;
   display: inline-flex;
@@ -377,7 +378,7 @@
   color: #fff;
 }
 .calendarMeta{
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 900;
   color: #f97316;
 }
@@ -400,7 +401,7 @@
   overflow: auto;
 }
 .analysisTitle{
-  font-size: 22px;
+  font-size: 31px;
   font-weight: 1000;
   color: #1f2a44;
 }
@@ -410,7 +411,7 @@
   gap: 10px;
 }
 .analysisSectionTitle{
-  font-size: 16px;
+  font-size: 22px;
   font-weight: 1000;
   color: #0f172a;
 }
@@ -421,7 +422,7 @@
   border: 1px solid #eef1f5;
 }
 .analysisParagraph{
-  font-size: 13px;
+  font-size: 18px;
   font-weight: 900;
   color: #334155;
   line-height: 1.5;
@@ -439,7 +440,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: 17px;
   font-weight: 900;
   color: #334155;
 }
@@ -468,7 +469,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: 18px;
   font-weight: 900;
   color: #94a3b8;
 }

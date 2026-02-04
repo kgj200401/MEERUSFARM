@@ -7,7 +7,7 @@
 
 .dashLayout{
   display:grid;
-  grid-template-columns: 90px minmax(0, 1fr);
+  grid-template-columns: 108px minmax(0, 1fr);
   gap:18px;
   align-items:start;
 }
@@ -46,9 +46,9 @@
   flex-direction: column;
   align-items:flex-start;
   justify-content:flex-start;
-  width: 90px;
-  max-width: 90px;
-  flex: 0 0 90px;
+  width: 108px;
+  max-width: 108px;
+  flex: 0 0 108px;
   min-width: 0;
   align-self: stretch;
 }
@@ -94,8 +94,8 @@
 }
 
 .dashFarmToolBtn{
-  width: 64px;
-  height: 64px;
+  width: 84px;
+  height: 84px;
   border-radius: 999px;
   border:1px solid #e2e7f0;
   background:#ffffff;
@@ -106,8 +106,8 @@
   cursor:pointer;
 }
 .dashFarmToolBtn svg{
-  width:26px;
-  height:26px;
+  width:30px;
+  height:30px;
   display:block;
 }
 .dashFarmToolBtn:hover{ background:#f8fafc; }
@@ -121,11 +121,11 @@
   border:1px solid #e2e7f0;
   background:#ffffff;
   border-radius:999px;
-  width: 64px;
-  height: 64px;
+  width: 84px;
+  height: 84px;
   padding:0 10px;
   font-weight:900;
-  font-size:16px;
+  font-size:24px;
   color:#1f2a44;
   cursor:pointer;
   white-space:nowrap;
@@ -138,9 +138,9 @@
   background:#1f6f56;
   border-color:#1f6f56;
   color:#ffffff;
-  width: 64px;
-  height: 64px;
-  min-width: 64px;
+  width: 84px;
+  height: 84px;
+  min-width: 84px;
   padding:0 10px;
 }
 
@@ -225,7 +225,22 @@
 }
 
 .farmStatusItem:hover{
-  background:#f8fafc;
+  border-color:#eef1f5;
+  box-shadow:none !important;
+}
+.farmStatusItem.active:hover{
+  border-color: transparent;
+}
+
+.farmStatusItem.active{
+  border-color: transparent;
+}
+.farmStatusItem.active .farmStatusName{
+  color:#ffffff;
+}
+.farmStatusItem.active .farmStatusValue{
+  background: transparent !important;
+  color:#ffffff !important;
 }
 
 .farmStatusName{
@@ -241,7 +256,13 @@
   font-weight:900;
   font-size:14px;
   text-align:center;
+  color:#0f172a;
 }
+
+.farmStatusItem:not(.active) .farmStatusValue{
+  color:#0f172a !important;
+}
+
 
 .dashRowMid .rkCard{
   height: 100%;

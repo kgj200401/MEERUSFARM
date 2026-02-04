@@ -1,5 +1,13 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import "./faqPage.css";
+import {
+  createChatSession,
+  deleteChatSession,
+  fetchChatMessages,
+  fetchChatSessions,
+  sendChatMessage,
+  fetchFaqCategory,
+} from "../../lib/dataApi";
 import {
   LayoutGrid,
   Bot,
@@ -133,248 +141,489 @@ export default function FAQPage() {
   const [openId, setOpenId] = useState("dash-1");
   const [viewMode, setViewMode] = useState("CATEGORY");
   const [chatMode, setChatMode] = useState(false);
+  const [faqTabs, setFaqTabs] = useState(FAQ_TABS);
   const [showHistory, setShowHistory] = useState(false);
   const [inputValue, setInputValue] = useState("");
-  const [messages, setMessages] = useState([
-    {
-      id: "m1",
-      role: "bot",
-      text:
-        "It is a long established fact that a reader will be distracted by the readable content of a page when looking at its layout.",
-      time: "6:30 pm",
-    },
-    {
-      id: "m2",
-      role: "user",
-      text:
-        "There are many variations of passages of Lorem Ipsum available, but the majority have suffered alteration in some form, by injected humour.",
-      time: "6:34 pm",
-    },
-    {
-      id: "m3",
-      role: "bot",
-      text:
-        "The point of using Lorem Ipsum is that it has a more-or-less normal distribution of letters, as opposed to using 'Content here, content here'.",
-      time: "6:38 pm",
-    },
-  ]);
+  const [messages, setMessages] = useState([]);
+  const [chatSessions, setChatSessions] = useState([]);
+  const [activeSessionId, setActiveSessionId] = useState(null);
+  const [loadingChat, setLoadingChat] = useState(false);
 
   const active = useMemo(
-    () => FAQ_TABS.find((tab) => tab.key === activeTab) || FAQ_TABS[0],
-    [activeTab]
+    () => faqTabs.find((tab) => tab.key === activeTab) || faqTabs[0],
+    [activeTab, faqTabs]
   );
 
   const onTabChange = (key) => {
-    const next = FAQ_TABS.find((tab) => tab.key === key) || FAQ_TABS[0];
+    const next = faqTabs.find((tab) => tab.key === key) || faqTabs[0];
     setActiveTab(next.key);
     setOpenId(next.faqs[0]?.id || "");
   };
 
   const sendMessage = () => {
     const text = inputValue.trim();
-    if (!text) return;
-    setMessages((prev) => [
-      ...prev,
-      { id: `u-${Date.now()}`, role: "user", text, time: "now" },
-    ]);
-    setInputValue("");
+    if (!text || loadingChat) return;
+    setLoadingChat(true);
+    const pushMessage = (msg) => {
+      if (!msg) return;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: msg.messageId || `${msg.role}-${Date.now()}`,
+          role: msg.role,
+          text: msg.content,
+          time: formatTime(msg.created_at || msg.createdAt),
+        },
+      ]);
+    };
+    const execute = async () => {
+      let sessionId = activeSessionId;
+      if (!sessionId) {
+        const created = await createChatSession({ title: "FAQ Chat", channel: "web" });
+        sessionId = created?.sessionId || created?.session?.sessionId;
+        setActiveSessionId(sessionId);
+        await loadSessions();
+      }
+      const res = await sendChatMessage(sessionId, text);
+      pushMessage(res?.userMessage);
+      pushMessage(res?.assistantMessage);
+      setInputValue("");
+    };
+    execute()
+      .catch(() => {})
+      .finally(() => setLoadingChat(false));
+  };
+
+  useEffect(() => {
+    if (!chatMode) return;
+    const init = async () => {
+      const sessions = await loadSessions();
+      if (activeSessionId) {
+        await loadMessages(activeSessionId);
+        return;
+      }
+      const latest = sessions?.[0];
+      if (latest?.sessionId || latest?.id) {
+        const id = latest.sessionId || latest.id;
+        setActiveSessionId(id);
+        await loadMessages(id);
+        return;
+      }
+      await startNewChat();
+    };
+    init();
+  }, [chatMode]);
+
+  useEffect(() => {
+    const loadFaqs = async () => {
+      try {
+        const tabs = await Promise.all(
+          FAQ_TABS.map(async (tab) => {
+            const res = await fetchFaqCategory(tab.key, { page: 1, size: 50 });
+            const faqs = (res?.faqs || []).map((item) => ({
+              id: `${tab.key}-${item.faqId || item.id}`,
+              q: item.question,
+              a: item.answer,
+            }));
+            return { ...tab, faqs: faqs.length ? faqs : tab.faqs };
+          })
+        );
+        setFaqTabs(tabs);
+      } catch {
+        setFaqTabs(FAQ_TABS);
+      }
+    };
+    loadFaqs();
+  }, []);
+
+  const loadSessions = async () => {
+    try {
+      const res = await fetchChatSessions({ page: 1, size: 50 });
+      const sessions = res?.sessions || [];
+      setChatSessions(sessions);
+      return sessions;
+    } catch {
+      setChatSessions([]);
+      return [];
+    }
+  };
+
+  const loadMessages = async (sessionId) => {
+    if (!sessionId) return;
+    try {
+      const res = await fetchChatMessages(sessionId, { page: 1, size: 100 });
+      const list = res?.messages || [];
+      setMessages(
+        list.map((msg) => ({
+          id: msg.messageId || msg.id,
+          role: msg.role,
+          text: msg.content,
+          time: formatTime(msg.created_at || msg.createdAt),
+        }))
+      );
+    } catch {
+      setMessages([]);
+    }
+  };
+
+  const startNewChat = async () => {
+    try {
+      const created = await createChatSession({ title: "FAQ Chat", channel: "web" });
+      const sessionId = created?.sessionId || created?.session?.sessionId;
+      setActiveSessionId(sessionId);
+      setMessages([]);
+      await loadSessions();
+    } catch {}
+  };
+
+  const handleDeleteSession = async (sessionId) => {
+    if (!sessionId) return;
+    try {
+      await deleteChatSession(sessionId);
+      if (sessionId === activeSessionId) {
+        setActiveSessionId(null);
+        setMessages([]);
+      }
+      await loadSessions();
+    } catch {}
+  };
+
+  const formatTime = (value) => {
+    if (!value) return "";
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+  };
+
+  const formatDate = (value) => {
+    if (!value) return "";
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("ko-KR");
   };
 
   return (
     <div className="faqPage">
-      <div className="faqHeader">FAQ</div>
-
-      <div className="faqHero">
-        <div className="faqHeroCard">
-          <div className="faqHeroTitle">무엇을 도와드릴까요?</div>
-          <div className="faqHeroSub">스마트팜에 대해 궁금한 점을 물어보세요.</div>
-          <div className="faqHeroSearch">
-            <input type="text" placeholder="지금 바로 물어보기" />
-            <button
-              type="button"
-              className="faqHeroSend"
-              onClick={() => {
-                setChatMode(true);
-                setShowHistory(false);
-              }}
-            >
-              <Send size={18} />
-            </button>
-          </div>
-        </div>
-      </div>
-
       {chatMode ? (
-        <div className={`faqChatWrap ${showHistory ? "showHistory" : ""}`}>
-          {showHistory && (
-            <div
-              className="faqHistoryOverlay"
-              onClick={() => setShowHistory(false)}
-              role="presentation"
-            >
-              <aside className="faqHistory" onClick={(e) => e.stopPropagation()}>
-              <div className="faqHistoryTop">
-                <button
-                  type="button"
-                  className="faqHistoryToggle"
-                  onClick={() => setShowHistory(false)}
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <div className="faqHistoryTabs">
+        <div className="faqChatFull">
+          <div className={`faqChatWrap full ${showHistory ? "showHistory" : ""}`}>
+            {showHistory && (
+              <div
+                className="faqHistoryOverlay"
+                onClick={() => setShowHistory(false)}
+                role="presentation"
+              >
+                <aside className="faqHistory" onClick={(e) => e.stopPropagation()}>
+                  <div className="faqHistoryTop">
+                    <button
+                      type="button"
+                      className="faqHistoryToggle"
+                      onClick={() => setShowHistory(false)}
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+                    <div className="faqHistoryTabs">
                   <button
                     type="button"
                     className="faqHistoryTab"
                     onClick={() => {
                       setChatMode(false);
                       setViewMode("CATEGORY");
-                      setShowHistory(false);
-                    }}
-                  >
-                    FAQ
+                          setShowHistory(false);
+                        }}
+                      >
+                        FAQ
+                      </button>
+                      <button type="button" className="faqHistoryTab active">Chatbot</button>
+                    </div>
+                  </div>
+
+                  <div className="faqHistorySearch">
+                    <Search size={14} />
+                    <input type="text" placeholder="채팅 검색" />
+                    <button type="button" className="faqHistoryFilter">≡</button>
+                  </div>
+
+                  <div className="faqHistoryTitle">채팅 기록</div>
+                  <div className="faqHistoryList">
+                    {chatSessions.map((session) => (
+                      <button
+                        type="button"
+                        className="faqHistoryItem"
+                        key={`h-${session.sessionId || session.id}`}
+                        onClick={() => {
+                          const id = session.sessionId || session.id;
+                          setActiveSessionId(id);
+                          loadMessages(id);
+                          setShowHistory(false);
+                        }}
+                      >
+                        <div className="faqHistoryIcon" />
+                        <div>
+                          <div className="faqHistoryName">
+                            {session.title || `채팅 ${session.sessionId || session.id}`}
+                          </div>
+                          <div className="faqHistoryDate">{formatDate(session.created_at || session.createdAt)}</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+
+                  <button type="button" className="faqHistoryNew" onClick={startNewChat}>
+                    새 채팅
                   </button>
-                  <button type="button" className="faqHistoryTab active">Chatbot</button>
+                </aside>
+              </div>
+            )}
+
+            <div className="faqChatPanel">
+              <div className="faqChatHeader">
+                <button
+                  type="button"
+                  className="faqHistoryToggle"
+                  onClick={() => setShowHistory((v) => !v)}
+                >
+                  <ChevronRight size={16} />
+                </button>
+                <div className="faqChatActions">
+                  <button type="button" className="faqChatNew" onClick={startNewChat}>
+                    <Plus size={16} />
+                    새 채팅
+                  </button>
+                  <button type="button" className="faqChatTrash" onClick={() => handleDeleteSession(activeSessionId)}>
+                    <Trash2 size={18} />
+                  </button>
                 </div>
               </div>
 
-              <div className="faqHistorySearch">
-                <Search size={14} />
-                <input type="text" placeholder="채팅 검색" />
-                <button type="button" className="faqHistoryFilter">≡</button>
-              </div>
-
-              <div className="faqHistoryTitle">채팅 기록</div>
-              <div className="faqHistoryList">
-                {Array.from({ length: 6 }).map((_, idx) => (
-                  <button type="button" className="faqHistoryItem" key={`h-${idx}`}>
-                    <div className="faqHistoryIcon" />
-                    <div>
-                      <div className="faqHistoryName">딸기 병해충 분석</div>
-                      <div className="faqHistoryDate">2026년 1월 21일</div>
-                    </div>
-                  </button>
+              <div className="faqChatMessages">
+                {messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`faqChatBubble ${msg.role === "user" ? "user" : "bot"}`}
+                  >
+                    <p>{msg.text}</p>
+                    <div className="faqChatMeta">{msg.time}</div>
+                  </div>
                 ))}
               </div>
 
-              <button type="button" className="faqHistoryNew">
-                새 채팅
-              </button>
-              </aside>
-            </div>
-          )}
-
-          <div className="faqChatPanel">
-            <div className="faqChatHeader">
-              <button
-                type="button"
-                className="faqHistoryToggle"
-                onClick={() => setShowHistory((v) => !v)}
-              >
-                <ChevronRight size={16} />
-              </button>
-              <div className="faqChatActions">
-                <button type="button" className="faqChatNew">
-                  <Plus size={16} />
-                  새 채팅
-                </button>
-                <button type="button" className="faqChatTrash">
-                  <Trash2 size={18} />
+              <div className="faqChatInput">
+                <input
+                  type="text"
+                  placeholder="여기에 입력해주세요."
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                />
+                <button type="button" className="faqChatSend" onClick={sendMessage}>
+                  <Send size={16} />
+                  보내기
                 </button>
               </div>
-            </div>
-
-            <div className="faqChatMessages">
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`faqChatBubble ${msg.role === "user" ? "user" : "bot"}`}
-                >
-                  <p>{msg.text}</p>
-                  <div className="faqChatMeta">{msg.time}</div>
-                </div>
-              ))}
-            </div>
-
-            <div className="faqChatInput">
-              <input
-                type="text"
-                placeholder="여기에 입력해주세요."
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-              />
-              <button type="button" className="faqChatSend" onClick={sendMessage}>
-                <Send size={16} />
-                보내기
-              </button>
             </div>
           </div>
-        </div>
-      ) : viewMode === "CATEGORY" ? (
-        <div className="faqCardGrid">
-          {FAQ_CARDS.map(({ key, title, desc, Icon }) => (
-            <button
-              key={key}
-              type="button"
-              className={`faqInfoCard ${activeTab === key ? "active" : ""}`}
-              onClick={() => {
-                onTabChange(key);
-                setViewMode("FAQ");
-                setChatMode(false);
-              }}
-            >
-              <div className="faqCardIcon">
-                <Icon size={26} />
-              </div>
-              <div className="faqCardTitle">{title}</div>
-              <div className="faqCardDesc">{desc}</div>
-            </button>
-          ))}
         </div>
       ) : (
-        <div className="faqPanel">
-          <div className="faqPanelHeader">
-            <button
-              type="button"
-              className="faqBackBtn"
-              onClick={() => setViewMode("CATEGORY")}
-            >
-              <ChevronLeft size={18} />
-            </button>
-
-            <div className="faqTabs">
-              {FAQ_TABS.map((tab) => (
+        <div className="faqLayout">
+        <div className="faqLeft">
+          {viewMode === "CATEGORY" ? (
+            <div className="faqCardGrid">
+              {FAQ_CARDS.map(({ key, title, desc, Icon }) => (
                 <button
-                  key={tab.key}
+                  key={key}
                   type="button"
-                  className={`faqTab ${activeTab === tab.key ? "active" : ""}`}
-                  onClick={() => onTabChange(tab.key)}
+                  className={`faqInfoCard ${activeTab === key ? "active" : ""}`}
+                  onClick={() => {
+                    onTabChange(key);
+                    setViewMode("FAQ");
+                    setChatMode(false);
+                  }}
                 >
-                  {tab.label}
+                  <div className="faqCardIcon">
+                    <Icon size={26} />
+                  </div>
+                  <div className="faqCardTitle">{title}</div>
+                  <div className="faqCardDesc">{desc}</div>
                 </button>
               ))}
             </div>
-          </div>
-
-          <div className="faqList">
-            {active.faqs.map((faq) => {
-              const isOpen = faq.id === openId;
-              return (
+          ) : (
+            <div className="faqPanel">
+              <div className="faqPanelHeader">
                 <button
-                  key={faq.id}
                   type="button"
-                  className={`faqItem ${isOpen ? "open" : ""}`}
-                  onClick={() => setOpenId(isOpen ? "" : faq.id)}
+                  className="faqBackBtn"
+                  onClick={() => setViewMode("CATEGORY")}
                 >
-                  <div className="faqQuestion">
-                    <span>{faq.q}</span>
-                    <ChevronDown size={18} className={`faqChev ${isOpen ? "rot" : ""}`} />
-                  </div>
-                  {isOpen && <div className="faqAnswer">{faq.a}</div>}
+                  <ChevronLeft size={18} />
                 </button>
-              );
-            })}
-          </div>
+
+                <div className="faqTabs">
+                  {FAQ_TABS.map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      className={`faqTab ${activeTab === tab.key ? "active" : ""}`}
+                      onClick={() => onTabChange(tab.key)}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="faqList">
+                {active.faqs.map((faq) => {
+                  const isOpen = faq.id === openId;
+                  return (
+                    <button
+                      key={faq.id}
+                      type="button"
+                      className={`faqItem ${isOpen ? "open" : ""}`}
+                      onClick={() => setOpenId(isOpen ? "" : faq.id)}
+                    >
+                      <div className="faqQuestion">
+                        <span>{faq.q}</span>
+                        <ChevronDown size={18} className={`faqChev ${isOpen ? "rot" : ""}`} />
+                      </div>
+                      {isOpen && <div className="faqAnswer">{faq.a}</div>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
+
+        <div className="faqRight">
+          {chatMode ? (
+            <div className={`faqChatWrap ${showHistory ? "showHistory" : ""}`}>
+              {showHistory && (
+                <div
+                  className="faqHistoryOverlay"
+                  onClick={() => setShowHistory(false)}
+                  role="presentation"
+                >
+                  <aside className="faqHistory" onClick={(e) => e.stopPropagation()}>
+                    <div className="faqHistoryTop">
+                      <button
+                        type="button"
+                        className="faqHistoryToggle"
+                        onClick={() => setShowHistory(false)}
+                      >
+                        <ChevronLeft size={16} />
+                      </button>
+                      <div className="faqHistoryTabs">
+                        <button
+                          type="button"
+                          className="faqHistoryTab"
+                          onClick={() => {
+                            setChatMode(false);
+                            setViewMode("CATEGORY");
+                            setShowHistory(false);
+                          }}
+                        >
+                          FAQ
+                        </button>
+                        <button type="button" className="faqHistoryTab active">Chatbot</button>
+                      </div>
+                    </div>
+
+                    <div className="faqHistorySearch">
+                      <Search size={14} />
+                      <input type="text" placeholder="채팅 검색" />
+                      <button type="button" className="faqHistoryFilter">≡</button>
+                    </div>
+
+                    <div className="faqHistoryTitle">채팅 기록</div>
+                    <div className="faqHistoryList">
+                      {Array.from({ length: 6 }).map((_, idx) => (
+                        <button type="button" className="faqHistoryItem" key={`h-${idx}`}>
+                          <div className="faqHistoryIcon" />
+                          <div>
+                            <div className="faqHistoryName">딸기 병해충 분석</div>
+                            <div className="faqHistoryDate">2026년 1월 21일</div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+
+                    <button type="button" className="faqHistoryNew">
+                      새 채팅
+                    </button>
+                  </aside>
+                </div>
+              )}
+
+              <div className="faqChatPanel">
+                <div className="faqChatHeader">
+                  <button
+                    type="button"
+                    className="faqHistoryToggle"
+                    onClick={() => setShowHistory((v) => !v)}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                  <div className="faqChatActions">
+                    <button type="button" className="faqChatNew">
+                      <Plus size={16} />
+                      새 채팅
+                    </button>
+                    <button type="button" className="faqChatTrash">
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="faqChatMessages">
+                  {messages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`faqChatBubble ${msg.role === "user" ? "user" : "bot"}`}
+                    >
+                      <p>{msg.text}</p>
+                      <div className="faqChatMeta">{msg.time}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="faqChatInput">
+                  <input
+                    type="text"
+                    placeholder="여기에 입력해주세요."
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                  />
+                  <button type="button" className="faqChatSend" onClick={sendMessage}>
+                    <Send size={16} />
+                    보내기
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="faqHero">
+              <div className="faqHeroCard">
+                <div className="faqHeroTitle">무엇을 도와드릴까요?</div>
+                <div className="faqHeroSub">스마트팜에 대해 궁금한 점을 물어보세요.</div>
+                <div className="faqHeroSearch">
+                  <input type="text" placeholder="지금 바로 물어보기" />
+                  <button
+                    type="button"
+                    className="faqHeroSend"
+                    onClick={() => {
+                      setChatMode(true);
+                      setShowHistory(false);
+                    }}
+                  >
+                    <Send size={18} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
       )}
     </div>
   );

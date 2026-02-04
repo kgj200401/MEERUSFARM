@@ -112,10 +112,11 @@ class RobotModeSerializer(serializers.ModelSerializer):
 class ScheduleSerializer(serializers.ModelSerializer):
     scheduleId = serializers.IntegerField(source="id", read_only=True)
     patrolMode = serializers.CharField(source="mode")
+    repeatType = serializers.CharField(source="repeat_type", required=False)
 
     class Meta:
         model = Schedule
-        fields = ["scheduleId", "patrolMode", "time"]
+        fields = ["scheduleId", "patrolMode", "time", "repeatType"]
 
 
 class RobotLogSerializer(serializers.ModelSerializer):

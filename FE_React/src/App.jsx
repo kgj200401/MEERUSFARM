@@ -13,7 +13,6 @@ import ReportPage from "./pages/report/ReportPage.jsx";
 import FAQPage from "./pages/FAQ/FAQPage.jsx";
 import MasterPage from "./pages/master/MasterPage.jsx";
 
-import EnvironmentThresholdPanel from "./components/settings/EnvironmentThresholdPanel.jsx";
 import AccountEdit from "./pages/settings/AccountEdit.jsx";
 import FarmSettings from "./pages/settings/FarmSettings.jsx";
 import RobotSettings from "./pages/settings/RobotSettings.jsx";
@@ -69,7 +68,7 @@ export default function App() {
         />
 
         <Route path="/settings" element={<Settings />}>
-          <Route index element={<EnvironmentThresholdPanel />} />
+          <Route index element={<Navigate to="/dashboard" replace />} />
 
           <Route path="farm" element={<FarmSettings />} />
           <Route path="robot" element={<RobotSettings />} />

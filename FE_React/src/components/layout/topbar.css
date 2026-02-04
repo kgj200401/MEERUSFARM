@@ -16,19 +16,16 @@
 
 .tbBrand{
   border: 0;
-  background: #fff;
+  background: #f5f7fb;
   display: inline-flex;
   align-items: center;
   gap: 16px;
   padding: 12px 18px;
-  border-radius: 999px;
-  cursor: pointer;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
 }
 
 .tbLogo{
-  width: 46px;
-  height: 46px;
+  width: 56px;
+  height: 56px;
   border-radius: 12px;
   background-color: #1f6f56;
   background-image: url("../../assets/meerusfarm-logo.png");
@@ -38,7 +35,7 @@
 }
 
 .tbBrandText{
-  font-size: 21px;
+  font-size: 32px;
   font-weight: 900;
   color: #0f172a;
 }
@@ -55,13 +52,13 @@
   background: #ffffff;
   color: #1f6f56;
   border-radius: 999px;
-  padding: 10px 20px;
+  padding: 15px 30px;
   display: inline-flex;
   align-items: center;
   gap: 10px;
   text-decoration: none;
   font-weight: 900;
-  font-size: 18px;
+  font-size: 26px;
   line-height: 1;
   white-space: nowrap;
 }
@@ -85,8 +82,9 @@
   background: #ffffff;
   border: 1px solid #e5e7eb;
   border-radius: 999px;
-  padding: 8px 12px;
-  width: 58px;
+  padding: 15px;
+  width: var(--tb-right-btn);
+  height: var(--tb-right-btn);
   overflow: hidden;
   transition: width 0.2s ease;
 }
@@ -98,8 +96,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: var(--tb-right-icon);
+  height: var(--tb-right-icon);
   cursor: pointer;
   border-radius: 999px;
 }
@@ -123,11 +121,13 @@
   display: flex;
   align-items: center;
   gap: 18px;
+  --tb-right-btn: 75px;
+  --tb-right-icon: 30px;
 }
 
 .tbIconBtn{
-  width: 52px;
-  height: 52px;
+  width: var(--tb-right-btn);
+  height: var(--tb-right-btn);
   border-radius: 999px;
   border: 1px solid #e5e7eb;
   background: #ffffff;
@@ -172,8 +172,8 @@
 
 /* Notification */
 .tbNoti{
-  width: 58px;
-  height: 58px;
+  width: var(--tb-right-btn);
+  height: var(--tb-right-btn);
   border-radius: 18px;
   border: 0;
   background: #fff7ed;
@@ -215,8 +215,8 @@
 }
 
 .tbAvatar{
-  width: 58px;
-  height: 58px;
+  width: var(--tb-right-btn);
+  height: var(--tb-right-btn);
   border-radius: 999px;
   background: #e5e7eb;
   background-image: url("https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80");
@@ -313,8 +313,8 @@
 }
 
 .tbAvatarImg{
-  width: 58px;
-  height: 58px;
+  width: var(--tb-right-btn);
+  height: var(--tb-right-btn);
   border-radius: 999px;
   object-fit: cover;
   background: #e5e7eb;
@@ -323,8 +323,8 @@
 
 /* ✅ 이미지 없을 때 이니셜 */
 .tbAvatarFallback{
-  width: 58px;
-  height: 58px;
+  width: var(--tb-right-btn);
+  height: var(--tb-right-btn);
   border-radius: 999px;
   background: #e8f5ea;
   color: #1f6f56;

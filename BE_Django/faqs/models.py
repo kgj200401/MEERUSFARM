@@ -1,5 +1,6 @@
 from django.db import models
 from django.conf import settings
+import uuid
 
 
 class FAQ(models.Model):
@@ -35,9 +36,15 @@ class ChatMessage(models.Model):
     session = models.ForeignKey(ChatSession, on_delete=models.CASCADE, related_name="messages")
     role = models.CharField(max_length=20, choices=ROLE_CHOICES)
     content = models.TextField()
+    public_id = models.CharField(max_length=40, unique=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         indexes = [
             models.Index(fields=["session", "-created_at"]),
         ]
+
+    def save(self, *args, **kwargs):
+        if not self.public_id:
+            self.public_id = f"msg_{uuid.uuid4().hex}"
+        super().save(*args, **kwargs)

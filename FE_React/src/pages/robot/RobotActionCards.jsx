@@ -8,12 +8,12 @@ export default function RobotActionCards({ robot, onAutoMode, onReturn, onStop }
           <div className="raTitle">작동 중</div>
           <div className="raSub">병충해 순찰</div>
           <div className="raBattery">
-            <Battery size={16} />
+            <Battery size={24} />
             <span>30%</span>
           </div>
         </div>
         <div className="raIconWrap raIconGreen">
-          <PlayCircle size={24} />
+          <PlayCircle size={36} />
         </div>
       </div>
 
@@ -25,7 +25,7 @@ export default function RobotActionCards({ robot, onAutoMode, onReturn, onStop }
           <div className="raSmall">{robot?.name}</div>
         </div>
         <div className="raIconWrap raIconBlue">
-          <Clock3 size={24} />
+          <Clock3 size={36} />
         </div>
       </button>
 
@@ -36,7 +36,7 @@ export default function RobotActionCards({ robot, onAutoMode, onReturn, onStop }
           <div className="raSub">충전 스테이션</div>
         </div>
         <div className="raIconWrap raIconYellow">
-          <Home size={24} />
+          <Home size={36} />
         </div>
       </button>
 
@@ -47,7 +47,7 @@ export default function RobotActionCards({ robot, onAutoMode, onReturn, onStop }
           <div className="raSub">즉시 중단</div>
         </div>
         <div className="raIconWrap raIconRed">
-          <TriangleAlert size={24} />
+          <TriangleAlert size={36} />
         </div>
       </button>
     </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import "./farmpage.css";
 import "../dashboard/dashboard.css";
 import FarmHeader from "./FarmHeader";
@@ -94,10 +94,25 @@ function getFarmMetricValue(env, metricKey) {
   }
 }
 
-function AllFarmStatusPanel({ farms, metricKey, onSelectFarm }) {
+function AllFarmStatusPanel({
+  farms,
+  metricKey,
+  focusedFarmId,
+  onFocusFarm,
+  onOpenFarm,
+}) {
   const unit = unitOf(metricKey);
   return (
-    <div className="panel sectorPanel farmStatusPanel">
+    <div
+      className="panel sectorPanel farmStatusPanel"
+      onClick={(e) => {
+        const target = e.target;
+        if (!(target instanceof Element)) return;
+        if (target.closest(".farmStatusItem")) return;
+        if (target.closest(".sectorMetricIconBtn")) return;
+        onFocusFarm?.(null);
+      }}
+    >
       <div className="panelHeader">
         <div className="panelTitle">{"\ub18d\uc7a5 \ubcc4 \uc0c1\ud0dc"}</div>
       </div>
@@ -115,12 +130,20 @@ function AllFarmStatusPanel({ farms, metricKey, onSelectFarm }) {
             const displayValue = hasMetric
               ? (metricKey === "npk" ? formatNpkRatioTwo(env.NPK ?? env.npk ?? env.soilNpk) : formatSig(metricValue, 4))
               : "-";
+            const isActive = focusedFarmId === farm.id;
+            const cellClass = colorByMetric(metricKey, valueForColor);
             return (
               <button
                 key={farm.id}
                 type="button"
-                className="farmStatusItem"
-                onClick={() => onSelectFarm?.(farm.id)}
+                className={`farmStatusItem ${isActive ? `active ${cellClass}` : ""}`}
+                onClick={() => {
+                  if (isActive) {
+                    onOpenFarm?.(farm.id);
+                    return;
+                  }
+                  onFocusFarm?.(farm.id);
+                }}
                 title={farm.name || `Farm ${farm.id}`}
               >
                 <div className="farmStatusName">{farm.name || `Farm ${farm.id}`}</div>
@@ -138,6 +161,7 @@ function AllFarmStatusPanel({ farms, metricKey, onSelectFarm }) {
 
 export default function FarmPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [farms, setFarms] = useState([]);
   const [selectedFarmId, setSelectedFarmId] = useState(null);
   const [selectedSector, setSelectedSector] = useState(null);
@@ -147,6 +171,7 @@ export default function FarmPage() {
   const [sectorEnvMap, setSectorEnvMap] = useState({});
   const [farmLogs, setFarmLogs] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [allFarmFocusId, setAllFarmFocusId] = useState(null);
 
   const [addFarmOpen, setAddFarmOpen] = useState(false);
   const [addFarmForm, setAddFarmForm] = useState({
@@ -174,7 +199,11 @@ export default function FarmPage() {
           environment: f.environment || {},
         }));
         setFarms(normalized);
-        setSelectedFarmId(normalized[0]?.id || null);
+        const fromState = location.state?.farmId;
+        const nextId = fromState && normalized.some((f) => String(f.id) === String(fromState))
+          ? fromState
+          : normalized[0]?.id || null;
+        setSelectedFarmId(nextId);
       } catch {
         if (mounted) setFarms([]);
       } finally {
@@ -185,7 +214,7 @@ export default function FarmPage() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [location.state?.farmId]);
 
   useEffect(() => {
     const handleOutsideSectorClick = (event) => {
@@ -204,6 +233,7 @@ export default function FarmPage() {
     if (selectedFarmId === "ALL") {
       setSectorEnvMap({});
       setFarmLogs([]);
+      setAllFarmFocusId(null);
       return;
     }
     let mounted = true;
@@ -354,7 +384,9 @@ export default function FarmPage() {
                 <AllFarmStatusPanel
                   farms={farms}
                   metricKey={metricKey}
-                  onSelectFarm={(id) => {
+                  focusedFarmId={allFarmFocusId}
+                  onFocusFarm={(id) => setAllFarmFocusId(id)}
+                  onOpenFarm={(id) => {
                     setSelectedFarmId(id);
                     setSelectedSector(null);
                   }}

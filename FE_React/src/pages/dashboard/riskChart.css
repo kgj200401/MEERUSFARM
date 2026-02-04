@@ -89,6 +89,13 @@
   padding-top: 60px;
 }
 
+.rkChart-all{
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 10px;
+  justify-content: flex-start;
+}
+
 .rkBarWrap{
   display:flex;
   flex-direction:column;
@@ -99,6 +106,10 @@
   position:relative;
 
   z-index:1;
+}
+
+.rkChart-all .rkBarWrap{
+  flex: 0 0 110px;
 }
 
 
@@ -170,6 +181,44 @@
   color:#334155;
   font-weight:600;
 }
+
+.rkGauge{
+  --pct: 0;
+  width: 200px;
+  height: 100px;
+  position: relative;
+  overflow: hidden;
+  align-self: center;
+}
+
+.rkGauge::before{
+  content: "";
+  position: absolute;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 180deg,
+    var(--gauge-color, #22c55e) 0 calc(var(--pct) * 0.5%),
+    #e5e7eb 0 50%,
+    transparent 0 100%
+  );
+  transform: rotate(-90deg);
+  top: 0;
+  left: 0;
+}
+
+.rkGauge::after{
+  content: "";
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: #fff;
+  top: 30px;
+  left: 30px;
+}
+
 
 
 .rkNavIcon{

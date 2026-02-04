@@ -134,10 +134,9 @@ export default function FarmRight({
   );
 
   const { rows, cols } = useMemo(() => {
-    const safeMaxRows = Number(maxRows) > 0 ? Number(maxRows) : null;
-    const safeMaxCols = Number(maxCols) > 0 ? Number(maxCols) : null;
-
     const keys = Object.keys(sectorEnvMap || {});
+    if (!keys.length) return { rows: [], cols: [] };
+
     const rowSet = new Set();
     const colSet = new Set();
 
@@ -147,38 +146,21 @@ export default function FarmRight({
       if (c) colSet.add(c);
     }
 
-    const derivedRows = rowSet.size
-      ? Array.from(rowSet).sort((a, b) => String(a).localeCompare(String(b)))
-      : [];
+    const derivedRows = Array.from(rowSet).sort((a, b) => String(a).localeCompare(String(b)));
+    const derivedCols = Array.from(colSet)
+      .sort((a, b) => {
+        const na = Number(a);
+        const nb = Number(b);
+        if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
+        return String(a).localeCompare(String(b));
+      })
+      .map((c) => {
+        const n = Number(c);
+        return Number.isFinite(n) ? n : c;
+      });
 
-    const derivedCols = colSet.size
-      ? Array.from(colSet)
-        .sort((a, b) => {
-          const na = Number(a);
-          const nb = Number(b);
-          if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
-          return String(a).localeCompare(String(b));
-        })
-        .map((c) => {
-          const n = Number(c);
-          return Number.isFinite(n) ? n : c;
-        })
-      : [];
-
-    const minRows = ROWS.length;
-    const minCols = Math.max(COLS.length, 5);
-    const rowCount = safeMaxRows
-      ? Math.max(safeMaxRows, derivedRows.length || 0, minRows)
-      : Math.max(derivedRows.length || 0, minRows);
-    const colCount = safeMaxCols
-      ? Math.max(safeMaxCols, derivedCols.length || 0, minCols)
-      : Math.max(derivedCols.length || 0, minCols);
-
-    const nextRows = Array.from({ length: rowCount }, (_, i) => rowLabelFromNumber(i + 1));
-    const nextCols = Array.from({ length: colCount }, (_, i) => i + 1);
-
-    return { rows: nextRows, cols: nextCols };
-  }, [sectorEnvMap, maxRows, maxCols]);
+    return { rows: derivedRows, cols: derivedCols };
+  }, [sectorEnvMap]);
 
   useLayoutEffect(() => {
     const gridEl = gridRef.current;
@@ -213,6 +195,15 @@ export default function FarmRight({
     }
     return `var(--sector-label-width) repeat(${count}, minmax(var(--sector-col-width), 1fr))`;
   }, [cols.length, gridMetrics.colWidth]);
+
+  const getRowTemplateColumns = (count) => {
+    const safeCount = count || 1;
+    if (gridMetrics.colWidth) {
+      const labelWidth = gridMetrics.labelWidth || 44;
+      return `${labelWidth}px repeat(${safeCount}, ${gridMetrics.colWidth}px)`;
+    }
+    return `var(--sector-label-width) repeat(${safeCount}, minmax(var(--sector-col-width), 1fr))`;
+  };
 
   const gridMinWidth = useMemo(() => {
     const count = cols.length || 1;
@@ -264,11 +255,14 @@ export default function FarmRight({
             ))}
           </div>
 
-          {rows.map((r) => (
-            <div key={r} className="sectorRow" style={{ gridTemplateColumns }}>
+          {rows.map((r) => {
+            const rowCols = cols.filter((c) => sectorEnvMap?.[`${r}-${c}`]);
+            const rowTemplate = getRowTemplateColumns(rowCols.length);
+            return (
+            <div key={r} className="sectorRow" style={{ gridTemplateColumns: rowTemplate }}>
               <div className="sectorRowLabel">{r}</div>
 
-              {cols.map((c) => {
+              {rowCols.map((c) => {
                 const key = `${r}-${c}`;
                 const env = sectorEnvMap?.[key] ?? null;
                 const value = env?.[metricKey];
@@ -309,7 +303,7 @@ export default function FarmRight({
                 );
               })}
             </div>
-          ))}
+          )})}
         </div>
       </div>
       )}

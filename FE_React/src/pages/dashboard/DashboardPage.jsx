@@ -29,6 +29,7 @@ import {
   fetchSectors,
   fetchFarmLogs,
   fetchRobotsByFarm,
+  fetchRobotLogs,
   fetchRobotSchedules,
   fetchSectorPhotos,
   robotActionPause,
@@ -37,7 +38,7 @@ import {
 } from "../../lib/dataApi";
 import useTabPager from "../../components/common/useTabPager";
 import RobotModal from "../robot/RobotModal";
-import { buildSectorEnvMap, normalizeNpk, normalizeNpkObj } from "../../lib/farmUtils";
+import { buildSectorEnvMap, normalizeNpk, normalizeNpkObj, rowLabelFromNumber } from "../../lib/farmUtils";
 
 
 
@@ -76,6 +77,12 @@ function formatNpkRatioTwo(value) {
     return String(clamped).padStart(2, "0");
   };
   return `${fmt(n)}:${fmt(p)}:${fmt(k)}%`;
+}
+
+function formatLogDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toISOString().slice(0, 16).replace("T", " ");
 }
 
 function unitOf(metricKey) {
@@ -172,13 +179,15 @@ function aggregateEnvFromFarms(farms) {
   return { pest, temp, humid, ph, light, npk };
 }
 
-function AllFarmStatusPanel({
-  farms,
-  metricKey,
-  metricOptions,
-  onMetricChange,
-  onSelectFarm,
-}) {
+  function AllFarmStatusPanel({
+    farms,
+    metricKey,
+    metricOptions,
+    onMetricChange,
+    focusedFarmId,
+    onFocusFarm,
+    onOpenFarm,
+  }) {
   const unit = unitOf(metricKey);
   const metricIcons = {
     pest: Bug,
@@ -190,7 +199,16 @@ function AllFarmStatusPanel({
   };
 
   return (
-    <div className="panel sectorPanel farmStatusPanel">
+    <div
+      className="panel sectorPanel farmStatusPanel"
+      onClick={(e) => {
+        const target = e.target;
+        if (!(target instanceof Element)) return;
+        if (target.closest(".farmStatusItem")) return;
+        if (target.closest(".sectorMetricIconBtn")) return;
+        onFocusFarm?.(null);
+      }}
+    >
       <div className="panelHeader">
         <div className="panelTitle">{"\ub18d\uc7a5 \ubcc4 \uc0c1\ud0dc"}</div>
         {metricOptions?.length ? (
@@ -216,26 +234,41 @@ function AllFarmStatusPanel({
       {farms.length === 0 ? (
         <div className="sectorEmpty">{"\ub18d\uc7a5 \ub370\uc774\ud130\uac00 \uc5c6\uc2b5\ub2c8\ub2e4."}</div>
       ) : (
-        <div className="farmStatusList">
-          {farms.map((farm) => {
-            const env = farm.environment || {};
-            const metricValue = getFarmMetricValue(env, metricKey);
-            const valueForColor = metricKey === "npk" ? normalizeNpk(env.NPK ?? env.npk ?? env.soilNpk) : metricValue;
-            const hasMetric = metricKey === "npk"
-              ? valueForColor !== null && valueForColor !== undefined
-              : Number.isFinite(Number(metricValue));
-            const displayValue = hasMetric
-              ? (metricKey === "npk" ? getFarmNpkDisplay(env) : formatSig(metricValue, 4))
-              : "-";
-            return (
-              <button
-                key={farm.id}
-                type="button"
-                className="farmStatusItem"
-                onClick={() => onSelectFarm?.(farm.id)}
-                title={farm.name || `Farm ${farm.id}`}
-              >
-                <div className="farmStatusName">{farm.name || `Farm ${farm.id}`}</div>
+          <div
+            className="farmStatusList"
+            onClick={(e) => {
+              const target = e.target;
+              if (target instanceof Element && target.closest(".farmStatusItem")) return;
+              onFocusFarm?.(null);
+            }}
+          >
+            {farms.map((farm) => {
+              const env = farm.environment || {};
+              const metricValue = getFarmMetricValue(env, metricKey);
+              const valueForColor = metricKey === "npk" ? normalizeNpk(env.NPK ?? env.npk ?? env.soilNpk) : metricValue;
+              const hasMetric = metricKey === "npk"
+                ? valueForColor !== null && valueForColor !== undefined
+                : Number.isFinite(Number(metricValue));
+              const displayValue = hasMetric
+                ? (metricKey === "npk" ? getFarmNpkDisplay(env) : formatSig(metricValue, 4))
+                : "-";
+              const isActive = focusedFarmId === farm.id;
+              const cellClass = colorByMetric(metricKey, valueForColor);
+              return (
+                <button
+                  key={farm.id}
+                  type="button"
+                  className={`farmStatusItem ${isActive ? `active ${cellClass}` : ""}`}
+                  onClick={() => {
+                    if (isActive) {
+                      onOpenFarm?.(farm.id);
+                      return;
+                    }
+                    onFocusFarm?.(farm.id);
+                  }}
+                  title={farm.name || `Farm ${farm.id}`}
+                >
+                  <div className="farmStatusName">{farm.name || `Farm ${farm.id}`}</div>
                 <div className={`farmStatusValue ${colorByMetric(metricKey, valueForColor)}`}>
                   {displayValue}{hasMetric ? unit : ""}
                 </div>
@@ -306,6 +339,7 @@ export default function DashboardPage() {
   const [reportData, setReportData] = useState([]);
   const [metrics, setMetrics] = useState([]);
   const [logs, setLogs] = useState([]);
+  const [allFarmFocusId, setAllFarmFocusId] = useState(null);
 
   const [allRobots, setAllRobots] = useState([]);
   const [carouselIndex, setCarouselIndex] = useState(0);
@@ -406,6 +440,17 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!selectedFarmId) return;
     let mounted = true;
+    const buildSectorNameMap = (sectors) => {
+      const map = new Map();
+      sectors.forEach((s) => {
+        const id = s.sectorId || s.id;
+        const rowLabel = rowLabelFromNumber(s.row);
+        const col = s.col ?? s.column;
+        const label = rowLabel && col ? `${rowLabel}-${col}` : s.name || `Sector ${id}`;
+        if (id) map.set(id, label);
+      });
+      return map;
+    };
     const loadAllReports = async () => {
       try {
         if (farms.length === 0) {
@@ -422,29 +467,30 @@ export default function DashboardPage() {
           })
         );
         const map = new Map();
-        chunks.forEach((res) => {
+        chunks.forEach((res, idx) => {
           const list = res?.reports || [];
+          const farm = farms[idx];
           list.forEach((r) => {
             const key = reportDateKey(r);
             if (!key) return;
             const value = reportRiskValue(r);
             if (value === null) return;
-            const current = map.get(key) || { sum: 0, count: 0 };
-            current.sum += value;
-            current.count += 1;
-            map.set(key, current);
+            const level = toRiskLevel(value);
+            const mapKey = `${farm.id}|${key}`;
+            const current = map.get(mapKey);
+            const nextValue = current ? Math.max(current.value, level) : level;
+            map.set(mapKey, {
+              label: farm.name,
+              farmId: farm.id,
+              farmName: farm.name,
+              createdAt: key,
+              value: nextValue,
+            });
           });
         });
-        const list = Array.from(map.entries())
-          .map(([key, agg]) => {
-            const avg = agg.count ? agg.sum / agg.count : 0;
-            return {
-              label: key,
-              createdAt: key,
-              value: toRiskLevel(avg),
-            };
-          })
-          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        const list = Array.from(map.values()).sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
         if (mounted) setReportData(list);
       } catch {
         if (mounted) setReportData([]);
@@ -452,8 +498,94 @@ export default function DashboardPage() {
     };
     if (selectedFarmId === "ALL") {
       setSectorEnvMap({});
-      setLogs([]);
       loadAllReports();
+      const loadAllLogs = async () => {
+        try {
+          if (farms.length === 0) {
+            if (mounted) setLogs([]);
+            return;
+          }
+          const chunks = await Promise.all(
+            farms.map(async (farm) => {
+              const [sectorRes, farmLogsRes, robotsRes, reportsRes] = await Promise.all([
+                fetchSectors(farm.id),
+                fetchFarmLogs(farm.id),
+                fetchRobotsByFarm(farm.id),
+                fetchReportsByFarm(farm.id),
+              ]);
+              const sectors = sectorRes?.sectors || [];
+              const sectorNameMap = buildSectorNameMap(sectors);
+              const farmLogs = farmLogsRes?.logs || [];
+              const farmItems = farmLogs.map((l) => {
+                const createdAt = l.createdAt || l.create_time || l.created_at;
+                const ts = new Date(createdAt || 0).getTime();
+                return {
+                  id: `farm-${farm.id}-${l.logId || l.id || Math.random()}`,
+                  title: l.title || "농장 로그",
+                  sourceType: "농장",
+                  sourceName: farm.name,
+                  category: l.type || l.category || "농장",
+                  sector: l.sectorId ? sectorNameMap.get(l.sectorId) || "전체" : "전체",
+                  date: formatLogDate(createdAt),
+                  ts,
+                };
+              });
+              const robots = robotsRes?.robots || [];
+              const robotLogChunks = await Promise.all(
+                robots.map(async (r) => {
+                  try {
+                    const res = await fetchRobotLogs(r.robotId || r.id);
+                    const logs = res?.logs || [];
+                    return logs.map((l) => {
+                      const createdAt = l.createdAt || l.create_time || l.created_at;
+                      const ts = new Date(createdAt || 0).getTime();
+                      return {
+                        id: `robot-${r.robotId || r.id}-${l.logId || l.id || Math.random()}`,
+                        title: l.title || "로봇 로그",
+                        sourceType: "로봇",
+                        sourceName: r.name || r.SN || `Robot ${r.robotId || r.id}`,
+                        category: l.type || l.category || "로봇",
+                        sector: "전체",
+                        date: formatLogDate(createdAt),
+                        ts,
+                      };
+                    });
+                  } catch {
+                    return [];
+                  }
+                })
+              );
+              const reportLogs = (reportsRes?.reports || []).map((r) => {
+                const createdAt = r.createdAt || r.create_time || r.createTime;
+                const ts = new Date(createdAt || 0).getTime();
+                return {
+                  id: `report-${farm.id}-${r.reportId || r.id || Math.random()}`,
+                  title: `${farm.name} 리포트`,
+                  sourceType: "리포트",
+                  sourceName: farm.name,
+                  category: "리포트",
+                  sector: "전체",
+                  date: formatLogDate(createdAt),
+                  ts,
+                };
+              });
+              return [...farmItems, ...robotLogChunks.flat(), ...reportLogs];
+            })
+          );
+          const combined = chunks
+            .flat()
+            .filter((item) => Number.isFinite(item.ts))
+            .sort((a, b) => b.ts - a.ts)
+            .slice(0, 8);
+          if (mounted) setLogs(combined);
+        } catch {
+          if (mounted) setLogs([]);
+        }
+      };
+      loadAllLogs();
+      return () => {
+        mounted = false;
+      };
     }
     const load = async () => {
       try {
@@ -463,20 +595,51 @@ export default function DashboardPage() {
         if (!mounted) return;
         setSectorEnvMap(map);
 
+        const sectorNameMap = buildSectorNameMap(sectors);
+        const farm = farms.find((f) => f.id === selectedFarmId);
         const logsRes = await fetchFarmLogs(selectedFarmId);
         const farmLogs = logsRes?.logs || [];
-        const logItems = farmLogs.slice(0, 5).map((l) => ({
-          id: l.logId || l.id,
-          title: l.title,
-          tag: l.type || l.category || "농장",
-          date: (l.createdAt || "").toString().replace("T", " ").slice(0, 10),
-          status: l.progressionRate > 70 ? "bad" : l.progressionRate > 30 ? "warn" : "ok",
-        }));
-        setLogs(logItems);
+        const farmLogItems = farmLogs.map((l) => {
+          const createdAt = l.createdAt || l.create_time || l.created_at;
+          const ts = new Date(createdAt || 0).getTime();
+          return {
+            id: `farm-${l.logId || l.id || Math.random()}`,
+            title: l.title || "농장 로그",
+            sourceType: "농장",
+            sourceName: farm?.name || "농장",
+            category: l.type || l.category || "농장",
+            sector: l.sectorId ? sectorNameMap.get(l.sectorId) || "전체" : "전체",
+            date: formatLogDate(createdAt),
+            ts,
+          };
+        });
 
-        const farm = farms.find((f) => f.id === selectedFarmId);
         const robotRes = await fetchRobotsByFarm(selectedFarmId);
         const robots = robotRes?.robots || [];
+        const robotLogChunks = await Promise.all(
+          robots.map(async (r) => {
+            try {
+              const res = await fetchRobotLogs(r.robotId || r.id);
+              const logs = res?.logs || [];
+              return logs.map((l) => {
+                const createdAt = l.createdAt || l.create_time || l.created_at;
+                const ts = new Date(createdAt || 0).getTime();
+                return {
+                  id: `robot-${r.robotId || r.id}-${l.logId || l.id || Math.random()}`,
+                  title: l.title || "로봇 로그",
+                  sourceType: "로봇",
+                  sourceName: r.name || r.SN || `Robot ${r.robotId || r.id}`,
+                  category: l.type || l.category || "로봇",
+                  sector: "전체",
+                  date: formatLogDate(createdAt),
+                  ts,
+                };
+              });
+            } catch {
+              return [];
+            }
+          })
+        );
         const scheduleChunks = await Promise.all(
           robots.map(async (r) => {
             const res = await fetchRobotSchedules(r.robotId || r.id);
@@ -496,9 +659,28 @@ export default function DashboardPage() {
           })
         );
 
-
         const reportsRes = await fetchReportsByFarm(selectedFarmId);
         const list = reportsRes?.reports || [];
+        const reportLogItems = list.map((r) => {
+          const createdAt = r.createdAt || r.create_time || r.createTime;
+          const ts = new Date(createdAt || 0).getTime();
+          return {
+            id: `report-${r.reportId || r.id || Math.random()}`,
+            title: `${farm?.name || "농장"} 리포트`,
+            sourceType: "리포트",
+            sourceName: farm?.name || "농장",
+            category: "리포트",
+            sector: "전체",
+            date: formatLogDate(createdAt),
+            ts,
+          };
+        });
+        const combinedLogs = [...farmLogItems, ...robotLogChunks.flat(), ...reportLogItems]
+          .filter((item) => Number.isFinite(item.ts))
+          .sort((a, b) => b.ts - a.ts)
+          .slice(0, 8);
+        setLogs(combinedLogs);
+
         const parsed = list
           .map((r) => {
             const dateValue = reportDateKey(r);
@@ -579,7 +761,22 @@ export default function DashboardPage() {
     if (!selectedFarmId) return;
     if (selectedFarmId === "ALL") {
       const allEnv = aggregateEnvFromFarms(farms);
-      setMetrics(buildMetricItems(allEnv));
+      const focusedFarm = allFarmFocusId ? farms.find((f) => f.id === allFarmFocusId) : null;
+      const focusedEnv = focusedFarm?.environment || null;
+      if (focusedEnv) {
+        setMetrics(
+          buildMetricItems({
+            pest: focusedEnv.pest,
+            temp: focusedEnv.totalTemperature ?? focusedEnv.temperature,
+            humid: focusedEnv.totalHumidity ?? focusedEnv.humidity,
+            npk: focusedEnv.NPK,
+            ph: focusedEnv.pH,
+            light: focusedEnv.illumination ?? focusedEnv.light,
+          })
+        );
+      } else {
+        setMetrics(buildMetricItems(allEnv));
+      }
       return;
     }
     const farm = farms.find((f) => f.id === selectedFarmId);
@@ -603,7 +800,13 @@ export default function DashboardPage() {
           light: farmEnv.illumination,
         };
     setMetrics(buildMetricItems(activeEnv));
-  }, [selectedFarmId, farms, selectedSector, sectorEnvMap]);
+  }, [selectedFarmId, farms, selectedSector, sectorEnvMap, allFarmFocusId]);
+
+  useEffect(() => {
+    if (selectedFarmId !== "ALL") {
+      setAllFarmFocusId(null);
+    }
+  }, [selectedFarmId]);
 
   const farmRobots = useMemo(() => {
     if (!selectedFarmId) return [];
@@ -835,7 +1038,12 @@ export default function DashboardPage() {
                 metricKey={metricKey}
                 metricOptions={metricOptions}
                 onMetricChange={setMetricKey}
-                onSelectFarm={(id) => setSelectedFarmId(id)}
+                focusedFarmId={allFarmFocusId}
+                onFocusFarm={(id) => setAllFarmFocusId(id)}
+                onOpenFarm={(id) => {
+                  if (!id) return;
+                  navigate("/farm", { state: { farmId: id } });
+                }}
               />
             ) : (
               <FarmRight
@@ -858,7 +1066,7 @@ export default function DashboardPage() {
               />
             )}
 
-          <RiskChart title="병해충 위험도" reports={reportData} rangeLabel="7 Days" allMode={isAllSelected} />
+          <RiskChart title="병해충 위험도" reports={reportData} rangeLabel="7 Days" allMode={isAllSelected} farms={farms} />
           </div>
 
       <div className="dashRowBottom">

@@ -139,9 +139,20 @@ class RobotScheduleView(APIView):
             robot=robot,
             mode=serializer.validated_data.get("mode"),
             time=time_value,
+            repeat_type=serializer.validated_data.get("repeat_type") or "DAILY",
         )
         out = ScheduleSerializer(schedule)
         return Response({"message": "Success", "scheduleId": schedule.id, "schedule": out.data}, status=status.HTTP_201_CREATED)
+
+
+class RobotScheduleDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, robot_id: int, schedule_id: int):
+        robot = _get_robot(request, robot_id)
+        schedule = get_object_or_404(Schedule, id=schedule_id, robot=robot)
+        schedule.delete()
+        return Response({"message": "Success", "scheduleId": schedule_id}, status=status.HTTP_200_OK)
 
 
 class RobotActionPauseView(APIView):

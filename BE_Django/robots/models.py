@@ -38,9 +38,11 @@ class RobotSetting(models.Model):
 
 
 class Schedule(models.Model):
+    REPEAT_CHOICES = (("DAILY", "DAILY"), ("ONCE", "ONCE"))
     robot = models.ForeignKey(Robot, on_delete=models.CASCADE, related_name="schedules")
     mode = models.CharField(max_length=30)  # patrolMode 등
     time = models.DateTimeField()
+    repeat_type = models.CharField(max_length=10, choices=REPEAT_CHOICES, default="DAILY")
 
     class Meta:
         indexes = [

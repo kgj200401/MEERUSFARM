@@ -1,7 +1,7 @@
 /* ===== Layout ===== */
 .farmPage{
   width: 100%;
-  padding: -5px 18px 18px;
+  padding: 0 0 18px;
   min-height: auto; /* 중요 */
 
 }
@@ -9,14 +9,14 @@
 
 .farmShell{
   display: grid;
-  grid-template-columns: 90px 1fr;
+  grid-template-columns: 108px 1fr;
   gap: 16px;
   align-items: stretch;
 }
 
 .farmLayout{
   display: grid;
-  grid-template-columns: 320px 1fr;
+  grid-template-columns: 384px 1fr;
   gap: 16px;
 
   /* ✅ 핵심: child의 height:100%가 먹도록 부모에 높이 부여 */
@@ -34,8 +34,8 @@
   flex-direction: column;
   align-items:flex-start;
   justify-content:flex-start;
-  width: 90px;
-  max-width: 90px;
+  width: 108px;
+  max-width: 108px;
 }
 .farmTabs{
   display:flex;
@@ -49,11 +49,11 @@
   border:1px solid #e2e7f0;
   background:#ffffff;
   border-radius:999px;
-  width: 64px;
-  height: 64px;
+  width: 84px;
+  height: 84px;
   padding: 0 10px;
   font-weight:1000;
-  font-size: 16px;
+  font-size: 24px;
   color:#1f2a44;
   cursor:pointer;
 }
@@ -75,8 +75,8 @@
   padding: 6px 0 4px 8px;
 }
 .farmToolBtn{
-  width: 64px;
-  height: 64px;
+  width: 84px;
+  height: 84px;
   border-radius: 999px;
   border:1px solid #e2e7f0;
   background:#ffffff;
@@ -87,8 +87,8 @@
   cursor:pointer;
 }
 .farmToolBtn svg{
-  width:26px;
-  height:26px;
+  width:30px;
+  height:30px;
   display:block;
 }
 .farmToolBtn:hover{ background:#f8fafc; }
@@ -117,7 +117,7 @@
 .metricCards{
   display: flex;
   flex-direction: column;
-  gap: 17px;
+  gap: 8px;
   margin-top: 22px;
   padding-bottom: 11px;
 }
@@ -125,7 +125,7 @@
   border: 1px solid #e2e8f0;
   background: #ffffff;
   border-radius: 18px;
-  padding: 16px 18px;
+  padding: 22px 18px;
   width: 100%;
   min-width: 0;
   display: flex;
@@ -133,7 +133,8 @@
   gap: 16px;
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
-  margin: 8px;
+  margin: 4px;
+  min-height: 96px;
 }
 .metricCard:hover{
   transform: translateY(-1px);
@@ -152,12 +153,12 @@
   background: #ffffff;
 }
 .metricCard .metricTitle{
-  font-size: 13px;
+  font-size: 26px;
   font-weight: 900;
   color: #64748b;
 }
 .metricCard .metricValue{
-  font-size: 22px;
+  font-size: 29px;
   font-weight: 1000;
   color: #0f172a;
 }
@@ -185,14 +186,15 @@
   background: #ffffff;
   color: #575a5f;
   border-radius: 18px;
-  padding: 18px 20px;
+  padding: 22px 18px;
   display: flex;
   align-items: center;
   gap: 16px;
+  min-height: 96px;
 }
 .robotLocationIcon{
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   border-radius: 999px;
   background: #f1f5f9;
   color: #6b7280;
@@ -206,12 +208,12 @@
   gap: 6px;
 }
 .robotLocationLabel{
-  font-size: 14px;
+  font-size: 26px;
   font-weight: 900;
   color: #94a3b8;
 }
 .robotLocationTitle{
-  font-size: 22px;
+  font-size: 29px;
   font-weight: 1000;
   color: #0f172a;
 }

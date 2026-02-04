@@ -37,7 +37,8 @@ export default function Topbar({ user }) {
   const searchInputRef = useRef(null);
 
   const displayName = user?.name || user?.username || "User";
-  const role = user?.role || "Admin";
+  const roleRaw = String(user?.role || "Admin").toLowerCase();
+  const role = roleRaw === "admin" ? "관리자" : "농장주";
   const avatarUrl = user?.profileImageUrl || user?.profile_image || user?.avatarUrl || "";
 
   const initials = displayName
@@ -51,13 +52,12 @@ export default function Topbar({ user }) {
   const isStaff = !!(user?.is_staff || user?.isStaff);
   const navItems = useMemo(
     () => [
-      { key: "dashboard", label: "Dashboard", Icon: LayoutDashboard, path: "/dashboard" },
-      { key: "robot", label: "Robot", Icon: Bot, path: "/robot" },
-      { key: "farm", label: "Farm", Icon: Sprout, path: "/farm" },
-      { key: "report", label: "Report", Icon: FileText, path: "/report" },
+      { key: "dashboard", label: "대시보드", Icon: LayoutDashboard, path: "/dashboard" },
+      { key: "robot", label: "로봇", Icon: Bot, path: "/robot" },
+      { key: "farm", label: "농장", Icon: Sprout, path: "/farm" },
+      { key: "report", label: "리포트", Icon: FileText, path: "/report" },
       { key: "faq", label: "FAQ", Icon: HelpCircle, path: "/faq" },
-      { key: "settings", label: "Settings", Icon: Settings, path: "/settings" },
-      { key: "master", label: "Master", Icon: Shield, path: "/master", staffOnly: true },
+      { key: "master", label: "마스터", Icon: Shield, path: "/master", staffOnly: true },
     ].filter((item) => (item.staffOnly ? isStaff : true)),
     [isStaff]
   );

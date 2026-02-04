@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import "./farmDetail.css";
 import {
   fetchFarm,
@@ -7,7 +8,9 @@ import {
   updateFarm,
   updateFarmSetting,
   deleteFarm,
+  createSector,
 } from "../../lib/dataApi";
+import { rowLabelFromNumber } from "../../lib/farmUtils";
 
 export default function FarmDetailPage() {
   const navigate = useNavigate();
@@ -38,6 +41,8 @@ export default function FarmDetailPage() {
     autoNutrient: false,
   });
   const [loading, setLoading] = useState(false);
+  const [sectorForm, setSectorForm] = useState({ row: "", col: "" });
+  const [sectorSaving, setSectorSaving] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -57,15 +62,15 @@ export default function FarmDetailPage() {
           floors: data?.floors || 1,
         });
         setSettingForm({
-          soilTemperatureTarget: settingData?.soil_temperature_threshold?.target ?? "",
-          soilHumidityTarget: settingData?.soil_humidity_threshold?.target ?? "",
-          temperatureTarget: settingData?.temperature_threshold?.target ?? "",
-          humidityTarget: settingData?.humidity_threshold?.target ?? "",
-          illuminationTarget: settingData?.illumination_threshold?.target ?? "",
-          phTarget: settingData?.ph_threshold?.target ?? "",
-          npkN: settingData?.npk_threshold?.N ?? settingData?.npk_threshold?.n ?? "",
-          npkP: settingData?.npk_threshold?.P ?? settingData?.npk_threshold?.p ?? "",
-          npkK: settingData?.npk_threshold?.K ?? settingData?.npk_threshold?.k ?? "",
+          soilTemperatureTarget: settingData?.soil_temperature_threshold?.target ?? 0,
+          soilHumidityTarget: settingData?.soil_humidity_threshold?.target ?? 0,
+          temperatureTarget: settingData?.temperature_threshold?.target ?? 0,
+          humidityTarget: settingData?.humidity_threshold?.target ?? 0,
+          illuminationTarget: settingData?.illumination_threshold?.target ?? 0,
+          phTarget: settingData?.ph_threshold?.target ?? 0,
+          npkN: settingData?.npk_threshold?.N ?? settingData?.npk_threshold?.n ?? 0,
+          npkP: settingData?.npk_threshold?.P ?? settingData?.npk_threshold?.p ?? 0,
+          npkK: settingData?.npk_threshold?.K ?? settingData?.npk_threshold?.k ?? 0,
           autoWatering: !!settingData?.auto_watering,
           autoHvac: !!settingData?.auto_hvac,
           autoVentilation: !!settingData?.auto_ventilation,
@@ -95,6 +100,10 @@ export default function FarmDetailPage() {
     const { type, value, checked } = e.target;
     const next = type === "checkbox" ? checked : value;
     setSettingForm((prev) => ({ ...prev, [key]: next }));
+  };
+
+  const onSectorChange = (key) => (e) => {
+    setSectorForm((prev) => ({ ...prev, [key]: e.target.value }));
   };
 
   const toNum = (value) => {
@@ -146,6 +155,23 @@ export default function FarmDetailPage() {
     }
   };
 
+  const onAddSector = async () => {
+    if (!farmId || sectorSaving) return;
+    const rowNum = Number(sectorForm.row);
+    const colNum = Number(sectorForm.col);
+    if (!Number.isFinite(rowNum) || rowNum <= 0) return;
+    if (!Number.isFinite(colNum) || colNum <= 0) return;
+    setSectorSaving(true);
+    try {
+      const rowLabel = rowLabelFromNumber(rowNum) || String(rowNum);
+      const name = `${rowLabel}${colNum}`;
+      await createSector(farmId, { name, row: rowNum, col: colNum });
+      setSectorForm({ row: "", col: "" });
+    } finally {
+      setSectorSaving(false);
+    }
+  };
+
   const onDelete = async () => {
     if (!window.confirm("이 농장을 삭제할까요? 관련 섹터/데이터가 함께 삭제됩니다.")) return;
     try {
@@ -192,20 +218,16 @@ export default function FarmDetailPage() {
   return (
     <div className="detailPage">
       <div className="detailHeader">
-        <div>
+        <div className="detailTitleRow">
+          <button
+            type="button"
+            className="detailBackBtn"
+            onClick={() => navigate(-1)}
+            aria-label="뒤로가기"
+          >
+            <ArrowLeft size={20} />
+          </button>
           <div className="detailTitle">농장 상세</div>
-          <div className="detailSub">Farm ID: {farm.farmId || farm.id}</div>
-        </div>
-        <div className="detailActions">
-          <button type="button" className="detailGhost" onClick={() => navigate(-1)}>
-            뒤로가기
-          </button>
-          <button type="button" className="detailDanger" onClick={onDelete}>
-            삭제
-          </button>
-          <button type="button" className="detailPrimary" onClick={onSave}>
-            저장
-          </button>
         </div>
       </div>
 
@@ -234,6 +256,14 @@ export default function FarmDetailPage() {
                 <span>층(floors)</span>
                 <input type="number" min="1" value={form.floors} onChange={onChange("floors")} />
               </label>
+            </div>
+            <div className="detailCardActions">
+              <button type="button" className="detailDanger" onClick={onDelete}>
+                삭제
+              </button>
+              <button type="button" className="detailPrimary" onClick={onSave}>
+                저장
+              </button>
             </div>
           </div>
 
@@ -265,7 +295,6 @@ export default function FarmDetailPage() {
                 <strong>{env.pest ?? "-"}%</strong>
               </div>
             </div>
-            <div className="detailHint">환경 수치는 센서 측정값으로 저장 대상이 아닙니다.</div>
           </div>
         </div>
 
@@ -273,7 +302,6 @@ export default function FarmDetailPage() {
           <div className="detailCard detailSettingsCard">
             <div className="detailCardTitle">팜 셋팅</div>
             <div className="detailSettingsGroup">
-              <div className="detailSettingsTitle">목표 값</div>
               <div className="detailSettingsGrid">
                 <label className="detailField">
                   <span>온도</span>
@@ -332,8 +360,13 @@ export default function FarmDetailPage() {
                   <input type="number" value={settingForm.npkK} onChange={onSettingChange("npkK")} />
                 </label>
               </div>
+              <div className="detailSettingsSaveRow">
+                <button type="button" className="detailPrimary" onClick={onSave}>
+                  팜 셋팅 저장
+                </button>
+              </div>
             </div>
-            <div className="detailSettingsGroup">
+            <div className="detailSettingsGroup autoControl">
               <div className="detailSettingsTitle">자동 제어</div>
               <div className="detailToggleRow toneBlue">
                 <span>수동 물주기</span>
@@ -378,6 +411,22 @@ export default function FarmDetailPage() {
                   />
                   <span className="settingsToggleTrack" />
                 </label>
+              </div>
+            </div>
+            <div className="detailSettingsGroup">
+              <div className="detailSettingsTitle">섹터 추가</div>
+              <div className="detailSectorAddRow">
+                <div className="detailSectorPair">
+                  <span className="detailSectorLabel">행</span>
+                  <input type="number" min="1" value={sectorForm.row} onChange={onSectorChange("row")} />
+                </div>
+                <div className="detailSectorPair">
+                  <span className="detailSectorLabel">열</span>
+                  <input type="number" min="1" value={sectorForm.col} onChange={onSectorChange("col")} />
+                </div>
+                <button type="button" className="detailPrimary" onClick={onAddSector} disabled={sectorSaving}>
+                  추가
+                </button>
               </div>
             </div>
           </div>

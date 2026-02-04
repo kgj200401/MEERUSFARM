@@ -41,7 +41,7 @@ export default function RobotHeader({ robots, selectedRobotId, onChangeRobot, on
           +
         </button>
         <button type="button" className="robotToolBtn" onClick={onOpenDetail} title="로봇 디테일">
-          <Settings size={20} />
+          <Settings size={30} />
         </button>
       </div>
     </div>

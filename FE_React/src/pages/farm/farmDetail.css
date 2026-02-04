@@ -3,6 +3,13 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  --fd-title: 22px;
+  --fd-card-title: 30px;
+  --fd-label: 26px;
+  --fd-value: 24px;
+  --fd-hint: 24px;
+  --fd-button: 24px;
+  --fd-input-height: 50px;
 }
 
 .detailHeader{
@@ -12,16 +19,29 @@
   gap: 12px;
 }
 
-.detailTitle{
-  font-size: 22px;
-  font-weight: 900;
-  color: #0f172a;
+.detailTitleRow{
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.detailSub{
-  font-size: 13px;
-  color: #64748b;
-  margin-top: 4px;
+.detailBackBtn{
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #334155;
+}
+
+.detailTitle{
+  font-size: var(--fd-title);
+  font-weight: 900;
+  color: #0f172a;
 }
 
 .detailActions{
@@ -35,6 +55,7 @@
   border-radius: 10px;
   padding: 8px 12px;
   font-weight: 900;
+  font-size: var(--fd-button);
   cursor: pointer;
 }
 
@@ -45,6 +66,7 @@
   border-radius: 10px;
   padding: 8px 12px;
   font-weight: 900;
+  font-size: var(--fd-button);
   cursor: pointer;
 }
 
@@ -55,6 +77,7 @@
   border-radius: 10px;
   padding: 8px 12px;
   font-weight: 900;
+  font-size: var(--fd-button);
   cursor: pointer;
 }
 
@@ -84,7 +107,7 @@
 }
 
 .detailCardTitle{
-  font-size: 16px;
+  font-size: var(--fd-card-title);
   font-weight: 900;
   color: #0f172a;
   margin-bottom: 12px;
@@ -100,18 +123,22 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--fd-label);
   color: #64748b;
   font-weight: 800;
 }
 
-.detailField input{
-  height: 40px;
+.detailField input,
+.detailField select,
+.detailField textarea{
+  height: var(--fd-input-height);
+  min-height: var(--fd-input-height);
   border-radius: 10px;
   border: 1px solid #e5e7eb;
   padding: 0 10px;
   font-weight: 800;
   color: #0f172a;
+  font-size: var(--fd-value);
 }
 
 .detailStats{
@@ -125,22 +152,17 @@
   border-radius: 12px;
   padding: 10px 12px;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 12px;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fd-label);
   color: #64748b;
   font-weight: 900;
 }
 
 .detailStat strong{
   color: #0f172a;
-  font-size: 14px;
-}
-
-.detailHint{
-  margin-top: 10px;
-  font-size: 12px;
-  color: #94a3b8;
+  font-size: var(--fd-value);
+  margin-left: 0;
 }
 
 .detailSettingsCard{
@@ -154,8 +176,18 @@
   margin-top: 6px;
 }
 
+.detailSettingsGroup.autoControl{
+  display:grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.detailSettingsGroup.autoControl .detailSettingsTitle{
+  grid-column: 1 / -1;
+}
+
 .detailSettingsTitle{
-  font-size: 13px;
+  font-size: var(--fd-card-title);
   font-weight: 900;
   color:#1f2a44;
 }
@@ -166,6 +198,46 @@
   gap: 12px;
 }
 
+.detailSettingsSaveRow{
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.detailSectorAddRow{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 120px;
+  gap: 12px;
+  align-items: end;
+}
+
+.detailSectorPair{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.detailSectorPair span{
+  font-size: var(--fd-label);
+  font-weight: 800;
+  color: #64748b;
+}
+
+.detailSectorPair input{
+  height: var(--fd-input-height);
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  padding: 0 10px;
+  font-weight: 800;
+  color: #0f172a;
+  font-size: var(--fd-value);
+}
+
+.detailSectorAddRow .detailPrimary{
+  height: var(--fd-input-height);
+  padding: 0 12px;
+}
+
 .detailToggleRow{
   background:#f8fafc;
   border: 1px solid #eef1f5;
@@ -174,7 +246,7 @@
   display:flex;
   align-items:center;
   justify-content:space-between;
-  font-size: 12px;
+  font-size: var(--fd-label);
   font-weight: 900;
   color:#475467;
 }

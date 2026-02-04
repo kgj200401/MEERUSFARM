@@ -31,7 +31,7 @@ function formatDateKey(value) {
   return parsed.toISOString().slice(0, 10);
 }
 
-export default function RiskChart({ title, reports = [], allMode = false }) {
+export default function RiskChart({ title, reports = [], allMode = false, farms = [] }) {
   const [mode, setMode] = useState("day");
   const [cursor, setCursor] = useState(0);
 
@@ -45,6 +45,8 @@ export default function RiskChart({ title, reports = [], allMode = false }) {
           createdAt: createdAt || formatDateKey(r.label),
           value,
           summary: r.summary || "",
+          farmId: r.farmId,
+          farmName: r.farmName || r.label,
         };
       })
       .filter((r) => r.createdAt)
@@ -59,6 +61,12 @@ export default function RiskChart({ title, reports = [], allMode = false }) {
   useEffect(() => {
     setCursor(0);
   }, [normalizedReports]);
+
+  useEffect(() => {
+    if (!allMode) return;
+    setMode("day");
+    setCursor(0);
+  }, [allMode]);
 
   const viewDate = useMemo(() => {
     const current = new Date(baseDate);
@@ -78,11 +86,43 @@ export default function RiskChart({ title, reports = [], allMode = false }) {
     return map;
   }, [normalizedReports]);
 
+  const reportsByDateFarm = useMemo(() => {
+    const map = new Map();
+    normalizedReports.forEach((item) => {
+      if (!item.farmId) return;
+      const key = item.createdAt;
+      const farmMap = map.get(key) || new Map();
+      farmMap.set(item.farmId, item);
+      map.set(key, farmMap);
+    });
+    return map;
+  }, [normalizedReports]);
+
+  const levelColor = (level) => {
+    if (level >= 5) return "#ef4444";
+    if (level >= 4) return "#f97316";
+    if (level >= 3) return "#facc15";
+    if (level >= 2) return "#86efac";
+    return "#22c55e";
+  };
+
+  const toLevel = (value) => {
+    const num = Number(value);
+    if (!Number.isFinite(num)) return 1;
+    if (num >= 80) return 5;
+    if (num >= 60) return 4;
+    if (num >= 40) return 3;
+    if (num >= 20) return 2;
+    return 1;
+  };
+
   const dateLabel = mode === "week" ? formatWeek(viewDate) : formatDate(viewDate);
   const dayKey = formatDateKey(viewDate);
   const dayReport = reportsByDate.get(dayKey);
   const dayValue = dayReport?.value;
   const daySummary = dayReport?.summary;
+  const dayPct = clampPct(dayValue ?? 0);
+  const dayLevel = dayValue !== undefined ? toLevel(dayValue) : 0;
   const summaryText = daySummary?.trim()
     ? daySummary
     : "리포트 요약: 현재 데이터 기반으로 병해충 위험도를 모니터링 중입니다.";
@@ -105,54 +145,33 @@ export default function RiskChart({ title, reports = [], allMode = false }) {
 
   const allPoints = useMemo(() => {
     if (!allMode) return [];
-    const sorted = [...normalizedReports].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-    const last = sorted.slice(-7);
-    return last.map((r) => {
-      const d = new Date(r.createdAt);
-      const label = Number.isNaN(d.getTime()) ? r.createdAt : `${d.getMonth() + 1}.${d.getDate()}`;
-      const level = Math.max(1, Math.min(5, Math.round(Number(r.value) || 1)));
-      return { label, value: level };
+    const dayMap = reportsByDateFarm.get(dayKey) || new Map();
+    const farmList = (farms || []).filter((f) => String(f.id) !== "ALL");
+    return farmList.map((f) => {
+      const item = dayMap.get(f.id);
+      const level = toLevel(item?.value);
+      return { label: f.name, value: level };
     });
-  }, [allMode, normalizedReports]);
-
-  const levelColor = (level) => {
-    if (level >= 5) return "#ef4444";
-    if (level >= 4) return "#f97316";
-    if (level >= 3) return "#facc15";
-    if (level >= 2) return "#86efac";
-    return "#22c55e";
-  };
-
-  const toLevel = (value) => {
-    const num = Number(value);
-    if (!Number.isFinite(num)) return 1;
-    if (num >= 80) return 5;
-    if (num >= 60) return 4;
-    if (num >= 40) return 3;
-    if (num >= 20) return 2;
-    return 1;
-  };
+  }, [allMode, dayKey, farms, reportsByDateFarm]);
 
   return (
     <div className="rkCard">
       <div className="rkHead">
         <div className="rkTitleWrap">
           <div className="rkH">{title}</div>
-          {!allMode ? (
-            <div className="rkDateRow">
-              <button type="button" className="rkNav" onClick={() => setCursor((c) => c - 1)} aria-label="previous">
-                <svg className="rkNavIcon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-              <div className="rkDateText">{dateLabel}</div>
-              <button type="button" className="rkNav" onClick={() => setCursor((c) => c + 1)} aria-label="next">
-                <svg className="rkNavIcon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-            </div>
-          ) : null}
+          <div className="rkDateRow">
+            <button type="button" className="rkNav" onClick={() => setCursor((c) => c - 1)} aria-label="previous">
+              <svg className="rkNavIcon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <div className="rkDateText">{dateLabel}</div>
+            <button type="button" className="rkNav" onClick={() => setCursor((c) => c + 1)} aria-label="next">
+              <svg className="rkNavIcon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          </div>
         </div>
         {!allMode ? (
           <div className="rkModeBtns">
@@ -200,7 +219,14 @@ export default function RiskChart({ title, reports = [], allMode = false }) {
         </div>
       ) : mode === "day" ? (
         <div className="rkDayPanel">
-          <div className="rkDayValue">{dayValue !== undefined ? `${toLevel(dayValue)}단계` : "-"}</div>
+          <div
+            className="rkGauge"
+            style={{
+              "--pct": dayLevel ? (dayLevel / 5) * 100 : 0,
+              "--gauge-color": levelColor(dayLevel || 1),
+            }}
+          />
+          <div className="rkDayValue">{dayValue !== undefined ? `${dayLevel}단계` : "-"}</div>
           <div className="rkSummary">{summaryText}</div>
         </div>
       ) : (

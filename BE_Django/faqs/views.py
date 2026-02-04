@@ -1,4 +1,6 @@
 from django.core.paginator import Paginator
+from django.utils import timezone
+from datetime import timedelta
 from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -10,6 +12,11 @@ from .serializers import FAQSerializer, ChatSessionSerializer, ChatMessageSerial
 
 def _is_staff(user):
     return bool(getattr(user, "is_staff", False) or getattr(user, "is_superuser", False))
+
+
+def _prune_old_chat_sessions():
+    cutoff = timezone.now() - timedelta(days=7)
+    ChatSession.objects.filter(created_at__lt=cutoff).delete()
 
 
 class FAQCategoryView(APIView):
@@ -70,6 +77,7 @@ class ChatSessionView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        _prune_old_chat_sessions()
         data = request.data or {}
         session = ChatSession.objects.create(
             user=request.user,
@@ -80,6 +88,7 @@ class ChatSessionView(APIView):
         return Response({"message": "Success", "sessionId": session.id, "session": serializer.data}, status=status.HTTP_201_CREATED)
 
     def get(self, request):
+        _prune_old_chat_sessions()
         page = int(request.query_params.get("page", 1))
         size = int(request.query_params.get("size", 20))
         if _is_staff(request.user):

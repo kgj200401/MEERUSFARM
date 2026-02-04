@@ -20,7 +20,8 @@ class ChatSessionSerializer(serializers.ModelSerializer):
 
 class ChatMessageSerializer(serializers.ModelSerializer):
     messageId = serializers.IntegerField(source="id", read_only=True)
+    publicId = serializers.CharField(source="public_id", read_only=True)
 
     class Meta:
         model = ChatMessage
-        fields = ["messageId", "role", "content", "created_at"]
+        fields = ["messageId", "publicId", "role", "content", "created_at"]
