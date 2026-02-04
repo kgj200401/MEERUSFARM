@@ -1,6 +1,6 @@
 from setuptools import find_packages, setup
 
-package_name = 'Compact_bringup'
+package_name = 'compact_control'
 
 setup(
     name=package_name,
@@ -17,13 +17,12 @@ setup(
     maintainer_email='iyi7028@gmail.com',
     description='TODO: Package description',
     license='TODO: License declaration',
-    extras_require={
-        'test': [
-            'pytest',
-        ],
-    },
+    tests_require=['pytest'],
     entry_points={
         'console_scripts': [
+            'ik_service = compact_control.ik_service:main',
+            'homing_node = compact_control.homing_node:main',
+            'joint_command_listener = compact_control.joint_command_listener:main',
         ],
     },
 )

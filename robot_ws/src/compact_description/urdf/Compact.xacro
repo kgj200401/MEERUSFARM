@@ -160,32 +160,36 @@
   </collision>
 </link>
 
-<joint name="base_to_link1_joint" type="continuous">
+<joint name="base_to_link1_joint" type="revolute">
   <origin xyz="-0.190121 -0.02725 -0.1825" rpy="0 0 0"/>
   <parent link="base_link"/>
   <child link="link1_1"/>
   <axis xyz="0.0 1.0 0.0"/>
+  <limit lower="-3.14159265359" upper="3.14159265359" effort="100" velocity="100"/>
 </joint>
 
-<joint name="link1_to_link2_joint" type="continuous">
+<joint name="link1_to_link2_joint" type="revolute">
   <origin xyz="-9e-06 0.02725 0.0" rpy="0 0 0"/>
   <parent link="link1_1"/>
   <child link="link2_1"/>
   <axis xyz="0.0 0.0 1.0"/>
+  <limit lower="-3.14159265359" upper="3.14159265359" effort="100" velocity="100"/>
 </joint>
 
-<joint name="link2_to_link3_joint" type="continuous">
+<joint name="link2_to_link3_joint" type="revolute">
   <origin xyz="0.09 0.0 0.0" rpy="0 0 0"/>
   <parent link="link2_1"/>
   <child link="link3_1"/>
   <axis xyz="0.0 0.0 -1.0"/>
+  <limit lower="-3.14159265359" upper="3.14159265359" effort="100" velocity="100"/>
 </joint>
 
-<joint name="link3_to_gripper_pitch_link_joint" type="continuous">
+<joint name="link3_to_gripper_pitch_link_joint" type="revolute">
   <origin xyz="-0.082573 0.0355 0.0" rpy="0 0 0"/>
   <parent link="link3_1"/>
   <child link="gripper_pitch_link_1"/>
   <axis xyz="0.0 0.0 -1.0"/>
+  <limit lower="-3.14159265359" upper="3.14159265359" effort="100" velocity="100"/>
 </joint>
 
 <joint name="gripper_pitch_link_to_left_finger_link_joint" type="prismatic">
@@ -202,6 +206,7 @@
   <child link="right_finger_link_1"/>
   <axis xyz="0.0 0.0 -1.0"/>
   <limit upper="0.02" lower="0.0" effort="100" velocity="100"/>
+  <mimic joint="gripper_pitch_link_to_left_finger_link_joint" multiplier="1.0" offset="0.0"/>
 </joint>
 
 <link name="tool0"/>

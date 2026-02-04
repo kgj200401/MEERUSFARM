@@ -2,7 +2,7 @@ from setuptools import setup
 import os
 from glob import glob
 
-package_name = 'Compact_description'
+package_name = 'compact_description'
 
 setup(
     name=package_name,
