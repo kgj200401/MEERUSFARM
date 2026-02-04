@@ -27,7 +27,7 @@
 .dashTitle{
   margin:0;
   font-weight:700;
-  font-size:34px;
+  font-size:30px;
   line-height:42px;
   letter-spacing:-0.02em;
   color: var(--text);
@@ -245,7 +245,7 @@
 
 .farmStatusName{
   font-weight:800;
-  font-size:16px;
+  font-size:21px;
   color:#0f172a;
 }
 
@@ -254,7 +254,7 @@
   padding:6px 10px;
   border-radius:999px;
   font-weight:900;
-  font-size:14px;
+  font-size:18px;
   text-align:center;
   color:#0f172a;
 }
@@ -339,19 +339,19 @@
 }
 
 .dashRobotName{
-  font-size:26px;
-  font-weight:900;
+  font-size:30px;
+  font-weight:1000;
   color:#080f24;
 }
 
 .dashRobotStatus{
-  font-size:18px;
+  font-size:20px;
   font-weight:700;
   color:#1f6f56;
 }
 
 .dashRobotDetail{
-  font-size:15px;
+  font-size:20px;
   color:#475467;
 }
 
@@ -390,19 +390,19 @@
 }
 
 .dashGalleryTitle{
-  font-size:28px;
-  font-weight:900;
+  font-size:30px;
+  font-weight:1000;
   color:#0f172a;
 }
 
 .dashGalleryCount{
-  font-size:20px;
+  font-size:22px;
   font-weight:700;
   color:#475467;
 }
 
 .dashGalleryLink{
-  font-size:18px;
+  font-size:20px;
   font-weight:700;
   color:#6b7280;
 }

@@ -384,7 +384,7 @@ export default function RobotDetailPage() {
                 <div key={s.scheduleId || s.id} className="rdScheduleItem">
                   <div className="rdScheduleMain">{scheduleModeLabel(s.patrolMode)}</div>
                   <div className="rdScheduleSub">
-                    {scheduleRepeatLabel(s.repeatType)} · {formatScheduleTime(s)}
+                    {scheduleRepeatLabel(s.repeatType)}  {formatScheduleTime(s)}
                   </div>
                   <button
                     type="button"

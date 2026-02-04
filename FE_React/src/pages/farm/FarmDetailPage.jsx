@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import "./farmDetail.css";
+import "../Settings.css";
 import {
   fetchFarm,
   fetchFarmSetting,
@@ -26,12 +27,18 @@ export default function FarmDetailPage() {
     floors: 1,
   });
   const [settingForm, setSettingForm] = useState({
-    soilTemperatureTarget: "",
-    soilHumidityTarget: "",
-    temperatureTarget: "",
-    humidityTarget: "",
-    illuminationTarget: "",
-    phTarget: "",
+    soilTemperatureMin: "",
+    soilTemperatureMax: "",
+    soilHumidityMin: "",
+    soilHumidityMax: "",
+    temperatureMin: "",
+    temperatureMax: "",
+    humidityMin: "",
+    humidityMax: "",
+    illuminationMin: "",
+    illuminationMax: "",
+    phMin: "",
+    phMax: "",
     npkN: "",
     npkP: "",
     npkK: "",
@@ -61,13 +68,40 @@ export default function FarmDetailPage() {
           column: data?.column || 1,
           floors: data?.floors || 1,
         });
+        const rangeFrom = (range, fallbackMin, fallbackMax) => {
+          if (range && typeof range.min === "number" && typeof range.max === "number") {
+            return [range.min, range.max];
+          }
+          const base = typeof range?.target === "number"
+            ? range.target
+            : typeof range?.mid === "number"
+              ? range.mid
+              : null;
+          if (typeof base === "number") {
+            return [base * 0.95, base * 1.05];
+          }
+          return [fallbackMin, fallbackMax];
+        };
+        const [soilTempMin, soilTempMax] = rangeFrom(settingData?.soil_temperature_threshold, 0, 40);
+        const [soilHumidMin, soilHumidMax] = rangeFrom(settingData?.soil_humidity_threshold, 0, 100);
+        const [tempMin, tempMax] = rangeFrom(settingData?.temperature_threshold, 0, 40);
+        const [humidMin, humidMax] = rangeFrom(settingData?.humidity_threshold, 0, 100);
+        const [illumMin, illumMax] = rangeFrom(settingData?.illumination_threshold, 100, 10000);
+        const [phMin, phMax] = rangeFrom(settingData?.ph_threshold, 4, 11);
+
         setSettingForm({
-          soilTemperatureTarget: settingData?.soil_temperature_threshold?.target ?? 0,
-          soilHumidityTarget: settingData?.soil_humidity_threshold?.target ?? 0,
-          temperatureTarget: settingData?.temperature_threshold?.target ?? 0,
-          humidityTarget: settingData?.humidity_threshold?.target ?? 0,
-          illuminationTarget: settingData?.illumination_threshold?.target ?? 0,
-          phTarget: settingData?.ph_threshold?.target ?? 0,
+          soilTemperatureMin: soilTempMin,
+          soilTemperatureMax: soilTempMax,
+          soilHumidityMin: soilHumidMin,
+          soilHumidityMax: soilHumidMax,
+          temperatureMin: tempMin,
+          temperatureMax: tempMax,
+          humidityMin: humidMin,
+          humidityMax: humidMax,
+          illuminationMin: illumMin,
+          illuminationMax: illumMax,
+          phMin,
+          phMax,
           npkN: settingData?.npk_threshold?.N ?? settingData?.npk_threshold?.n ?? 0,
           npkP: settingData?.npk_threshold?.P ?? settingData?.npk_threshold?.p ?? 0,
           npkK: settingData?.npk_threshold?.K ?? settingData?.npk_threshold?.k ?? 0,
@@ -114,12 +148,18 @@ export default function FarmDetailPage() {
   const onSave = async () => {
     try {
       await updateFarm(farmId, form);
-      const tempTarget = toNum(settingForm.temperatureTarget);
-      const humidTarget = toNum(settingForm.humidityTarget);
-      const illumTarget = toNum(settingForm.illuminationTarget);
-      const phTarget = toNum(settingForm.phTarget);
-      const soilTempTarget = toNum(settingForm.soilTemperatureTarget);
-      const soilHumidTarget = toNum(settingForm.soilHumidityTarget);
+      const tempMin = toNum(settingForm.temperatureMin);
+      const tempMax = toNum(settingForm.temperatureMax);
+      const humidMin = toNum(settingForm.humidityMin);
+      const humidMax = toNum(settingForm.humidityMax);
+      const illumMin = toNum(settingForm.illuminationMin);
+      const illumMax = toNum(settingForm.illuminationMax);
+      const phMin = toNum(settingForm.phMin);
+      const phMax = toNum(settingForm.phMax);
+      const soilTempMin = toNum(settingForm.soilTemperatureMin);
+      const soilTempMax = toNum(settingForm.soilTemperatureMax);
+      const soilHumidMin = toNum(settingForm.soilHumidityMin);
+      const soilHumidMax = toNum(settingForm.soilHumidityMax);
       const npkN = toNum(settingForm.npkN);
       const npkP = toNum(settingForm.npkP);
       const npkK = toNum(settingForm.npkK);
@@ -130,16 +170,29 @@ export default function FarmDetailPage() {
         auto_ventilation: settingForm.autoVentilation,
         auto_nutrient_control: settingForm.autoNutrient,
         soil_humidity_threshold:
-          soilHumidTarget === null ? setting?.soil_humidity_threshold || {} : { target: soilHumidTarget },
+          soilHumidMin === null || soilHumidMax === null
+            ? setting?.soil_humidity_threshold || {}
+            : { min: soilHumidMin, max: soilHumidMax },
         soil_temperature_threshold:
-          soilTempTarget === null ? setting?.soil_temperature_threshold || {} : { target: soilTempTarget },
+          soilTempMin === null || soilTempMax === null
+            ? setting?.soil_temperature_threshold || {}
+            : { min: soilTempMin, max: soilTempMax },
         temperature_threshold:
-          tempTarget === null ? setting?.temperature_threshold || {} : { target: tempTarget },
+          tempMin === null || tempMax === null
+            ? setting?.temperature_threshold || {}
+            : { min: tempMin, max: tempMax },
         humidity_threshold:
-          humidTarget === null ? setting?.humidity_threshold || {} : { target: humidTarget },
+          humidMin === null || humidMax === null
+            ? setting?.humidity_threshold || {}
+            : { min: humidMin, max: humidMax },
         illumination_threshold:
-          illumTarget === null ? setting?.illumination_threshold || {} : { target: illumTarget },
-        ph_threshold: phTarget === null ? setting?.ph_threshold || {} : { target: phTarget },
+          illumMin === null || illumMax === null
+            ? setting?.illumination_threshold || {}
+            : { min: illumMin, max: illumMax },
+        ph_threshold:
+          phMin === null || phMax === null
+            ? setting?.ph_threshold || {}
+            : { min: phMin, max: phMax },
         npk_threshold:
           npkN === null && npkP === null && npkK === null
             ? setting?.npk_threshold || {}
@@ -215,6 +268,78 @@ export default function FarmDetailPage() {
     return "-";
   })();
 
+  const DualRangeRow = ({
+    label,
+    unit,
+    minLimit,
+    maxLimit,
+    step = 1,
+    valueMin,
+    valueMax,
+    onChange,
+    format = (v) => v,
+  }) => {
+    const minPct = ((valueMin - minLimit) / (maxLimit - minLimit)) * 100;
+    const maxPct = ((valueMax - minLimit) / (maxLimit - minLimit)) * 100;
+
+    const setMin = (nextMin) => {
+      const nm = Math.min(nextMin, valueMax - step);
+      onChange([nm, valueMax]);
+    };
+
+    const setMax = (nextMax) => {
+      const nx = Math.max(nextMax, valueMin + step);
+      onChange([valueMin, nx]);
+    };
+
+    return (
+      <div className="envRow">
+        <div className="envRowTop">
+          <span className="envLabel">
+            {label} {unit ? <span className="envUnit">({unit})</span> : null}
+          </span>
+          <div className="envRowRight">
+            <span className="envValueText">
+              {format(valueMin)} ~ {format(valueMax)}
+            </span>
+          </div>
+        </div>
+        <div className="envSliderWrap">
+          <span className="envSliderMin">{minLimit}</span>
+          <div className="envDualSlider">
+            <div className="envTrack" />
+            <div
+              className="envRange"
+              style={{
+                left: `${minPct}%`,
+                width: `${Math.max(0, maxPct - minPct)}%`,
+              }}
+            />
+            <input
+              className="envSlider envSliderMinHandle"
+              type="range"
+              min={minLimit}
+              max={maxLimit}
+              step={step}
+              value={valueMin}
+              onChange={(e) => setMin(Number(e.target.value))}
+            />
+            <input
+              className="envSlider envSliderMaxHandle"
+              type="range"
+              min={minLimit}
+              max={maxLimit}
+              step={step}
+              value={valueMax}
+              onChange={(e) => setMax(Number(e.target.value))}
+            />
+          </div>
+          <span className="envSliderMax">{maxLimit}</span>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="detailPage">
       <div className="detailHeader">
@@ -268,11 +393,28 @@ export default function FarmDetailPage() {
           </div>
 
           <div className="detailCard">
+            <div className="detailCardTitle">섹터 추가</div>
+            <div className="detailSectorAddRow">
+              <div className="detailSectorPair">
+                <span className="detailSectorLabel">행</span>
+                <input type="number" min="1" value={sectorForm.row} onChange={onSectorChange("row")} />
+              </div>
+              <div className="detailSectorPair">
+                <span className="detailSectorLabel">열</span>
+                <input type="number" min="1" value={sectorForm.col} onChange={onSectorChange("col")} />
+              </div>
+              <button type="button" className="detailPrimary" onClick={onAddSector} disabled={sectorSaving}>
+                추가
+              </button>
+            </div>
+          </div>
+
+          <div className="detailCard">
             <div className="detailCardTitle">환경 요약</div>
             <div className="detailStats">
               <div className="detailStat">
                 <span>온도</span>
-                <strong>{env.totalTemperature ?? "-"}°C</strong>
+                <strong>{env.totalTemperature ?? "-"}C</strong>
               </div>
               <div className="detailStat">
                 <span>습도</span>
@@ -302,51 +444,70 @@ export default function FarmDetailPage() {
           <div className="detailCard detailSettingsCard">
             <div className="detailCardTitle">팜 셋팅</div>
             <div className="detailSettingsGroup">
-              <div className="detailSettingsGrid">
-                <label className="detailField">
-                  <span>온도</span>
-                  <input
-                    type="number"
-                    value={settingForm.temperatureTarget}
-                    onChange={onSettingChange("temperatureTarget")}
-                  />
-                </label>
-                <label className="detailField">
-                  <span>습도</span>
-                  <input
-                    type="number"
-                    value={settingForm.humidityTarget}
-                    onChange={onSettingChange("humidityTarget")}
-                  />
-                </label>
-                <label className="detailField">
-                  <span>조도</span>
-                  <input
-                    type="number"
-                    value={settingForm.illuminationTarget}
-                    onChange={onSettingChange("illuminationTarget")}
-                  />
-                </label>
-                <label className="detailField">
-                  <span>토양 온도</span>
-                  <input
-                    type="number"
-                    value={settingForm.soilTemperatureTarget}
-                    onChange={onSettingChange("soilTemperatureTarget")}
-                  />
-                </label>
-                <label className="detailField">
-                  <span>토양 습도</span>
-                  <input
-                    type="number"
-                    value={settingForm.soilHumidityTarget}
-                    onChange={onSettingChange("soilHumidityTarget")}
-                  />
-                </label>
-                <label className="detailField">
-                  <span>pH</span>
-                  <input type="number" value={settingForm.phTarget} onChange={onSettingChange("phTarget")} />
-                </label>
+              <div className="detailRangeList">
+                <DualRangeRow
+                  label="온도"
+                  unit="C"
+                  minLimit={0}
+                  maxLimit={40}
+                  step={2}
+                  valueMin={Number(settingForm.temperatureMin)}
+                  valueMax={Number(settingForm.temperatureMax)}
+                  onChange={([min, max]) => setSettingForm((prev) => ({ ...prev, temperatureMin: min, temperatureMax: max }))}
+                />
+                <DualRangeRow
+                  label="습도"
+                  unit="%"
+                  minLimit={0}
+                  maxLimit={100}
+                  step={2}
+                  valueMin={Number(settingForm.humidityMin)}
+                  valueMax={Number(settingForm.humidityMax)}
+                  onChange={([min, max]) => setSettingForm((prev) => ({ ...prev, humidityMin: min, humidityMax: max }))}
+                />
+                <DualRangeRow
+                  label="조도"
+                  unit="μmol"
+                  minLimit={100}
+                  maxLimit={10000}
+                  step={100}
+                  valueMin={Number(settingForm.illuminationMin)}
+                  valueMax={Number(settingForm.illuminationMax)}
+                  onChange={([min, max]) => setSettingForm((prev) => ({ ...prev, illuminationMin: min, illuminationMax: max }))}
+                />
+                <DualRangeRow
+                  label="토양 온도"
+                  unit="C"
+                  minLimit={0}
+                  maxLimit={40}
+                  step={2}
+                  valueMin={Number(settingForm.soilTemperatureMin)}
+                  valueMax={Number(settingForm.soilTemperatureMax)}
+                  onChange={([min, max]) => setSettingForm((prev) => ({ ...prev, soilTemperatureMin: min, soilTemperatureMax: max }))}
+                />
+                <DualRangeRow
+                  label="토양 습도"
+                  unit="%"
+                  minLimit={0}
+                  maxLimit={100}
+                  step={2}
+                  valueMin={Number(settingForm.soilHumidityMin)}
+                  valueMax={Number(settingForm.soilHumidityMax)}
+                  onChange={([min, max]) => setSettingForm((prev) => ({ ...prev, soilHumidityMin: min, soilHumidityMax: max }))}
+                />
+                <DualRangeRow
+                  label="pH"
+                  unit="pH"
+                  minLimit={4}
+                  maxLimit={11}
+                  step={0.2}
+                  valueMin={Number(settingForm.phMin)}
+                  valueMax={Number(settingForm.phMax)}
+                  onChange={([min, max]) => setSettingForm((prev) => ({ ...prev, phMin: min, phMax: max }))}
+                  format={(v) => Number(v).toFixed(1)}
+                />
+              </div>
+              <div className="detailNpkGrid">
                 <label className="detailField">
                   <span>N</span>
                   <input type="number" value={settingForm.npkN} onChange={onSettingChange("npkN")} />
@@ -411,22 +572,6 @@ export default function FarmDetailPage() {
                   />
                   <span className="settingsToggleTrack" />
                 </label>
-              </div>
-            </div>
-            <div className="detailSettingsGroup">
-              <div className="detailSettingsTitle">섹터 추가</div>
-              <div className="detailSectorAddRow">
-                <div className="detailSectorPair">
-                  <span className="detailSectorLabel">행</span>
-                  <input type="number" min="1" value={sectorForm.row} onChange={onSectorChange("row")} />
-                </div>
-                <div className="detailSectorPair">
-                  <span className="detailSectorLabel">열</span>
-                  <input type="number" min="1" value={sectorForm.col} onChange={onSectorChange("col")} />
-                </div>
-                <button type="button" className="detailPrimary" onClick={onAddSector} disabled={sectorSaving}>
-                  추가
-                </button>
               </div>
             </div>
           </div>

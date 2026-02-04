@@ -286,7 +286,7 @@ export default function AccountEdit() {
               제거
             </button>
 
-            <p className="editAvatarHelp">JPG/PNG 권장 · 최대 3MB</p>
+            <p className="editAvatarHelp">JPG/PNG 권장  최대 3MB</p>
           </div>
         </div>
 

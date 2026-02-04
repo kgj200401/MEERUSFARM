@@ -192,12 +192,10 @@ export default function Topbar({ user }) {
         <NavLink key={key} to={path} className={({ isActive }) => `tbNavBtn ${isActive ? "active" : ""}`}>
           {({ isActive }) => (
             <>
-              {isActive ? (
-                <span className="tbNavIcon" aria-hidden="true">
-                  <Icon size={16} />
-                </span>
-              ) : null}
-              <span className="tbNavText">{label}</span>
+              <span className="tbNavIcon" aria-hidden="true">
+                <Icon size={16} />
+              </span>
+              {isActive ? <span className="tbNavText">{label}</span> : null}
             </>
           )}
         </NavLink>
@@ -215,7 +213,7 @@ export default function Topbar({ user }) {
             }}
             aria-label="Search"
           >
-            <Search size={18} className="tbIcon" />
+            <Search className="tbIcon" />
           </button>
           <input
             ref={searchInputRef}

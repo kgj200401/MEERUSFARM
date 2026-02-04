@@ -317,7 +317,7 @@ export default function EnvironmentThresholdPanel({ variant }) {
 
         <DualRangeRow
           label="온도"
-          unit="°C"
+          unit="C"
           minLimit={0}
           maxLimit={40}
           step={1}
@@ -439,7 +439,7 @@ export default function EnvironmentThresholdPanel({ variant }) {
           <div className="globalModalCard">
             <div className="globalModalTitle">설정 저장</div>
             <div className="globalModalMessage">
-              변경된 임계치를 저장할까요? NPK는 저장 시 자동으로 ±5% 범위가 적용됩니다.
+              변경된 임계치를 저장할까요? NPK는 저장 시 자동으로 5% 범위가 적용됩니다.
             </div>
             <div className="globalModalActions">
               <button

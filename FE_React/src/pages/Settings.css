@@ -346,7 +346,7 @@
 }
 
 .envLabel{
-  font-size: 14px;
+  font-size: 26px;
   font-weight: 700;
   color: #0f172a;
 }
@@ -608,14 +608,15 @@
 
 .acctTitle{
   margin: 0;
-  font-size: 24px;
+  font-size: 30px;
   font-weight: 900;
   color: #0f172a;
 }
 
 .acctSub{
   margin: 4px 0 0;
-  font-size: 14px;
+  font-size: 20px;
+  font-weight: 700;
   color: #64748b;
 }
 
@@ -632,8 +633,8 @@
 }
 
 .acctAvatar{
-  width: 56px;
-  height: 56px;
+  width: 90px;
+  height: 90px;
   border-radius: 999px;
   background: #e8f5ea;
   color: #1f6f56;
@@ -649,18 +650,18 @@
 }
 
 .acctName{
-  font-size: 18px;
+  font-size: 28px;
   font-weight: 900;
   color: #0f172a;
 }
 
 .acctEmail{
-  font-size: 13px;
+  font-size: 22px;
   color: #64748b;
 }
 
 .acctJoined{
-  font-size: 12px;
+  font-size: 20px;
   color: #94a3b8;
 }
 
@@ -692,8 +693,8 @@
 }
 
 .acctRowIcon{
-  width: 44px;
-  height: 44px;
+  width: 90px;
+  height: 90px;
   border-radius: 14px;
   background: #f1f5f9;
   color: #334155;
@@ -719,16 +720,17 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding-left: 35px;
 }
 
 .acctRowTitle{
-  font-size: 16px;
+  font-size: 28px;
   font-weight: 900;
   color: #0f172a;
 }
 
 .acctRowDesc{
-  font-size: 13px;
+  font-size: 20px;
   color: #64748b;
 }
 

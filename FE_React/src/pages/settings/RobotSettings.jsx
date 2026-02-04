@@ -95,7 +95,7 @@ export default function FarmSettings() {
           <div className="farmSettingsTimesRow">
             {TIMES.map((t) => (
               <span key={t} className="farmSettingsTimeTag">
-                {t} <span className="farmSettingsTimeRemove">×</span>
+                {t} <span className="farmSettingsTimeRemove"></span>
               </span>
             ))}
           </div>

@@ -3,6 +3,26 @@ import { useMemo, useState } from "react";
 export default function LogsPanel({ logs = [], isAll = false }) {
   const baseLogs = logs;
 
+  const statusLabel = (value) => {
+    const key = String(value || "").toUpperCase();
+    const map = {
+      MAINT: "점검",
+      SENSOR: "센서",
+      SYSTEM: "시스템",
+      PATROL: "순찰",
+      CHARGE: "충전",
+      RETURN: "복귀",
+      AUTO: "자동",
+      MANUAL: "수동",
+      WARNING: "경고",
+      ALERT: "경고",
+      ISSUE: "이슈",
+      NORMAL: "정상",
+      ERROR: "오류",
+    };
+    return map[key] || value;
+  };
+
   const workTypes = useMemo(() => {
     const set = new Set(baseLogs.map((l) => l.workType));
     return ["ALL", ...Array.from(set)];
@@ -47,7 +67,7 @@ export default function LogsPanel({ logs = [], isAll = false }) {
           <div className="logFilters">
             <select className="logSelect" value={workFilter} onChange={(e) => setWorkFilter(e.target.value)}>
               {workTypes.map((w) => (
-                <option key={w} value={w}>{w === "ALL" ? "작업 별" : w}</option>
+                <option key={w} value={w}>{w === "ALL" ? "작업 별" : statusLabel(w)}</option>
               ))}
             </select>
 
@@ -77,7 +97,7 @@ export default function LogsPanel({ logs = [], isAll = false }) {
               {filtered.map((l) => (
                 <tr key={l.id}>
                   <td className="logTitle">{l.title}</td>
-                  <td><span className="logBadge">{l.workType}</span></td>
+                  <td><span className="logBadge">{statusLabel(l.workType)}</span></td>
                   <td>{isAll ? l.farmName : l.sector}</td>
                   <td className="logAt">{l.at}</td>
                 </tr>

@@ -85,6 +85,21 @@ function formatLogDate(value) {
   return date.toISOString().slice(0, 16).replace("T", " ");
 }
 
+function pickLatestByType(items, limit = 10) {
+  const buckets = new Map();
+  items.forEach((item) => {
+    const key = item.sourceType || "기타";
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(item);
+  });
+  const sliced = [];
+  buckets.forEach((list) => {
+    list.sort((a, b) => b.ts - a.ts);
+    sliced.push(...list.slice(0, limit));
+  });
+  return sliced.sort((a, b) => b.ts - a.ts);
+}
+
 function unitOf(metricKey) {
   switch (metricKey) {
     case "pest": return "%";
@@ -521,10 +536,10 @@ export default function DashboardPage() {
                 const ts = new Date(createdAt || 0).getTime();
                 return {
                   id: `farm-${farm.id}-${l.logId || l.id || Math.random()}`,
-                  title: l.title || "농장 로그",
+                  title: l.title || "장 로그",
                   sourceType: "농장",
                   sourceName: farm.name,
-                  category: l.type || l.category || "농장",
+                  category: l.type || l.category || "장",
                   sector: l.sectorId ? sectorNameMap.get(l.sectorId) || "전체" : "전체",
                   date: formatLogDate(createdAt),
                   ts,
@@ -560,10 +575,10 @@ export default function DashboardPage() {
                 const ts = new Date(createdAt || 0).getTime();
                 return {
                   id: `report-${farm.id}-${r.reportId || r.id || Math.random()}`,
-                  title: `${farm.name} 리포트`,
+                  title: `${farm.name} 리트`,
                   sourceType: "리포트",
                   sourceName: farm.name,
-                  category: "리포트",
+                  category: "리트",
                   sector: "전체",
                   date: formatLogDate(createdAt),
                   ts,
@@ -574,10 +589,9 @@ export default function DashboardPage() {
           );
           const combined = chunks
             .flat()
-            .filter((item) => Number.isFinite(item.ts))
-            .sort((a, b) => b.ts - a.ts)
-            .slice(0, 8);
-          if (mounted) setLogs(combined);
+            .filter((item) => Number.isFinite(item.ts));
+          const limited = pickLatestByType(combined, 10);
+          if (mounted) setLogs(limited);
         } catch {
           if (mounted) setLogs([]);
         }
@@ -604,10 +618,10 @@ export default function DashboardPage() {
           const ts = new Date(createdAt || 0).getTime();
           return {
             id: `farm-${l.logId || l.id || Math.random()}`,
-            title: l.title || "농장 로그",
+            title: l.title || "장 로그",
             sourceType: "농장",
-            sourceName: farm?.name || "농장",
-            category: l.type || l.category || "농장",
+            sourceName: farm?.name || "장",
+            category: l.type || l.category || "장",
             sector: l.sectorId ? sectorNameMap.get(l.sectorId) || "전체" : "전체",
             date: formatLogDate(createdAt),
             ts,
@@ -666,20 +680,18 @@ export default function DashboardPage() {
           const ts = new Date(createdAt || 0).getTime();
           return {
             id: `report-${r.reportId || r.id || Math.random()}`,
-            title: `${farm?.name || "농장"} 리포트`,
+            title: `${farm?.name || "장"} 리트`,
             sourceType: "리포트",
-            sourceName: farm?.name || "농장",
-            category: "리포트",
+            sourceName: farm?.name || "장",
+            category: "리트",
             sector: "전체",
             date: formatLogDate(createdAt),
             ts,
           };
         });
         const combinedLogs = [...farmLogItems, ...robotLogChunks.flat(), ...reportLogItems]
-          .filter((item) => Number.isFinite(item.ts))
-          .sort((a, b) => b.ts - a.ts)
-          .slice(0, 8);
-        setLogs(combinedLogs);
+          .filter((item) => Number.isFinite(item.ts));
+        setLogs(pickLatestByType(combinedLogs, 10));
 
         const parsed = list
           .map((r) => {
@@ -979,7 +991,7 @@ export default function DashboardPage() {
   if (!selectedFarmId) {
     return (
       <div className="dashPage">
-        <div>농장 데이터가 없습니다.</div>
+        <div>장 터가 없습니다.</div>
       </div>
     );
   }
@@ -1010,7 +1022,7 @@ export default function DashboardPage() {
               type="button"
               className="dashFarmToolBtn"
               onClick={() => setAddFarmOpen(true)}
-              title="농장 추가"
+              title="장 추가"
             >
               <Plus size={20} />
             </button>
@@ -1021,7 +1033,7 @@ export default function DashboardPage() {
                 if (!selectedFarmId || selectedFarmId === "ALL") return;
                 navigate(`/farm/${selectedFarmId}`);
               }}
-              title="농장 설정"
+              title="장 설정"
             >
               <Settings size={20} />
             </button>
@@ -1066,7 +1078,7 @@ export default function DashboardPage() {
               />
             )}
 
-          <RiskChart title="병해충 위험도" reports={reportData} rangeLabel="7 Days" allMode={isAllSelected} farms={farms} />
+          <RiskChart title="병해충 위험" reports={reportData} rangeLabel="7 Days" allMode={isAllSelected} farms={farms} />
           </div>
 
       <div className="dashRowBottom">
@@ -1093,7 +1105,7 @@ export default function DashboardPage() {
                   <div className="dashRobotDetail">{robotCarouselItem.detail}</div>
                 </div>
                 <span className="dashRobotArrow">
-                  <span className="dashRobotArrowIcon">›</span>
+                  <span className="dashRobotArrowIcon"></span>
                 </span>
               </div>
             ) : (
@@ -1117,7 +1129,7 @@ export default function DashboardPage() {
               {galleryPreview.photoUrl ? (
                 <img src={galleryPreview.photoUrl} alt="최근 사진" />
               ) : (
-                <div className="dashGalleryPlaceholder">이미지 없음</div>
+                <div className="dashGalleryPlaceholder">미지 없</div>
               )}
             </div>
           </button>
@@ -1152,14 +1164,14 @@ export default function DashboardPage() {
         <div className="dashModalOverlay" role="dialog" aria-modal="true">
           <div className="dashModalCard">
             <div className="dashModalHeader">
-              <div className="dashModalTitle">농장 추가</div>
+              <div className="dashModalTitle">장 추가</div>
               <button type="button" className="dashModalClose" onClick={() => setAddFarmOpen(false)}>
-                ×
+                
               </button>
             </div>
             <form className="dashModalBody" onSubmit={onCreateFarm}>
               <label className="dashModalField">
-                <span>농장 이름</span>
+                <span>장 름</span>
                 <input
                   type="text"
                   value={addFarmForm.name}
@@ -1221,3 +1233,7 @@ export default function DashboardPage() {
     </div>
   );
 }
+
+
+
+

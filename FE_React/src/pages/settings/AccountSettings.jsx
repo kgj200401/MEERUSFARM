@@ -4,7 +4,7 @@ import { getCurrentUser, logout } from "../../lib/auth";
 
 function IconBack() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width="50" height="50" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="currentColor"
         d="M15.5 19a1 1 0 0 1-.7-.3l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 1 1 1.4 1.4L10.9 12l5.3 5.3A1 1 0 0 1 15.5 19Z"
@@ -15,7 +15,7 @@ function IconBack() {
 
 function ChevronRight() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width="50" height="50" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="currentColor"
         d="M9 18a1 1 0 0 1-.7-1.7l4.6-4.6-4.6-4.6A1 1 0 1 1 9.7 5.7l5.3 5.3a1 1 0 0 1 0 1.4l-5.3 5.3A1 1 0 0 1 9 18Z"
@@ -26,7 +26,7 @@ function ChevronRight() {
 
 function IconUser() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width="50" height="50" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="currentColor"
         d="M12 12a4.5 4.5 0 1 0-4.5-4.5A4.5 4.5 0 0 0 12 12Zm0 2c-4 0-7.5 2.2-8.5 5.5A1 1 0 0 0 4.5 21h15a1 1 0 0 0 1-1.5C19.5 16.2 16 14 12 14Z"
@@ -37,7 +37,7 @@ function IconUser() {
 
 function IconEdit() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width="50" height="50" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="currentColor"
         d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25Zm2.92 2.83H5v-.92l9.06-9.06.92.92L5.92 20.08ZM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.13 1.13 3.75 3.75 1.13-1.13Z"
@@ -48,7 +48,7 @@ function IconEdit() {
 
 function IconLogout() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width="50" height="50" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="currentColor"
         d="M10 17a1 1 0 0 1-1-1v-2H5a1 1 0 0 1 0-2h4V10a1 1 0 0 1 2 0v6a1 1 0 0 1-1 1Zm2-14h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7a1 1 0 0 1 0-2h7V5h-7a1 1 0 0 1 0-2Z"
@@ -59,7 +59,7 @@ function IconLogout() {
 
 function IconTrash() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width="50" height="50" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="currentColor"
         d="M9 3h6l1 2h4a1 1 0 0 1 0 2h-1v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7H4a1 1 0 0 1 0-2h4l1-2Zm8 4H7v13h10V7Zm-6 2a1 1 0 0 1 1 1v7a1 1 0 0 1-2 0v-7a1 1 0 0 1 1-1Zm4 0a1 1 0 0 1 1 1v7a1 1 0 0 1-2 0v-7a1 1 0 0 1 1-1Z"

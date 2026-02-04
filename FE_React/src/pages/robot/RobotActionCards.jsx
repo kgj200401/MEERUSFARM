@@ -8,7 +8,7 @@ export default function RobotActionCards({ robot, onAutoMode, onReturn, onStop }
           <div className="raTitle">작동 중</div>
           <div className="raSub">병충해 순찰</div>
           <div className="raBattery">
-            <Battery size={24} />
+            <Battery size={28.8} />
             <span>30%</span>
           </div>
         </div>

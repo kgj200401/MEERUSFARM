@@ -282,7 +282,7 @@ export default function GalleryPage() {
                 );
               }}
             >
-              ‹
+              
             </button>
             <div className="viewerMain">
               {activePhoto ? <img src={activePhoto.imageUrl} alt="sector" /> : null}
@@ -298,7 +298,7 @@ export default function GalleryPage() {
                 setSelectedPhotoIdx((prev) => (prev + 1) % selectedPhotos.length);
               }}
             >
-              ›
+              
             </button>
           </div>
 

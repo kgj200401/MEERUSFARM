@@ -9,10 +9,11 @@
   gap:14px;
   min-width:0;
   overflow:hidden;
+  --lg-cols: 1.4fr 320px 140px 120px 220px;
 }
 
-.lgHead{ display:flex; justify-content:space-between; align-items:center; }
-.lgH{ font-size:45px; font-weight:700; color: var(--text); }
+.lgHead{ display:flex; justify-content:space-between; align-items:flex-end; gap: 12px; }
+.lgH{ font-size:30px; font-weight:1000; color: #0f172a; }
 
 .lgMore{
   width:37px; height:37px;
@@ -24,14 +25,36 @@
   font-weight:900;
 }
 
+.lgFilters{
+  display:flex;
+  gap: 10px;
+  align-items:flex-end;
+  justify-content: flex-end;
+}
+
+.lgFilters .logSelect,
+.lgFilters .logDate{
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #334155;
+  border-radius: 12px;
+  height: 38px;
+  padding: 0 10px;
+  font-weight: 900;
+}
+
+.lgFilters .logSelect:hover,
+.lgFilters .logDate:hover{ background: #f8fafc; }
+
 .lgThead{
   display:grid;
-  grid-template-columns: 1.4fr 200px 140px 120px 160px;
-  padding:10px 8px;
+  grid-template-columns: var(--lg-cols);
+  padding:14px 0;
   color: var(--muted);
   font-weight:500;
   font-size:24px;
   border-bottom:1px solid #E9EDF7;
+  align-items:center;
 }
 
 .lgList{
@@ -44,11 +67,11 @@
 .lgRow{
   border:1px solid var(--border);
   border-radius:16px;
-  padding:14px 12px;
+  padding:14px 0;
   background:#fff;
   cursor:pointer;
   display:grid;
-  grid-template-columns: 1.4fr 200px 140px 120px 160px;
+  grid-template-columns: var(--lg-cols);
   align-items:center;
   gap:10px;
   text-align:left;
@@ -56,7 +79,16 @@
 
 .lgTitle{ font-weight:600; font-size:27px; color: var(--text); }
 .lgSource{ display:flex; align-items:center; gap:8px; font-size:24px; color: var(--text); }
-.lgSourceName{ font-weight:700; color:#0f172a; }
+.lgSourceName{
+  font-weight:700;
+  color:#0f172a;
+  background:#eef2ff;
+  padding:6px 10px;
+  border-radius:999px;
+  display:inline-flex;
+  align-items:center;
+  min-height: 32px;
+}
 
 .lgTag{
   padding:4px 10px;
@@ -85,6 +117,13 @@
   font-weight:700;
   color:#0f172a;
   font-size:24px;
+  background:#f1f5f9;
+  padding:6px 10px;
+  border-radius:999px;
+  display:inline-flex;
+  align-items:center;
+  min-height: 32px;
+  justify-self:start;
 }
 
 .lgDot{ width:12px; height:12px; border-radius:999px; }
@@ -92,7 +131,7 @@
 .lgDot.warn{ background:#FFCE20; }
 .lgDot.bad{ background:#EE5D50; }
 
-.lgDate{ justify-self:end; font-weight:500; font-size:24px; color: var(--text); }
+.lgDate{ justify-self:end; font-weight:500; font-size:24px; color: var(--text); margin-right: 20px; }
 
 .lgEmpty{
   padding: 20px;
@@ -100,4 +139,8 @@
   color: #94a3b8;
   font-weight: 700;
   font-size: 24px;
+}
+.lgThead > :nth-child(3),
+.lgThead > :nth-child(4){
+  margin-left: -30px;
 }

@@ -317,7 +317,7 @@ export default function AuthPanel({ mode, onModeChange }) {
           )}
         </p>
 
-        <p className="authCopyright">© 2025 Meerusfarm. All Rights Reserved.</p>
+        <p className="authCopyright"> 2025 Meerusfarm. All Rights Reserved.</p>
       </form>
     </section>
   );

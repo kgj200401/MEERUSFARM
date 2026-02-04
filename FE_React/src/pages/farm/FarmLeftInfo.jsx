@@ -10,11 +10,11 @@ import {
 
 const METRICS = [
   { key: "pest", title: "병해충", unit: "%", activeClass: "mPurple", Icon: Bug, iconTone: "tonePurple" },
-  { key: "temp", title: "온도", unit: "°C", activeClass: "mRed", Icon: Thermometer, iconTone: "toneRed" },
+  { key: "temp", title: "온도", unit: "C", activeClass: "mRed", Icon: Thermometer, iconTone: "toneRed" },
   { key: "humid", title: "습도", unit: "%", activeClass: "mBlue", Icon: Droplets, iconTone: "toneBlue" },
   { key: "npk", title: "NPK", unit: "%", activeClass: "mOrange", Icon: TestTubes, iconTone: "toneOrange" },
   { key: "ph", title: "산도", unit: "pH", activeClass: "mGreen", Icon: Leaf, iconTone: "toneGreen" },
-  { key: "light", title: "조도", unit: "µmol", activeClass: "mYellow", Icon: Sun, iconTone: "toneYellow" },
+  { key: "light", title: "조도", unit: "mol", activeClass: "mYellow", Icon: Sun, iconTone: "toneYellow" },
 ];
 
 function fmtNumber(value, digits = 1) {
@@ -97,7 +97,6 @@ export default function FarmLeftInfo({
       </div>
 
       <div className="leftDivider" />
-      <div className="leftSpacer" />
 
       <button
         type="button"

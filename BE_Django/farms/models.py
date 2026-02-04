@@ -101,11 +101,6 @@ class Sector(models.Model):
 
 class Plant(models.Model):
     sector = models.ForeignKey(Sector, on_delete=models.CASCADE, related_name="plants")
-
-    illumination = models.FloatField(default=0)
-    temperature = models.FloatField(default=0)
-    humidity = models.FloatField(default=0)
-
     status = models.CharField(max_length=20, default="NORMAL")  # NORMAL/ABNORMAL 등
     last_analyzed_at = models.DateTimeField(null=True, blank=True)
 

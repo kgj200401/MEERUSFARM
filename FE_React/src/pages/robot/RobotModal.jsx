@@ -191,7 +191,7 @@ export default function RobotModal({
 
             {modalType === "STOP_CONFIRM" ? (
               <div className="rmWarn">
-                ⚠️ 권한·정지는 모든 작업을 즉시 중단합니다. 진행 중인 작업이 있다면 저장되지 않을 수 있습니다.
+                ⚠️ 권한정지는 모든 작업을 즉시 중단합니다. 진행 중인 작업이 있다면 저장되지 않을 수 있습니다.
               </div>
             ) : null}
 

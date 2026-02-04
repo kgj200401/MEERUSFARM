@@ -73,6 +73,10 @@
   align-items: center;
   justify-content: center;
 }
+.tbNavIcon svg{
+  width: 1.1em;
+  height: 1.1em;
+}
 
 /* Search */
 .tbSearch{
@@ -82,7 +86,7 @@
   background: #ffffff;
   border: 1px solid #e5e7eb;
   border-radius: 999px;
-  padding: 15px;
+  padding: 0px 0px 0px 15px;
   width: var(--tb-right-btn);
   height: var(--tb-right-btn);
   overflow: hidden;
@@ -100,11 +104,14 @@
   height: var(--tb-right-icon);
   cursor: pointer;
   border-radius: 999px;
+  padding: 1px 0px 1px px;
+  border: 1px solid #e5e7eb;
 }
 .tbSearchInput{
-  width: 100%;
+  width: 0%;
   border: 0;
   outline: 0;
+  padding: 0px;
   background: transparent;
   font-weight: 700;
   color: #0f172a;
@@ -121,8 +128,8 @@
   display: flex;
   align-items: center;
   gap: 18px;
-  --tb-right-btn: 75px;
-  --tb-right-icon: 30px;
+  --tb-right-btn: 65px;
+  --tb-right-icon: 40px;
 }
 
 .tbIconBtn{
@@ -136,6 +143,11 @@
   justify-content: center;
   color: #64748b;
   cursor: pointer;
+}
+
+.tbIconBtn svg{
+  width: 30px;
+  height: 30px;
 }
 
 .tbSettingsWrap{
@@ -159,7 +171,7 @@
 
 /* ✅ 기본 선명도 낮게, hover면 진하게 */
 .tbFaint{
-  opacity: .65;
+  opacity: .80;
   transition: opacity .15s ease, transform .15s ease, filter .15s ease;
 }
 .tbFaint:hover{
@@ -184,6 +196,10 @@
   cursor: pointer;
 }
 .tbNotiIcon{ color: #f59e0b; }
+.tbNotiIcon{
+  width: 30px;
+  height: 30px;
+}
 .tbDot{
   position: absolute;
   right: 12px;
@@ -361,6 +377,7 @@
   border: 0;
   background: #f1f5f9;
   color: #334155;
+  font-size: 20px;
   font-weight: 900;
   border-radius: 10px;
   padding: 10px 12px;
@@ -374,7 +391,7 @@
 }
 
 .tbPanelTitle{
-  font-size: 23px;
+  font-size: 26px;
   font-weight: 900;
   color: #0f172a;
 }
@@ -458,13 +475,13 @@
 }
 
 .tbListTitle{
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 900;
   color: #0f172a;
 }
 
 .tbListSub{
-  font-size: 15px;
+  font-size: 20px;
   font-weight: 800;
   color: #94a3b8;
 }

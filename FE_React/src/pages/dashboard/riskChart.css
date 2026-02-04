@@ -28,7 +28,7 @@
 }
 
 .rkH{
-  font-size:20px;
+  font-size:30px;
   font-weight:1000;
   color:#0f172a;
 }
@@ -43,12 +43,13 @@
 
 .rkDateText{
   font-weight:900;
+  font-size:20px;
   color:#1f2a44;
 }
 
 .rkNav{
-  width:28px;
-  height:28px;
+  width:35px;
+  height:35px;
   border-radius:999px;
   border:1px solid #e2e8f0;
   background:#fff;
@@ -69,6 +70,7 @@
   background:#fff;
   border-radius:999px;
   padding:6px 12px;
+  font-size: 17px;
   font-weight:900;
   color:#64748b;
   cursor:pointer;
@@ -122,7 +124,7 @@
 }
 
 .rkBarValue{
-  font-size:12px;
+  font-size:16px;
   color:#0f172a;
   font-weight:700;
 }
@@ -135,13 +137,13 @@
 }
 
 .rkAxisLabel{
-  font-size:12px;
+  font-size:16px;
   color:#94a3b8;
   font-weight:700;
 }
 
 .rkDay{
-  font-size:12px;
+  font-size:16px;
   font-weight:700;
   color:#94a3b8;
 }
@@ -162,13 +164,13 @@
 }
 
 .rkDayValue{
-  font-size:36px;
+  font-size:30px;
   font-weight:1000;
   color:#ef4444;
 }
 
 .rkDayLabel{
-  font-size:14px;
+  font-size:20px;
   font-weight:800;
   color:#64748b;
 }
@@ -179,6 +181,7 @@
   border-radius:12px;
   padding:12px;
   color:#334155;
+  font-size:20px;
   font-weight:600;
 }
 
@@ -222,8 +225,8 @@
 
 
 .rkNavIcon{
-  width:14px;
-  height:14px;
+  width:22px;
+  height:22px;
 }
 
 
@@ -234,7 +237,7 @@
 
 .rkChart-week .rkDay,
 .rkChart-year .rkDay{
-  font-size: 10px;
+  font-size: 20px;
 }
 
 .rkChart-year{

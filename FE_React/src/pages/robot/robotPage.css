@@ -4,7 +4,7 @@
   height: calc(100vh - 96px - 68px);
   box-sizing: border-box;
   overflow: hidden;
-  font-size: 150%;
+  font-size: 100%;
 }
 
 /* ===== layout ===== */
@@ -36,7 +36,7 @@
   display:flex;
   align-items:center;
   gap:8px;
-  font-size: 42px;
+  font-size: 30px;
   font-weight: 1000;
   color:#1f2a44;
   padding: 6px 8px;
@@ -168,11 +168,11 @@
 }
 .raBtn:hover{ transform: translateY(-1px); filter: saturate(1.03); }
 
-.raTitle{ font-size: 33px; font-weight: 1000; color:#0f172a; }
-.raSub{ margin-top: 4px; font-size: 21px; font-weight: 900; color:#64748b; }
-.raSmall{ margin-top: 16px; font-size: 21px; font-weight: 900; color:#94a3b8; }
+.raTitle{ font-size: 30px; font-weight: 1000; color:#0f172a; }
+.raSub{ margin-top: 4px; font-size: 22px; font-weight: 900; color:#64748b; }
+.raSmall{ margin-top: 16px; font-size: 20px; font-weight: 900; color:#94a3b8; }
 
-.raBattery{ margin-top: 14px; display:flex; gap: 10px; align-items:center; color:#94a3b8; font-weight: 900; }
+.raBattery{ margin-top: 14px; display:flex; gap: 10px; align-items:center; color:#94a3b8; font-weight: 1000; font-size: 20px;}
 
 .raIconWrap{
   width: 81px;
@@ -214,9 +214,28 @@
   gap: 12px;
   margin-bottom: 12px;
 }
-.panelTitle{ font-size: 33px; font-weight: 1000; color:#0f172a; }
+.panelTitle{ font-size: 30px; font-weight: 1000; color:#0f172a; }
 
 .panelFilters{ display:flex; gap: 10px; }
+.logFilters{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+}
+.logSelect,
+.logDate{
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #334155;
+  border-radius: 12px;
+  height: 38px;
+  padding: 0 10px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.logSelect:hover,
+.logDate:hover{ background: #f8fafc; }
 .pfBtn{
   border:1px solid #e5e7eb;
   background:#fff;
@@ -228,6 +247,13 @@
   cursor: pointer;
 }
 .pfBtn:hover{ background:#f8fafc; }
+.pfSelect{
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 40px;
+}
 
 .logTableWrap{ overflow:auto; border-radius: 14px; border:1px solid #eef1f5; }
 .robotWorkLog{
@@ -236,13 +262,14 @@
   --log-panel-padding: 32px;
   --log-panel-header: 56px;
   height: calc(var(--log-panel-padding) + var(--log-panel-header) + var(--log-head-height) + (var(--log-row-height) * var(--log-visible-rows)));
+
 }
 
 .robotWorkLog .logTableWrap{
   --log-visible-rows: 8;
   --log-row-height: 28px;
   --log-head-height: 28px;
-  height: calc(var(--log-head-height) + (var(--log-row-height) * var(--log-visible-rows)));
+  height: calc(var(--log-head-height) + (var(--log-row-height) * var(--log-visible-rows)) + 64%);
   overflow: auto;
 }
 .logTable{ width:100%; border-collapse: collapse; }
@@ -258,7 +285,7 @@
 .logTable td{
   border-bottom:1px solid #f1f5f9;
   padding: 12px;
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 900;
   color:#0f172a;
 }
@@ -268,6 +295,15 @@
   border-radius: 999px;
   background:#e8f5ea;
   color:#1f6f56;
+  font-weight: 1000;
+  font-size: 18px;
+}
+.workPill{
+  display:inline-flex;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background:#eef2ff;
+  color:#1f2a44;
   font-weight: 1000;
   font-size: 18px;
 }
@@ -289,19 +325,24 @@
   display:grid;
   grid-template-columns: 70px 1fr auto;
   gap: 12px;
-  align-items:start;
-  padding: 10px 0;
-  border-bottom: 1px solid #f1f5f9;
+  align-items:center;
+  padding: 12px 16px;
+  background:#f8fafc;
+  border:1px solid #eef1f5;
+  border-radius: 16px;
+  margin-bottom: 10px;
+  border-bottom: 0;
 }
-.scheduleTime{ color:#94a3b8; font-weight: 1000; }
+.scheduleRow:last-child{ margin-bottom: 0; }
+.scheduleTime{ color:#94a3b8; font-weight: 1000; font-size: 20px; }
 .scheduleTitle{ font-weight: 1000; color:#0f172a; font-size: 24px; }
-.scheduleSub{ margin-top: 4px; font-weight: 900; color:#94a3b8; font-size: 18px; }
+.scheduleSub{ margin-top: 4px; font-weight: 900; color:#94a3b8; font-size: 20px; }
 
 .badge{
-  padding: 8px 12px;
+  padding: 8px 14px;
   border-radius: 999px;
   font-weight: 1000;
-  font-size: 18px;
+  font-size: 22px;
   align-self: center;
 }
 .badge.green{ background: rgba(34,197,94,.12); color:#22c55e; }

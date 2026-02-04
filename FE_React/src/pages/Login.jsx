@@ -48,7 +48,7 @@ export default function Login() {
 
             <div className="brandCopy">
               <p>혁신적인 AI 기술로 농업의 미래를 만들어갑니다</p>
-              <p className="muted">실시간 모니터링 · 자동화 제어 · 데이터 분석</p>
+              <p className="muted">실시간 모니터링  자동화 제어  데이터 분석</p>
             </div>
 
             <div className="brandBottom">
