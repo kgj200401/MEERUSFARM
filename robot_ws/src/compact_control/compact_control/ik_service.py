@@ -16,7 +16,7 @@ class IKService(Node):
         super().__init__('ik_service')
         
         # URDF 파일 경로 설정
-        share_dir = get_package_share_directory('Compact_description')
+        share_dir = get_package_share_directory('compact_description')
         xacro_file = os.path.join(share_dir, 'urdf', 'Compact.xacro')
         
         # xacro 파일을 URDF로 변환하고 임시 파일로 저장
