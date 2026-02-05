@@ -7,9 +7,6 @@ from .models import (
     PhotoDetection,
     FarmLog,
     Map,
-    Report,
-    ReportSummary,
-    ReportLog,
     FarmSetting,
 )
 
@@ -199,36 +196,6 @@ class MapSerializer(serializers.ModelSerializer):
     class Meta:
         model = Map
         fields = ["mapId", "mapData", "updated_at"]
-
-
-class ReportSerializer(serializers.ModelSerializer):
-    reportId = serializers.IntegerField(source="id", read_only=True)
-    farmId = serializers.IntegerField(source="farm_id", read_only=True)
-    createdAt = serializers.DateField(source="create_time", read_only=True)
-    summary = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Report
-        fields = ["reportId", "farmId", "risk", "content", "createdAt", "summary"]
-
-    def get_summary(self, obj):
-        return obj.summary.content if hasattr(obj, "summary") and obj.summary else ""
-
-
-class ReportSummarySerializer(serializers.ModelSerializer):
-    reportId = serializers.IntegerField(source="report_id", read_only=True)
-
-    class Meta:
-        model = ReportSummary
-        fields = ["reportId", "content"]
-
-
-class ReportLogSerializer(serializers.ModelSerializer):
-    reportId = serializers.IntegerField(source="report_id", read_only=True)
-
-    class Meta:
-        model = ReportLog
-        fields = ["reportId", "log_type", "log_id"]
 
 
 class FarmSettingSerializer(serializers.ModelSerializer):

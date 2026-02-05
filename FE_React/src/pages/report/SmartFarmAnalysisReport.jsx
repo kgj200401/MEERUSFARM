@@ -19,58 +19,42 @@ export default function SmartFarmAnalysisReport({ date, report }) {
   }
 
   return (
-    <div className="analysisPanel">
-      <div className="analysisTitle">스마트팜 분석 리포트</div>
-
-      <div className="analysisSection">
-        <div className="analysisSectionTitle">{report.summary.title}</div>
-        <div className="analysisCard">
-          {report.summary.lines.map((line, idx) => (
-            <p key={`${line}-${idx}`} className="analysisParagraph">
-              {line}
-            </p>
-          ))}
-        </div>
-      </div>
-
-      <div className="analysisSection">
-        <div className="analysisSectionTitle">{report.detection.title}</div>
-        <div className="analysisCard">
-          {report.detection.lines.map((line, idx) => (
-            <p key={`${line}-${idx}`} className="analysisParagraph">
-              {line}
-            </p>
-          ))}
-
-          <div className="analysisList">
-            {report.detection.list.map((row) => (
-              <div key={row.label} className="analysisListRow">
-                <span className="analysisLabel">{row.label}</span>
-                <span className="analysisValue">{row.value}</span>
+          <div className="analysisPanel">
+            <div className="analysisTitle">스마트팜 분석 리포트</div>
+    
+            {report.currentSituation && (
+              <div className="analysisSection">
+                <div className="analysisSectionTitle">{report.currentSituation.title}</div>
+                <div className="analysisCard">
+                  <p className="analysisParagraph">{report.currentSituation.content}</p>
+                </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="analysisImages">
-        {report.images.map((img) => (
-          <div key={img.id} className="analysisImageCard">
-            <img src={img.url} alt="analysis" />
-          </div>
-        ))}
-      </div>
-
-      <div className="analysisSection">
-        <div className="analysisSectionTitle">{report.environment.title}</div>
-        <div className="analysisCard">
-          {report.environment.lines.map((line, idx) => (
-            <p key={`${line}-${idx}`} className="analysisParagraph">
-              {line}
-            </p>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
+            )}
+    
+            {report.recommendedActions && (
+              <div className="analysisSection">
+                <div className="analysisSectionTitle">{report.recommendedActions.title}</div>
+                <div className="analysisCard">
+                  {report.recommendedActions.content.split('\n').map((line, idx) => (
+                    <p key={`rec-line-${idx}`} className="analysisParagraph">
+                      {line}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            )}
+    
+            {report.summary && report.summary.lines.length > 0 && (
+              <div className="analysisSection">
+                <div className="analysisSectionTitle">요약 리포트</div>
+                <div className="analysisCard">
+                  {report.summary.lines.map((line, idx) => (
+                    <p key={`sum-line-${idx}`} className="analysisParagraph">
+                      {line}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>  );
 }

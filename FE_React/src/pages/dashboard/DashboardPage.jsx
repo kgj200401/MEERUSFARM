@@ -352,6 +352,7 @@ export default function DashboardPage() {
   const [selectedSector, setSelectedSector] = useState(null);
   const [sectorEnvMap, setSectorEnvMap] = useState({});
   const [reportData, setReportData] = useState([]);
+  const [latestThreeLineSummary, setLatestThreeLineSummary] = useState("");
   const [metrics, setMetrics] = useState([]);
   const [logs, setLogs] = useState([]);
   const [allFarmFocusId, setAllFarmFocusId] = useState(null);
@@ -499,15 +500,20 @@ export default function DashboardPage() {
               farmId: farm.id,
               farmName: farm.name,
               createdAt: key,
-              value: nextValue,
+              value: r.risk_level, // Use risk_level
+              threeLineSummary: r.three_line_summary, // Store three_line_summary
             });
           });
         });
-        const list = Array.from(map.values()).sort(
-          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        );
-        if (mounted) setReportData(list);
-      } catch {
+                    const list = Array.from(map.values()).sort(
+                      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+                    );
+                    if (mounted) {
+                      setReportData(list);
+                      if (list.length > 0) {
+                        setLatestThreeLineSummary(list[0].threeLineSummary);
+                      }
+                    }      } catch {
         if (mounted) setReportData([]);
       }
     };
@@ -696,13 +702,14 @@ export default function DashboardPage() {
         const parsed = list
           .map((r) => {
             const dateValue = reportDateKey(r);
-            const numeric = reportRiskValue(r);
-            const value = Number.isFinite(numeric) ? numeric : 0;
+            const value = r.risk_level; // Use risk_level
+            const threeLineSummary = r.three_line_summary; // Use three_line_summary
             return {
               label: dateValue || "",
               value,
               createdAt: dateValue || "",
-              summary: r.summary || r.content || "",
+              summary: r.summary_report || r.summary || r.content || "", // Use summary_report
+              threeLineSummary: threeLineSummary || "", // Store three_line_summary
             };
           })
           .sort((a, b) => {
@@ -1133,6 +1140,12 @@ export default function DashboardPage() {
               )}
             </div>
           </button>
+          <div className="dashBottomCard dashSummaryCard">
+            <div className="dashSummaryTitle">리포트 요약</div>
+            <div className="dashSummaryContent">
+              {latestThreeLineSummary ? latestThreeLineSummary : "최신 리포트 요약이 없습니다."}
+            </div>
+          </div>
         </div>
       </div>
         </div>

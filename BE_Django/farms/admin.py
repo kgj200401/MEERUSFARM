@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Farm,FarmSetting,Map,Sector,Plant,PlantPhoto,PhotoDetection,FarmLog,Report,ReportLog,ReportSummary
+from .models import Farm,FarmSetting,Map,Sector,Plant,PlantPhoto,PhotoDetection,FarmLog
 
 admin.site.register(Farm)
 admin.site.register(FarmSetting)
@@ -9,6 +9,3 @@ admin.site.register(Plant)
 admin.site.register(PlantPhoto)
 admin.site.register(PhotoDetection)
 admin.site.register(FarmLog)
-admin.site.register(Report)
-admin.site.register(ReportLog)
-admin.site.register(ReportSummary)

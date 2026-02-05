@@ -2,7 +2,6 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path("reports/<int:report_id>", views.ReportDetailView.as_view()),  # GET/POST
-    path("reports/<int:report_id>/summary", views.ReportSummaryView.as_view()),  # GET/POST
-    path("logs/warn", views.WarnLogView.as_view()),  # POST
+    path("farms/<int:farm_id>/reports", views.FarmReportListView.as_view(), name="farm-report-list"),
+    path("reports/<int:report_id>", views.ReportDetailView.as_view(), name="report-detail"),
 ]

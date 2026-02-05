@@ -18,9 +18,6 @@ from .models import (
     PhotoDetection,
     Map,
     FarmLog,
-    Report,
-    ReportSummary,
-    ReportLog,
     FarmSetting,
 )
 from .serializers import (
@@ -31,8 +28,6 @@ from .serializers import (
     PlantPhotoSerializer,
     FarmLogSerializer,
     MapSerializer,
-    ReportSerializer,
-    ReportSummarySerializer,
     FarmSettingSerializer,
 )
 
@@ -604,97 +599,6 @@ class FarmLogsView(APIView):
         )
         serializer = FarmLogSerializer(log)
         return Response({"message": "Success", "logId": log.id, "log": serializer.data}, status=status.HTTP_201_CREATED)
-
-
-class FarmReportsCreateView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request, farm_id):
-        farm = get_object_or_404(Farm, id=farm_id)
-        if _forbidden(request, farm.user_id):
-            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
-        reports = Report.objects.filter(farm=farm).order_by("-create_time")
-        serializer = ReportSerializer(reports, many=True)
-        return Response({"farmId": farm.id, "reports": serializer.data}, status=status.HTTP_200_OK)
-
-    def post(self, request, farm_id):
-        farm = get_object_or_404(Farm, id=farm_id)
-        if _forbidden(request, farm.user_id):
-            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
-        data = request.data or {}
-        risk = data.get("risk")
-        content = data.get("content")
-        if risk is None or content is None:
-            return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
-        report = Report.objects.create(farm=farm, risk=risk, content=content)
-        related_ids = data.get("relatedLogIds") or []
-        if isinstance(related_ids, str):
-            try:
-                import json
-                related_ids = json.loads(related_ids)
-            except Exception:
-                related_ids = []
-        for log_id in related_ids:
-            ReportLog.objects.create(report=report, log_type="farm", log_id=log_id)
-        serializer = ReportSerializer(report)
-        return Response({"message": "Success", "reportId": report.id, "report": serializer.data}, status=status.HTTP_201_CREATED)
-
-
-class ReportDetailView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request, report_id):
-        report = get_object_or_404(Report, id=report_id)
-        if _forbidden(request, report.farm.user_id):
-            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
-        related_ids = list(report.report_logs.values_list("log_id", flat=True))
-        serializer = ReportSerializer(report)
-        payload = serializer.data
-        payload["relatedLogIds"] = related_ids
-        return Response(payload, status=status.HTTP_200_OK)
-
-    def post(self, request, report_id):
-        report = get_object_or_404(Report, id=report_id)
-        if _forbidden(request, report.farm.user_id):
-            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
-        data = request.data or {}
-        updated = False
-        if "risk" in data:
-            report.risk = data.get("risk")
-            updated = True
-        if "content" in data:
-            report.content = data.get("content")
-            updated = True
-        if updated:
-            report.save(update_fields=["risk", "content"])
-        return Response({"message": "Success"}, status=status.HTTP_200_OK)
-
-
-class ReportSummaryView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request, report_id):
-        report = get_object_or_404(Report, id=report_id)
-        if _forbidden(request, report.farm.user_id):
-            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
-        summary = getattr(report, "summary", None)
-        if summary is None:
-            return Response({"error": "Report not found"}, status=status.HTTP_404_NOT_FOUND)
-        serializer = ReportSummarySerializer(summary)
-        return Response(serializer.data, status=status.HTTP_200_OK)
-
-    def post(self, request, report_id):
-        report = get_object_or_404(Report, id=report_id)
-        if _forbidden(request, report.farm.user_id):
-            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
-        content = (request.data or {}).get("content")
-        if content is None:
-            return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
-        summary, _ = ReportSummary.objects.get_or_create(report=report)
-        summary.content = content
-        summary.save(update_fields=["content"])
-        serializer = ReportSummarySerializer(summary)
-        return Response({"message": "Success", "summary": serializer.data}, status=status.HTTP_200_OK)
 
 
 class FarmMapView(APIView):

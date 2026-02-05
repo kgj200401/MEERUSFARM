@@ -287,11 +287,19 @@ export default function ProvisionSettings() {
   };
 
   const addFarm = async () => {
-    if (!farmForm.address) return;
+    if (!farmForm.address.trim()) {
+      openAlert("농장 주소를 입력해주세요.", "필수 정보 누락");
+      return;
+    }
+    const farmName = farmForm.name.trim() || farmForm.address.trim();
+    if (!farmName) {
+      openAlert("농장 이름 또는 주소를 입력해주세요.", "필수 정보 누락");
+      return;
+    }
     try {
       const payload = {
-        name: farmForm.name || farmForm.address,
-        address: farmForm.address,
+        name: farmName,
+        address: farmForm.address.trim(),
         row: farmForm.row,
         column: farmForm.column,
         floors: 1,
@@ -300,8 +308,8 @@ export default function ProvisionSettings() {
       const farmId = res.data?.farmId;
       const newFarm = {
         id: farmId,
-        name: farmForm.name || farmForm.address,
-        address: farmForm.address,
+        name: farmName,
+        address: farmForm.address.trim(),
         row: farmForm.row,
         column: farmForm.column,
         floors: 1,
