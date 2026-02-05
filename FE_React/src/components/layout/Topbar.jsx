@@ -17,8 +17,10 @@ import {
   ChevronLeft,
   LayoutGrid,
   Circle,
+  LogOut,
 } from "lucide-react";
 import { fetchFarms, fetchRobotsByFarm } from "../../lib/dataApi";
+import { logout } from "../../lib/auth";
 import EnvironmentThresholdPanel from "../settings/EnvironmentThresholdPanel.jsx";
 
 export default function Topbar({ user }) {
@@ -177,6 +179,12 @@ export default function Topbar({ user }) {
     setPanel(null);
     navigate(`/robot/${robotId}`);
   };
+  const onLogout = () => {
+    logout();
+    setOpen(false);
+    setPanel(null);
+    navigate("/login");
+  };
 
   return (
     <header className="tb">
@@ -312,6 +320,11 @@ export default function Topbar({ user }) {
                   >
                     <span className="tbMenuIcon"><Circle size={18} /></span>
                     <span className="tbMenuText">로봇 목록</span>
+                  </button>
+
+                  <button className="tbMenuItem" type="button" role="menuitem" onClick={onLogout}>
+                    <span className="tbMenuIcon"><LogOut size={18} /></span>
+                    <span className="tbMenuText">로그아웃</span>
                   </button>
                 </>
               )}
