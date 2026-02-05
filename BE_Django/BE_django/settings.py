@@ -128,7 +128,10 @@ STATIC_URL = "static/"
 AUTH_USER_MODEL = "accounts.User"
 
 CORS_ALLOWED_ORIGINS = [
-  "http://localhost:5173",  # Vite React
+  "http://localhost:5173",  # Vite React (original)
+  "http://127.0.0.1:5173",  # Vite React (original)
+  "http://localhost:5174",  # Vite React (new)
+  "http://127.0.0.1:5174",  # Vite React (new)
   "http://localhost:3000",  # CRA면
 ]
 

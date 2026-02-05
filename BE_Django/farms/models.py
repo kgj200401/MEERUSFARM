@@ -164,37 +164,3 @@ class FarmLog(models.Model):
             models.Index(fields=["sector", "-create_time"]),
             models.Index(fields=["category"]),
         ]
-
-
-class Report(models.Model):
-    farm = models.ForeignKey(Farm, on_delete=models.CASCADE, related_name="reports")
-    risk = models.TextField()
-    content = models.TextField()
-    create_time = models.DateField(auto_now_add=True)
-
-
-class ReportSummary(models.Model):
-    """
-    Report 1:1
-    """
-    report = models.OneToOneField(Report, on_delete=models.CASCADE, related_name="summary")
-    content = models.TextField()
-
-
-class ReportLog(models.Model):
-    """
-    리포트 근거 로그 연결(권장)
-    - log_type: farm/robot
-    - log_id: 해당 로그 테이블의 PK
-    """
-    LOG_TYPE_CHOICES = (("farm", "farm"), ("robot", "robot"))
-
-    report = models.ForeignKey(Report, on_delete=models.CASCADE, related_name="report_logs")
-    log_type = models.CharField(max_length=10, choices=LOG_TYPE_CHOICES)
-    log_id = models.IntegerField()
-
-    class Meta:
-        indexes = [
-            models.Index(fields=["report"]),
-            models.Index(fields=["log_type", "log_id"]),
-        ]

@@ -121,11 +121,11 @@ export default function RiskChart({ title, reports = [], allMode = false, farms 
   const dayReport = reportsByDate.get(dayKey);
   const dayValue = dayReport?.value;
   const daySummary = dayReport?.summary;
-  const dayPct = clampPct(dayValue ?? 0);
-  const dayLevel = dayValue !== undefined ? toLevel(dayValue) : 0;
+  const dayPct = dayValue !== undefined ? clampPct(dayValue) : 0; // Directly use dayValue as percentage
+  const dayLevel = toLevel(dayValue);
   const summaryText = daySummary?.trim()
     ? daySummary
-    : "리포트 요약: 현재 데이터 기반으로 병해충 위험도를 모니터링 중입니다.";
+    : "리포트 요약: 현재 데이터 기반으로 병해충 위험도를 모니터링 중입니다."; // This line is correct, no change needed for summaryText here.
 
   const weekPoints = useMemo(() => {
     const start = new Date(viewDate);
@@ -222,11 +222,11 @@ export default function RiskChart({ title, reports = [], allMode = false, farms 
           <div
             className="rkGauge"
             style={{
-              "--pct": dayLevel ? (dayLevel / 5) * 100 : 0,
+              "--pct": dayPct, // Use dayPct directly as it's already 0-100
               "--gauge-color": levelColor(dayLevel || 1),
             }}
           />
-          <div className="rkDayValue">{dayValue !== undefined ? `${dayLevel}단계` : "-"}</div>
+          <div className="rkDayValue">{dayValue !== undefined ? `${dayPct}%` : "-"}</div>
           <div className="rkSummary">{summaryText}</div>
         </div>
       ) : (

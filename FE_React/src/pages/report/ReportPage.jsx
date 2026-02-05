@@ -125,9 +125,18 @@ export default function ReportPage() {
     if (!reportDetail) return null;
     return {
       summary: {
-        title: "3줄 요약",
-        lines: [reportDetail.content || "리포트 내용이 없습니다."],
+        title: reportDetail.three_line_summary ? "3줄 요약" : "리포트 요약",
+        lines: reportDetail.three_line_summary ? reportDetail.three_line_summary.split('\n') : [reportDetail.summary_report || "요약 리포트 내용이 없습니다."],
       },
+      currentSituation: {
+        title: "현재 상황",
+        content: reportDetail.current_situation || "현재 상황에 대한 분석이 없습니다.",
+      },
+      recommendedActions: {
+        title: "권장 조치사항",
+        content: reportDetail.recommended_actions || "권장 조치사항이 없습니다.",
+      },
+      // Keep other fields if they are used elsewhere in SmartFarmAnalysisReport
       detection: {
         title: "상세 감지 개요",
         lines: [],
