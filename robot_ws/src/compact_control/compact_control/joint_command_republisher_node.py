@@ -7,7 +7,18 @@ class JointCommandRepublisher(Node):
         super().__init__('joint_command_republisher')
         self.get_logger().info('Joint Command Republisher Node Started')
 
-        self.last_target_joint_commands = None
+        self.last_target_joint_commands = JointState()
+        # 6개 조인트 정의 (URDF 기반) - assuming the same as homing_node for consistency
+        self.joint_names = [
+            "base_to_link1_joint",
+            "link1_to_link2_joint",
+            "link2_to_link3_joint",
+            "link3_to_gripper_pitch_link_joint",
+            "gripper_pitch_link_to_left_finger_link_joint",
+        ]
+        self.home_positions = [0.0] * len(self.joint_names)
+        self.last_target_joint_commands.name = self.joint_names
+        self.last_target_joint_commands.position = self.home_positions
 
         # Publisher for /joint_command
         self.joint_command_publisher = self.create_publisher(JointState, '/joint_commands', 10)
