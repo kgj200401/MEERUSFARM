@@ -7,6 +7,12 @@
   --green:#237257;
 }
 
+:root{
+  --green:#428C48;
+  --gray:#494B4D;
+  --white:#f0ede2ec;
+}
+
 html, body, #root{
   height:100%;
   width:100%;

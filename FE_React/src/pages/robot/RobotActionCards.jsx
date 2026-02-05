@@ -9,7 +9,7 @@ export default function RobotActionCards({ robot, onAutoMode, onReturn, onStop }
           <div className="raSub">병충해 순찰</div>
           <div className="raBattery">
             <Battery size={28.8} />
-            <span>30%</span>
+            <span>{Number.isFinite(robot?.battery) ? `${robot.battery}%` : "-"}</span>
           </div>
         </div>
         <div className="raIconWrap raIconGreen">

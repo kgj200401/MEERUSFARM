@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import "./robotpage.css";
 
@@ -52,50 +52,59 @@ export default function RobotPage() {
   const [modeFilter, setModeFilter] = useState("ALL");
   const [selectedIds, setSelectedIds] = useState([]);
 
+  const loadRobots = useCallback(async () => {
+    try {
+      const farmList = await fetchFarms();
+      const normalized = farmList.map((f) => ({
+        id: f.farmId || f.id,
+        name: f.name || f.address || `Farm ${f.farmId || f.id}`,
+      }));
+      setFarms([{ id: "ALL", name: "전체" }, ...normalized]);
+
+      const robotChunks = await Promise.all(
+        normalized.map(async (f) => {
+          const res = await fetchRobotsByFarm(f.id);
+          const list = res?.robots || [];
+          return list.map((r) => ({
+            id: r.robotId || r.id,
+            name: r.name || r.SN || `Robot ${r.robotId || r.id}`,
+            farmId: f.id,
+            farmName: f.name,
+            status: r.status || "IDLE",
+            statusLabel: statusLabel(r.status),
+            mode: r.mode || "Auto",
+            battery: r.battery ?? r.chargePercent ?? null,
+          }));
+        })
+      );
+      const flat = robotChunks.flat();
+      setRobots(flat);
+      setSelectedRobotId(flat[0]?.id || null);
+    } catch {
+      setRobots([]);
+      setSelectedRobotId(null);
+    }
+  }, []);
+
   useEffect(() => {
     let mounted = true;
     const load = async () => {
-      try {
-        const farmList = await fetchFarms();
-        const normalized = farmList.map((f) => ({
-          id: f.farmId || f.id,
-          name: f.name || f.address || `Farm ${f.farmId || f.id}`,
-        }));
-        if (!mounted) return;
-        setFarms([{ id: "ALL", name: "전체" }, ...normalized]);
-
-        const robotChunks = await Promise.all(
-          normalized.map(async (f) => {
-            const res = await fetchRobotsByFarm(f.id);
-            const list = res?.robots || [];
-            return list.map((r) => ({
-              id: r.robotId || r.id,
-              name: r.name || r.SN || `Robot ${r.robotId || r.id}`,
-              farmId: f.id,
-              farmName: f.name,
-              status: r.status || "IDLE",
-              statusLabel: statusLabel(r.status),
-              mode: r.mode || "Auto",
-            }));
-          })
-        );
-        if (mounted) {
-          const flat = robotChunks.flat();
-          setRobots(flat);
-          setSelectedRobotId(flat[0]?.id || null);
-        }
-      } catch {
-        if (mounted) {
-          setRobots([]);
-          setSelectedRobotId(null);
-        }
-      }
+      if (!mounted) return;
+      await loadRobots();
     };
     load();
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [loadRobots]);
+
+  useEffect(() => {
+    const onRobotsUpdated = () => {
+      loadRobots();
+    };
+    window.addEventListener("app:robots-updated", onRobotsUpdated);
+    return () => window.removeEventListener("app:robots-updated", onRobotsUpdated);
+  }, [loadRobots]);
 
   useEffect(() => {
     if (!selectedRobotId) return;

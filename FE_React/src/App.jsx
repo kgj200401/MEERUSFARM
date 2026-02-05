@@ -20,7 +20,7 @@ import AlertsSettings from "./pages/settings/AlertsSettings.jsx";
 import AccountSettings from "./pages/settings/AccountSettings.jsx";
 import ProvisionSettings from "./pages/settings/ProvisionSettings.jsx";
 
-import { isAuthed } from "./lib/auth";
+import { isAuthed } from "./lib/auth.js";
 
 function PrivateRoute({ children }) {
   return isAuthed() ? children : <Navigate to="/login" replace />;

@@ -102,6 +102,8 @@ class SectorSerializer(serializers.ModelSerializer):
     soilNpk = serializers.JSONField(source="soil_npk", required=False)
     airTemperature = serializers.FloatField(source="air_temperature", required=False)
     airHumidity = serializers.FloatField(source="air_humidity", required=False)
+    temperature = serializers.FloatField(source="air_temperature", required=False)
+    humidity = serializers.FloatField(source="air_humidity", required=False)
 
     class Meta:
         model = Sector

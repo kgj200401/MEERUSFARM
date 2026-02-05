@@ -79,8 +79,6 @@ class Sector(models.Model):
 
     # 섹터 내 식물 평균값(집계)
     illumination = models.FloatField(default=0)
-    temperature = models.FloatField(default=0)
-    humidity = models.FloatField(default=0)
     air_temperature = models.FloatField(default=0)
     air_humidity = models.FloatField(default=0)
 
