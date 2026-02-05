@@ -1,21 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Bug, Thermometer, Droplets, TestTubes, Leaf, Sun } from "lucide-react";
 
-const ROWS = ["A", "B", "C"];
-const COLS = [1, 2, 3, 4];
-
-function rowLabelFromNumber(n) {
-  let num = Number(n);
-  if (!Number.isFinite(num) || num <= 0) return "";
-  let label = "";
-  while (num > 0) {
-    const rem = (num - 1) % 26;
-    label = String.fromCharCode(65 + rem) + label;
-    num = Math.floor((num - 1) / 26);
-  }
-  return label;
-}
-
 function unitOf(metricKey) {
   switch (metricKey) {
     case "pest": return "%";

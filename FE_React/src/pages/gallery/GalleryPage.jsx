@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import "./galleryPage.css";
+import "./gallerypage.css";
 import { fetchFarms, fetchSectors, fetchSectorPhotos, deletePhoto, fetchPhoto } from "../../lib/dataApi";
 import GalleryHeader from "./GalleryHeader";
 

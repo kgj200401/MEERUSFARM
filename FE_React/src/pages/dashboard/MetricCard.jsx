@@ -1,4 +1,4 @@
-import "./metricCard.css";
+import "./metriccard.css";
 
 export default function MetricCard({ metric }) {
   const Icon = metric.Icon;

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../../lib/api";
-import "../../pages/Settings.css";
+import "../../pages/settings.css";
 import { Bell } from "lucide-react";
 
 function PanelIcon() {

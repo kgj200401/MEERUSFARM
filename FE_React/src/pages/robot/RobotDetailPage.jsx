@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import "./robotDetail.css";
+import "./robotdetail.css";
 import { ArrowLeft } from "lucide-react";
 import {
   fetchRobot,

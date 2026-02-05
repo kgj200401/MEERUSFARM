@@ -1,6 +1,6 @@
 import "./dashboard.css";
-import "../farm/farmPage.css";
-import "../robot/robotPage.css";
+import "../farm/farmpage.css";
+import "../robot/robotpage.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -76,7 +76,7 @@ function formatNpkRatioTwo(value) {
     const clamped = Math.max(0, Math.min(99, safe));
     return String(clamped).padStart(2, "0");
   };
-  return `${fmt(n)}:${fmt(p)}:${fmt(k)}%`;
+  return `${fmt(n)}:${fmt(p)}:${fmt(k)}`;
 }
 
 function formatLogDate(value) {
@@ -339,7 +339,7 @@ function buildMetricItems(env) {
     { key: "hum", label: "습도", value: formatSig(env.humid, 3), unit: "%", Icon: Droplets, iconColor: "#3b82f6", iconBg: "#eff6ff" },
     { key: "ph", label: "산도", value: formatSig(env.ph, 3), unit: "pH", Icon: Leaf, iconColor: "#22c55e", iconBg: "#ecfdf3" },
     { key: "lux", label: "조도", value: formatInt(env.light), unit: "\xb5mol", Icon: Sun, iconColor: "#f59e0b", iconBg: "#fff7ed" },
-    { key: "npk", label: "NPK", value: formatNpkRatioTwo(env.npk), unit: "", Icon: TestTubes, iconColor: "#f59e0b", iconBg: "#fff7ed" },
+    { key: "npk", label: "NPK", value: formatNpkRatioTwo(env.npk), unit: "%", Icon: TestTubes, iconColor: "#f59e0b", iconBg: "#fff7ed" },
   ];
 }
 
@@ -536,10 +536,10 @@ export default function DashboardPage() {
                 const ts = new Date(createdAt || 0).getTime();
                 return {
                   id: `farm-${farm.id}-${l.logId || l.id || Math.random()}`,
-                  title: l.title || "장 로그",
+                  title: l.title || "농장 로그",
                   sourceType: "농장",
                   sourceName: farm.name,
-                  category: l.type || l.category || "장",
+                  category: l.type || l.category || "농장",
                   sector: l.sectorId ? sectorNameMap.get(l.sectorId) || "전체" : "전체",
                   date: formatLogDate(createdAt),
                   ts,
@@ -618,10 +618,10 @@ export default function DashboardPage() {
           const ts = new Date(createdAt || 0).getTime();
           return {
             id: `farm-${l.logId || l.id || Math.random()}`,
-            title: l.title || "장 로그",
+            title: l.title || "농장 로그",
             sourceType: "농장",
-            sourceName: farm?.name || "장",
-            category: l.type || l.category || "장",
+            sourceName: farm?.name || "농장",
+            category: l.type || l.category || "농장",
             sector: l.sectorId ? sectorNameMap.get(l.sectorId) || "전체" : "전체",
             date: formatLogDate(createdAt),
             ts,
@@ -680,9 +680,9 @@ export default function DashboardPage() {
           const ts = new Date(createdAt || 0).getTime();
           return {
             id: `report-${r.reportId || r.id || Math.random()}`,
-            title: `${farm?.name || "장"} 리트`,
+            title: `${farm?.name || "농장"} 리트`,
             sourceType: "리포트",
-            sourceName: farm?.name || "장",
+            sourceName: farm?.name || "농장",
             category: "리트",
             sector: "전체",
             date: formatLogDate(createdAt),
@@ -991,7 +991,7 @@ export default function DashboardPage() {
   if (!selectedFarmId) {
     return (
       <div className="dashPage">
-        <div>장 터가 없습니다.</div>
+        <div>농장 터가 없습니다.</div>
       </div>
     );
   }
@@ -1022,7 +1022,7 @@ export default function DashboardPage() {
               type="button"
               className="dashFarmToolBtn"
               onClick={() => setAddFarmOpen(true)}
-              title="장 추가"
+              title="농장 추가"
             >
               <Plus size={20} />
             </button>
@@ -1033,7 +1033,7 @@ export default function DashboardPage() {
                 if (!selectedFarmId || selectedFarmId === "ALL") return;
                 navigate(`/farm/${selectedFarmId}`);
               }}
-              title="장 설정"
+              title="농장 설정"
             >
               <Settings size={20} />
             </button>
@@ -1164,14 +1164,14 @@ export default function DashboardPage() {
         <div className="dashModalOverlay" role="dialog" aria-modal="true">
           <div className="dashModalCard">
             <div className="dashModalHeader">
-              <div className="dashModalTitle">장 추가</div>
+              <div className="dashModalTitle">농장 추가</div>
               <button type="button" className="dashModalClose" onClick={() => setAddFarmOpen(false)}>
                 
               </button>
             </div>
             <form className="dashModalBody" onSubmit={onCreateFarm}>
               <label className="dashModalField">
-                <span>장 름</span>
+                <span>농장 이름</span>
                 <input
                   type="text"
                   value={addFarmForm.name}
@@ -1233,7 +1233,6 @@ export default function DashboardPage() {
     </div>
   );
 }
-
 
 
 

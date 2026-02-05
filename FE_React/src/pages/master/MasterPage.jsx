@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../../lib/api";
-import "./masterPage.css";
+import "./masterpage.css";
 
 const API_OPTIONS = [
   { id: "me", label: "/api/me", path: "/api/me", methods: ["GET", "PATCH", "DELETE"], inputs: [] },

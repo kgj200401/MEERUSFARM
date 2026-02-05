@@ -1,8 +1,8 @@
 ﻿import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import "./farmDetail.css";
-import "../Settings.css";
+import "./farmdetail.css";
+import "../settings.css";
 import {
   fetchFarm,
   fetchFarmSetting,

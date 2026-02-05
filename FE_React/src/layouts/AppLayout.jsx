@@ -2,7 +2,7 @@ import { Outlet, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import Topbar from "../components/layout/Topbar.jsx";
 import GlobalAlert from "../components/common/GlobalAlert.jsx";
-import "../App.css";
+import "../app.css";
 
 export default function AppLayout() {
   const navigate = useNavigate();

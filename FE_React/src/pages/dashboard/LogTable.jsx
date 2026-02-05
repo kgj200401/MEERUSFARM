@@ -1,4 +1,4 @@
-﻿import "./logTable.css";
+﻿import "./logtable.css";
 import { useMemo, useState } from "react";
 
 export default function LogTable({ title, items }) {

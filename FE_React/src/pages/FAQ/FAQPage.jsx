@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
-import "./faqPage.css";
+import "./faqpage.css";
 import {
   createChatSession,
   deleteChatSession,

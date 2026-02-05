@@ -1,4 +1,4 @@
-import "./metricCards.css";
+import "./metriccards.css";
 import MetricCard from "./MetricCard.jsx";
 
 export default function MetricCards({ items = [] }) {

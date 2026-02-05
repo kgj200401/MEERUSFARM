@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import "./robotPage.css";
+import "./robotpage.css";
 
 import RobotHeader from "./RobotHeader";
 import RobotActionCards from "./RobotActionCards";

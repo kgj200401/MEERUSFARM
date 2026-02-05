@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import "./riskChart.css";
+import "./riskchart.css";
 
 const MODES = [
   { key: "day", label: "Day" },

@@ -1,6 +1,6 @@
 import { Outlet, useLocation } from "react-router-dom";
 import SettingsMenu from "../components/settings/SettingsMenu";
-import "./Settings.css";
+import "./settings.css";
 
 
 export default function Settings() {

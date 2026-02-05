@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import AuthPanel from "../components/auth/AuthPanel";
-import "./Login.css";
+import "./login.css";
 
 export default function Login() {
   const [mode, setMode] = useState("signin"); // "signin" | "signup"
