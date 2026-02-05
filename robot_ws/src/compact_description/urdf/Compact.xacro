@@ -1,9 +1,9 @@
 <?xml version="1.0" ?>
 <robot name="Compact" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-<xacro:include filename="$(find Compact_description)/urdf/materials.xacro" />
-<xacro:include filename="$(find Compact_description)/urdf/Compact.trans" />
-<xacro:include filename="$(find Compact_description)/urdf/Compact.gazebo" />
+<xacro:include filename="$(find compact_description)/urdf/materials.xacro" />
+<xacro:include filename="$(find compact_description)/urdf/Compact.trans" />
+<xacro:include filename="$(find compact_description)/urdf/Compact.gazebo" />
 
 <link name="base_footprint"/>
 
@@ -22,14 +22,14 @@
   <visual>
     <origin xyz="0 0 0" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="file://$(find Compact_description)/meshes/base_link.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="file://$(find compact_description)/meshes/base_link.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0 0 0" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="file://$(find Compact_description)/meshes/base_link.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="file://$(find compact_description)/meshes/base_link.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -43,14 +43,14 @@
   <visual>
     <origin xyz="0.190121 0.02725 0.1825" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="file://$(find Compact_description)/meshes/link1_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="file://$(find compact_description)/meshes/link1_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.190121 0.02725 0.1825" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="file://$(find Compact_description)/meshes/link1_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="file://$(find compact_description)/meshes/link1_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -64,14 +64,14 @@
   <visual>
     <origin xyz="0.19013 0.0 0.1825" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="file://$(find Compact_description)/meshes/link2_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="file://$(find compact_description)/meshes/link2_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.19013 0.0 0.1825" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="file://$(find Compact_description)/meshes/link2_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="file://$(find compact_description)/meshes/link2_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -85,14 +85,14 @@
   <visual>
     <origin xyz="0.10013 0.0 0.1825" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="file://$(find Compact_description)/meshes/link3_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="file://$(find compact_description)/meshes/link3_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.10013 0.0 0.1825" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="file://$(find Compact_description)/meshes/link3_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="file://$(find compact_description)/meshes/link3_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -106,14 +106,14 @@
   <visual>
     <origin xyz="0.182703 -0.0355 0.1825" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="file://$(find Compact_description)/meshes/gripper_pitch_link_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="file://$(find compact_description)/meshes/gripper_pitch_link_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.182703 -0.0355 0.1825" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="file://$(find Compact_description)/meshes/gripper_pitch_link_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="file://$(find compact_description)/meshes/gripper_pitch_link_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -127,14 +127,14 @@
   <visual>
     <origin xyz="0.182703 -0.0355 0.1825" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="file://$(find Compact_description)/meshes/left_finger_link_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="file://$(find compact_description)/meshes/left_finger_link_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.182703 -0.0355 0.1825" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="file://$(find Compact_description)/meshes/left_finger_link_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="file://$(find compact_description)/meshes/left_finger_link_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
@@ -148,14 +148,14 @@
   <visual>
     <origin xyz="0.182703 -0.0355 0.1825" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="file://$(find Compact_description)/meshes/right_finger_link_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="file://$(find compact_description)/meshes/right_finger_link_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
     <material name="silver"/>
   </visual>
   <collision>
     <origin xyz="0.182703 -0.0355 0.1825" rpy="0 0 0"/>
     <geometry>
-      <mesh filename="file://$(find Compact_description)/meshes/right_finger_link_1.stl" scale="0.001 0.001 0.001"/>
+      <mesh filename="file://$(find compact_description)/meshes/right_finger_link_1.stl" scale="0.001 0.001 0.001"/>
     </geometry>
   </collision>
 </link>
