@@ -84,8 +84,8 @@ rosidl_runtime_c__String joint_name[5];
 char* joint_names_str[] = {"joint1", "joint2", "joint3", "joint4", "joint5"};
 
 // Subscriber 수신 시 문자열 저장을 위한 안전 장치
-char * sub_name_ptrs[5];
-char sub_name_buffer[5][20]; 
+rosidl_runtime_c__String sub_string_msgs[5];
+char sub_name_buffer[5][60];
 
 /* USER CODE END Variables */
 /* Definitions for defaultTask */
@@ -278,10 +278,15 @@ void StartDefaultTask(void *argument)
                 ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, JointState),
                 "/joint_commands");
 
-            // Subscriber 메시지 메모리 초기화 (중요: 수신 버퍼 확보)
-            for(int i=0; i<5; i++) sub_name_ptrs[i] = sub_name_buffer[i];
+            // [수정된 부분] Subscriber 메시지 메모리 초기화
+            // 구조체 배열의 각 요소를 우리가 만든 버퍼와 연결해줍니다.
+            for(int i=0; i<5; i++) {
+                sub_string_msgs[i].data = sub_name_buffer[i]; // 실제 저장될 공간 연결
+                sub_string_msgs[i].capacity = 60;             // 버퍼 크기(60) 알려줌
+                sub_string_msgs[i].size = 0;                  // 현재 길이는 0
+            }
             
-            cmd_msg.name.data = sub_name_ptrs; 
+            cmd_msg.name.data = sub_string_msgs; 
             cmd_msg.name.capacity = 5; 
             cmd_msg.name.size = 0;
 
@@ -381,3 +386,4 @@ void joint_command_callback(const void * msin) {
     }
 }
 /* USER CODE END Application */
+
