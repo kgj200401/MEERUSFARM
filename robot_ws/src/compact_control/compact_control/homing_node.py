@@ -19,11 +19,11 @@ class HomingNode(Node):
         #right는 미믹으로 따라함
         self.home_positions = [0.0] * len(self.joint_names)
 
-        self.joint_command_publisher = self.create_publisher(JointState, '/joint_commands', 10)
+        self.joint_command_publisher = self.create_publisher(JointState, '/target_joint_commands', 10)
 
     def run_homing(self):
         # 구독자가 나타날 때까지 대기
-        self.get_logger().info('Waiting for subscribers on /joint_commands...')
+        self.get_logger().info('Waiting for subscribers on /target_joint_commands...')
         while rclpy.ok():
             if self.joint_command_publisher.get_subscription_count() > 0:
                 self.get_logger().info('Subscriber detected! Publishing home position.')

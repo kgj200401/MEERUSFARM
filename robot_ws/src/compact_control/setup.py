@@ -23,6 +23,7 @@ setup(
             'ik_service = compact_control.ik_service:main',
             'homing_node = compact_control.homing_node:main',
             'joint_command_listener = compact_control.joint_command_listener:main',
+            'joint_command_republisher = compact_control.joint_command_republisher_node:main',
         ],
     },
 )
