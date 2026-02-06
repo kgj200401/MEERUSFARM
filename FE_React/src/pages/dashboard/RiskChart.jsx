@@ -47,10 +47,10 @@ export default function RiskChart({ title, reports = [], allMode = false, farms 
           summary: r.summary || "",
           farmId: r.farmId,
           farmName: r.farmName || r.label,
+          threeLineSummary: r.threeLineSummary || "", // Ensure threeLineSummary is available
         };
       })
-      .filter((r) => r.createdAt)
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      .filter((r) => r.createdAt);
   }, [reports]);
 
   const baseDate = useMemo(() => {
@@ -120,12 +120,17 @@ export default function RiskChart({ title, reports = [], allMode = false, farms 
   const dayKey = formatDateKey(viewDate);
   const dayReport = reportsByDate.get(dayKey);
   const dayValue = dayReport?.value;
-  const daySummary = dayReport?.summary;
+  // const daySummary = dayReport?.summary; // Original line
   const dayPct = dayValue !== undefined ? clampPct(dayValue) : 0; // Directly use dayValue as percentage
   const dayLevel = toLevel(dayValue);
-  const summaryText = daySummary?.trim()
-    ? daySummary
-    : "리포트 요약: 현재 데이터 기반으로 병해충 위험도를 모니터링 중입니다."; // This line is correct, no change needed for summaryText here.
+  
+  const threeLineSummary = dayReport?.threeLineSummary;
+  const summaryText = threeLineSummary?.trim()
+    ? threeLineSummary
+    : dayReport?.summary?.trim() // Fallback to summary_report
+    ? dayReport.summary
+    : "리포트 요약: 현재 데이터 기반으로 병해충 위험도를 모니터링 중입니다.";
+
 
   const weekPoints = useMemo(() => {
     const start = new Date(viewDate);

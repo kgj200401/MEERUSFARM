@@ -319,7 +319,7 @@ function reportDateKey(report) {
 }
 
 function reportRiskValue(report) {
-  const raw = report?.risk ?? report?.value ?? "";
+  const raw = report?.risk_level ?? report?.risk ?? report?.value ?? "";
   const numeric = Number(String(raw).replace("%", "").trim());
   return Number.isFinite(numeric) ? numeric : null;
 }
@@ -505,15 +505,16 @@ export default function DashboardPage() {
             });
           });
         });
-                    const list = Array.from(map.values()).sort(
-                      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-                    );
-                    if (mounted) {
-                      setReportData(list);
-                      if (list.length > 0) {
-                        setLatestThreeLineSummary(list[0].threeLineSummary);
-                      }
-                    }      } catch {
+        const list = Array.from(map.values()).sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+        if (mounted) {
+          setReportData(list);
+          if (list.length > 0) {
+            setLatestThreeLineSummary(list[0].threeLineSummary);
+          }
+        }
+      } catch {
         if (mounted) setReportData([]);
       }
     };
@@ -718,6 +719,11 @@ export default function DashboardPage() {
             return db - da;
           });
         setReportData(parsed);
+        if (parsed.length > 0) {
+            setLatestThreeLineSummary(parsed[0].threeLineSummary);
+        } else {
+            setLatestThreeLineSummary("");
+        }
 
       } catch {
         if (mounted) {
@@ -1246,6 +1252,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-
-

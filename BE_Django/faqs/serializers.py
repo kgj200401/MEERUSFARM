@@ -11,17 +11,19 @@ class FAQSerializer(serializers.ModelSerializer):
 
 
 class ChatSessionSerializer(serializers.ModelSerializer):
-    sessionId = serializers.IntegerField(source="id", read_only=True)
+    sessionId = serializers.UUIDField(source="session_id", read_only=True) # Use session_id UUIDField
+    createdAt = serializers.DateTimeField(source="created_at", read_only=True)
+    updatedAt = serializers.DateTimeField(source="updated_at", read_only=True) # Add updated_at
 
     class Meta:
         model = ChatSession
-        fields = ["sessionId", "title", "channel", "created_at", "ended_at"]
+        fields = ["sessionId", "title", "channel", "createdAt", "updatedAt"] # Use createdAt and updatedAt
 
 
 class ChatMessageSerializer(serializers.ModelSerializer):
-    messageId = serializers.IntegerField(source="id", read_only=True)
-    publicId = serializers.CharField(source="public_id", read_only=True)
+    messageId = serializers.CharField(source="public_id", read_only=True) # Use public_id as messageId
+    createdAt = serializers.DateTimeField(source="created_at", read_only=True) # Add createdAt
 
     class Meta:
         model = ChatMessage
-        fields = ["messageId", "publicId", "role", "content", "created_at"]
+        fields = ["messageId", "role", "content", "createdAt"]

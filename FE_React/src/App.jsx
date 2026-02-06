@@ -12,6 +12,7 @@ import Settings from "./pages/Settings.jsx";
 import ReportPage from "./pages/report/ReportPage.jsx";
 import FAQPage from "./pages/FAQ/FAQPage.jsx";
 import MasterPage from "./pages/master/MasterPage.jsx";
+import DebugReportPage from "./pages/DebugReportPage.jsx";
 
 import AccountEdit from "./pages/settings/AccountEdit.jsx";
 import FarmSettings from "./pages/settings/FarmSettings.jsx";
@@ -41,6 +42,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/debug-report" element={<DebugReportPage />} />
 
       <Route
         element={

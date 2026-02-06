@@ -1,11 +1,25 @@
 import json
+import os
+import requests
+from django.conf import settings
 from django.db.models import Avg, Func
-from farms.models import Farm, Sector
+from pypdf import PdfReader
+from dotenv import load_dotenv # New import
+from farms.models import Farm
 from .models import Report
+
+
+# --- LLM Configuration ---
+URL = "https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions"
+MODEL_NAME = "gpt-4o-mini"
+PDF_DIR = os.path.join(settings.BASE_DIR, "papers") # Assuming 'papers' is directly under BE_Django
+KEYWORDS = ["온도", "습도", "딸기", "곰팡이", "Botrytis", "pH"]
+
 
 class Round(Func):
     function = 'ROUND'
     template = '%(function)s(%(expressions)s, 2)'
+
 
 def get_farm_sensor_data(farm: Farm) -> dict:
     """
@@ -51,86 +65,150 @@ def get_farm_sensor_data(farm: Farm) -> dict:
         "avg_air_humidity": agg_data['avg_air_humidity'],
     }
 
-def build_vllm_prompt(sensor_data: dict) -> str:
-    """
-    센서 데이터를 기반으로 vLLM에 전송할 프롬프트를 생성합니다.
-    """
-    if not sensor_data:
-        return ""
 
+# --- [함수] 텍스트 기반 지식 추출 ---
+def build_knowledge_base_simple(pdf_dir: str, keywords: list) -> str:
+    print(f"📂 Step 0: 여러 논문에서 관련 지식 수집 중... (경로: {pdf_dir})")
+    relevant_chunks = []
+    
+    if not os.path.exists(pdf_dir):
+        print(f"⚠️ PDF 디렉토리 '{pdf_dir}'를 찾을 수 없습니다. 지식 기반 없이 진행합니다.")
+        return "참조할 논문이 없습니다."
+
+    for file_name in os.listdir(pdf_dir):
+        if file_name.lower().endswith(".pdf"):
+            path = os.path.join(pdf_dir, file_name)
+            try:
+                reader = PdfReader(path)
+                for i, page in enumerate(reader.pages):
+                    text = page.extract_text()
+                    if text and any(kw.lower() in text.lower() for kw in keywords):
+                        # 출처 명시를 위해 파일명 포함
+                        relevant_chunks.append(f"[[출처: {file_name}, {i+1}페이지]]\n{text[:800]}...")
+            except Exception as e:
+                print(f"⚠️ PDF 읽기 에러: {file_name} - {e}")
+    
+    if not relevant_chunks:
+        print("⚠️ 관련된 논문 내용을 찾을 수 없습니다. 지식 기반 없이 진행합니다.")
+        return "관련된 논문 내용을 찾을 수 없습니다."
+
+    return "\n\n".join(relevant_chunks[:6]) # 토큰 절약을 위해 상위 6개만
+
+
+def build_llm_prompt(sensor_data: dict, knowledge_context: str) -> list: # Changed return type to list
+    """
+    센서 데이터와 지식 기반을 바탕으로 LLM에 전송할 메시지 목록을 생성합니다.
+    LLM에게 JSON 형식으로 응답하도록 명시합니다.
+    """
     data_str = json.dumps(sensor_data, indent=2, ensure_ascii=False)
     
-    prompt = f"""
-다음은 스마트팜의 현재 센서 데이터입니다:
-{data_str}
+    # --- [핵심] JSON 출력을 강제하는 시스템 프롬프트 수정 ---
+    system_prompt_content = f"""
+당신은 '스마트팜 딸기 병해충 진단 AI 전문가'입니다.
+제공된 [참고 논문 지식]과 [현재 센서 데이터]만을 바탕으로, 농가 주인이 이해하기 쉽지만 전문적인 '정밀 진단 리포트'를 JSON 형식으로 작성하세요.
 
-이 데이터를 기반으로 아래 형식에 맞춰 상세한 리포트를 작성해 주십시오.
+[지침]
+1. 어조: 매우 전문적이고 객관적이며, 신뢰감 있는 어조 ("~입니다", "~판단됩니다")
+2. 근거 중심: 주장을 할 때는 반드시 제공된 논문 내용을 인용하여 근거를 대시오. (예: "Bulger 연구에 따르면...")
+3. 구조 강제: 아래의 [JSON 출력 양식]을 그대로 따르시오. 양식을 어기지 마시오.
+4. 모든 내용은 한국어로 작성해야 합니다.
 
-1.  **현재 상황**: 각 센서 데이터(토양 온도/습도/pH/NPK, 공기 온도/습도, 조도, 병충해 비율 등)를 분석하여 현재 농장 환경 상태를 종합적으로 설명합니다. 각 수치가 작물 성장에 어떤 의미를 가지는지 해석을 포함해야 합니다.
-
-2.  **권장 조치사항**: 분석된 현재 상황을 바탕으로, 농장 환경을 최적의 상태로 개선하기 위한 구체적인 조치들을 제안합니다. 예를 들어, '토양 습도가 낮으므로 관수 시스템을 가동하세요' 또는 '질소(N) 수치가 기준치보다 높으니 양액 공급량을 조절하세요' 와 같이 명확하고 실행 가능한 권장 사항을 제시해야 합니다.
-
-3.  **요약 리포트**: 위 내용을 종합하여 농장 관리자가 현 상황과 필요한 조치를 빠르게 파악할 수 있도록 전체 내용을 요약합니다.
-
-4.  **3줄 요약**: 전체 리포트의 핵심 내용만 간추려 3줄로 요약합니다.
-5.  **위험 정도**: 현재 농장의 전반적인 위험도를 0부터 100까지의 백분율 수치로 나타냅니다.
-
-결과는 반드시 아래와 같은 JSON 형식으로 반환해야 하며, 각 키의 값은 문자열이어야 합니다. `risk_level`의 값은 정수 또는 실수여야 합니다:
+[JSON 출력 양식]
 {{
-    "current_situation": "...",
-    "recommended_actions": "...",
-    "summary_report": "...",
-    "three_line_summary": "...",
-    "risk_level": 0.0
+    "current_situation": "(각 항목별로 온습도, pH가 적절한지, 어떤 병해에 취약한 범위인지 논문을 근거로 분석하고, 각 수치가 작물 성장에 어떤 의미를 가지는지 해석한 내용)",
+    "recommended_actions": "(분석된 현재 상황을 바탕으로, 농장 환경을 최적의 상태로 개선하기 위한 구체적인 조치들을 제안. 예를 들어, '토양 습도가 낮으므로 관수 시스템을 가동하세요' 또는 '질소(N) 수치가 기준치보다 높으니 양액 공급량을 조절하세요' 와 같이 명확하고 실행 가능한 권장 사항을 3가지 이상 제시)",
+    "summary_report": "(위 내용을 종합하여 농장 관리자가 현 상황과 필요한 조치를 빠르게 파악할 수 있도록 전체 내용을 요약)",
+    "three_line_summary": "(전체 리포트의 핵심 내용만 간추려 3줄로 요약)",
+    "risk_level": "(현재 농장의 전반적인 위험도를 0부터 100까지의 백분율 수치로 나타낸 float 또는 int 값)"
 }}
-"""
-    return prompt
 
-def call_vllm_api(prompt: str) -> dict:
-    """
-    vLLM API를 호출하고 결과를 파싱합니다. (가상 구현)
-    """
-    # ==============================================================================
-    # TODO: 실제 vLLM API 엔드포인트와 요청 로직을 여기에 구현해야 합니다.
-    # 예:
-    # import requests
-    # vllm_endpoint = "http://your_vllm_server:port/generate"
-    # response = requests.post(vllm_endpoint, json={"prompt": prompt})
-    # if response.status_code == 200:
-    #     try:
-    #         # vLLM이 JSON 형식의 문자열을 반환한다고 가정
-    #         return json.loads(response.text)
-    #     except json.JSONDecodeError:
-    #         # 오류 처리
-    #         return {}
-    # else:
-    #     # 오류 처리
-    #     return {}
-    # ==============================================================================
+---
+[참고 문헌]
+(인용한 논문 파일명들 나열)
 
-    # 아래는 개발 및 테스트를 위한 가상 응답입니다.
-    print("--- VLLM Prompt ---")
-    print(prompt)
-    print("--------------------")
+[참고 논문 지식]
+{knowledge_context}
+    """
+
+    user_message_content = f"현재 센서 데이터: {data_str}. 위 지침에 따라 상세 리포트를 작성해줘."
+
+    return [
+        {"role": "system", "content": system_prompt_content},
+        {"role": "user", "content": user_message_content}
+    ]
+
+
+def call_llm_api_requests(messages: list) -> dict:
+    """
+    requests 라이브러리를 사용하여 LLM API를 호출하고 결과를 파싱합니다.
+    """
+    load_dotenv() # Ensure .env is loaded for API_KEY
+    api_key = os.environ.get("OPENAI_API_KEY")
+
+    if not api_key:
+        print("Error: OPENAI_API_KEY is not set in environment variables.")
+        return {}
     
-    dummy_response = {
-        "current_situation": "농장 내 평균 토양 온도는 21°C, 습도는 58%로 작물 생육에 비교적 적절한 상태입니다. 다만, 일부 구역에서 질소(N) 수치가 다소 높게 나타나고 있으며, 병충해 비율이 5%로 관리가 필요한 시점입니다.",
-                "recommended_actions": """1. 질소(N) 과잉 공급을 막기 위해 양액 농도를 10% 줄여서 공급하십시오.
-2. 병충해 확산 방지를 위해 해당 구역에 친환경 방제를 즉시 실시하고, 주 2회 주기적으로 예찰 활동을 강화하십시오.
-3. 야간 조도가 부족하므로, 보광등 점등 시간을 1시간 늘려 총 6시간으로 설정하십시오.""",
-        "summary_report": "현재 농장은 전반적으로 양호한 환경을 유지하고 있으나, 토양 질소 과잉과 초기 병충해 발생이 관찰됩니다. 양액 조절 및 방제 조치를 통해 생산성을 더욱 향상시킬 수 있습니다.",
-                "three_line_summary": """토양 질소 수치가 높아 양액 조절이 필요합니다.
-초기 병충해가 발견되어 즉각적인 방제가 요구됩니다.
-전반적인 생육 환경은 양호한 편입니다.""",
-        "risk_level": 25.5
+    headers = {
+        "Content-Type": "application/json", 
+        "Authorization": f"Bearer {api_key}"
     }
-    return dummy_response
+
+    payload = {
+        "model": MODEL_NAME,
+        "messages": messages,
+        "temperature": 0.3, # 0.3으로 낮춰서 할루시네이션을 줄이고 분석적 성향 강화
+        "response_format": {"type": "json_object"} # JSON 응답 강제
+    }
+
+    try:
+        res = requests.post(URL, headers=headers, json=payload)
+        res.raise_for_status() # Raise an exception for HTTP errors (4xx or 5xx)
+        
+        response_json = res.json()
+        
+        # LLM이 JSON 객체를 직접 반환하도록 프롬프트와 response_format을 설정했으므로,
+        # 이 응답 전체가 우리가 원하는 리포트 데이터가 됩니다.
+        # analysis_result 키를 사용하는 대신, response_json 자체를 반환합니다.
+        # 단, response_json['choices'][0]['message']['content'] 가 문자열 JSON 이므로
+        # 이를 다시 json.loads() 해야 합니다.
+        llm_report_content = json.loads(response_json['choices'][0]['message']['content'])
+        return llm_report_content
+
+    except requests.exceptions.HTTPError as e:
+        print(f"LLM API HTTP Error: {e}")
+        try:
+            print(f"Response content: {res.text}")
+        except:
+            pass
+        return {}
+    except requests.exceptions.ConnectionError as e:
+        print(f"LLM API Connection Error: {e}")
+        return {}
+    except requests.exceptions.Timeout as e:
+        print(f"LLM API Timeout Error: {e}")
+        return {}
+    except requests.exceptions.RequestException as e:
+        print(f"LLM API Request Error: {e}")
+        return {}
+    except json.JSONDecodeError as e:
+        print(f"Error decoding JSON from LLM response: {e}")
+        try:
+            print(f"Received content: {res.text}")
+        except:
+            pass
+        return {}
+    except Exception as e:
+        print(f"An unexpected error occurred during LLM API call: {e}")
+        return {}
 
 
 def generate_and_save_report(farm_id: int):
     """
     특정 농장의 리포트를 생성하고 데이터베이스에 저장합니다.
     """
+    load_dotenv() # Load environment variables, including OPENAI_API_KEY
+
     try:
         farm = Farm.objects.get(id=farm_id)
     except Farm.DoesNotExist:
@@ -143,28 +221,31 @@ def generate_and_save_report(farm_id: int):
         print(f"No sensor data available for farm {farm.name} (id={farm_id}).")
         return None
 
-    # 2. vLLM 프롬프트 생성
-    prompt = build_vllm_prompt(sensor_data)
+    # 2. 지식 기반 구축
+    knowledge_context = build_knowledge_base_simple(PDF_DIR, KEYWORDS)
 
-    # 3. vLLM API 호출
-    report_data = call_vllm_api(prompt)
-    if not report_data:
-        print(f"Failed to generate report from vLLM for farm {farm.name} (id={farm_id}).")
+    # 3. LLM 프롬프트 생성 (messages list)
+    messages = build_llm_prompt(sensor_data, knowledge_context)
+
+    # 4. LLM API 호출
+    llm_report_data = call_llm_api_requests(messages) # Changed from llm_response to llm_report_data
+    
+    if not llm_report_data:
+        print(f"Failed to generate report from LLM for farm {farm.name} (id={farm_id}).")
         return None
 
-    # 4. 리포트 객체 생성 및 저장
+    # LLM 응답 (JSON 딕셔너리)를 Report 모델 필드에 매핑
     try:
         report = Report.objects.create(
             farm=farm,
-            current_situation=report_data.get("current_situation", ""),
-            recommended_actions=report_data.get("recommended_actions", ""),
-            summary_report=report_data.get("summary_report", ""),
-            three_line_summary=report_data.get("three_line_summary", ""),
-            risk_level=report_data.get("risk_level", 0.0),
+            current_situation=llm_report_data.get("current_situation", ""),
+            recommended_actions=llm_report_data.get("recommended_actions", ""),
+            summary_report=llm_report_data.get("summary_report", ""),
+            three_line_summary=llm_report_data.get("three_line_summary", ""),
+            risk_level=float(llm_report_data.get("risk_level", 0.0)), # risk_level은 float으로 강제
         )
         print(f"Successfully created report for farm {farm.name} (id={farm.id}, report_id={report.id}).")
         return report
     except Exception as e:
         print(f"Error saving report for farm {farm.name}: {e}")
         return None
-
