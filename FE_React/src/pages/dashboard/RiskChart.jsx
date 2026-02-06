@@ -106,6 +106,7 @@ export default function RiskChart({ title, reports = [], allMode = false, farms 
     return "#22c55e";
   };
 
+
   const toLevel = (value) => {
     const num = Number(value);
     if (!Number.isFinite(num)) return 1;
@@ -224,14 +225,21 @@ export default function RiskChart({ title, reports = [], allMode = false, farms 
         </div>
       ) : mode === "day" ? (
         <div className="rkDayPanel">
-          <div
-            className="rkGauge"
-            style={{
-              "--pct": dayPct, // Use dayPct directly as it's already 0-100
-              "--gauge-color": levelColor(dayLevel || 1),
-            }}
-          />
-          <div className="rkDayValue">{dayValue !== undefined ? `${dayPct}%` : "-"}</div>
+          <div className="rkGaugeBlock">
+            <div
+              className="rkGauge"
+              style={{
+                "--pct": dayPct, // Use dayPct directly as it's already 0-100
+                "--gauge-color": levelColor(dayLevel || 1),
+              }}
+              aria-hidden="true"
+            >
+              <div className="rkGaugeTicks" />
+              <div className="rkGaugeNeedle" />
+              <div className="rkGaugeCenter" />
+              <div className="rkGaugeValue">{dayValue !== undefined ? `${dayPct}%` : "-"}</div>
+            </div>
+          </div>
           <div className="rkSummary">{summaryText}</div>
         </div>
       ) : (

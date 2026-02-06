@@ -4,7 +4,6 @@ from .models import (
     Sector,
     Plant,
     PlantPhoto,
-    PhotoDetection,
     FarmLog,
     Map,
     FarmSetting,
@@ -142,21 +141,12 @@ class PlantSerializer(serializers.ModelSerializer):
         ]
 
 
-class PhotoDetectionSerializer(serializers.ModelSerializer):
-    detectionId = serializers.IntegerField(source="id", read_only=True)
-
-    class Meta:
-        model = PhotoDetection
-        fields = ["detectionId", "label", "confidence", "bbox", "created_at"]
-
-
 class PlantPhotoSerializer(serializers.ModelSerializer):
     photoId = serializers.IntegerField(source="id", read_only=True)
     sectorId = serializers.IntegerField(source="sector_id", read_only=True)
     plantId = serializers.IntegerField(source="plant_id", read_only=True)
     deleteAt = serializers.DateTimeField(source="delete_at", allow_null=True, required=False)
     imageUrl = serializers.SerializerMethodField()
-    detections = PhotoDetectionSerializer(many=True, read_only=True)
 
     class Meta:
         model = PlantPhoto
@@ -169,14 +159,10 @@ class PlantPhotoSerializer(serializers.ModelSerializer):
             "deleteAt",
             "imageUrl",
             "is_checked",
-            "detections",
         ]
 
     def get_imageUrl(self, obj):
-        request = self.context.get("request")
-        if obj.image and hasattr(obj.image, "url"):
-            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
-        return None
+        return obj.image or None
 
 
 class FarmLogSerializer(serializers.ModelSerializer):

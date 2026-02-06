@@ -15,7 +15,6 @@ from .models import (
     Sector,
     Plant,
     PlantPhoto,
-    PhotoDetection,
     Map,
     FarmLog,
     FarmSetting,
@@ -480,42 +479,19 @@ class PlantView(APIView):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
         image = request.FILES.get("image")
-        if image is None:
+        if image is not None:
+            return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
+        image_url = (request.data or {}).get("imageUrl") or (request.data or {}).get("image")
+        if not image_url:
             return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
 
-        status_value = (request.data or {}).get("status", "NORMAL")
+        status_value = (request.data or {}).get("status")
         photo = PlantPhoto.objects.create(
             sector=plant.sector,
             plant=plant,
-            image=image,
             status=status_value,
+            image=image_url,
         )
-        detections_data = request.data.get("detections")
-        detections = []
-        if detections_data:
-            # accept JSON string or list
-            if isinstance(detections_data, str):
-                try:
-                    import json
-                    detections_data = json.loads(detections_data)
-                except Exception:
-                    detections_data = []
-            if isinstance(detections_data, list):
-                for item in detections_data:
-                    det = PhotoDetection.objects.create(
-                        photo=photo,
-                        label=item.get("label", ""),
-                        confidence=item.get("confidence", 0),
-                        bbox=item.get("bbox", []),
-                    )
-                    detections.append(
-                        {
-                            "detectionId": det.id,
-                            "label": det.label,
-                            "confidence": det.confidence,
-                            "bbox": det.bbox,
-                        }
-                    )
 
         plant.last_analyzed_at = timezone.now()
         plant.save(update_fields=["last_analyzed_at"])
@@ -527,7 +503,6 @@ class PlantView(APIView):
                 "plantId": plant.id,
                 "photoId": photo.id,
                 "photo": serializer.data,
-                "detections": detections,
             },
             status=status.HTTP_200_OK,
         )

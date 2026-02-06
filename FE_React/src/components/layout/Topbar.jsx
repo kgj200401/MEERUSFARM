@@ -60,7 +60,7 @@ export default function Topbar({ user }) {
       { key: "report", label: "리포트", Icon: FileText, path: "/report" },
       { key: "faq", label: "FAQ", Icon: HelpCircle, path: "/faq" },
       { key: "master", label: "마스터", Icon: Shield, path: "/master", staffOnly: true },
-    ].filter((item) => (item.staffOnly ? isStaff : true)),
+    ].filter((item) => (item.staffOnly ? isStaff : true)).filter((item) => item.key !== "master"),
     [isStaff]
   );
 

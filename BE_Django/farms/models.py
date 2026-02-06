@@ -109,17 +109,12 @@ class PlantPhoto(models.Model):
     """
     delete_at: 예약 삭제 시간
     """
-    STATUS_CHOICES = (
-        ("NORMAL", "NORMAL"),
-        ("ABNORMAL", "ABNORMAL"),
-    )
-
     sector = models.ForeignKey(Sector, on_delete=models.CASCADE, related_name="photos")
     plant = models.ForeignKey(Plant, on_delete=models.CASCADE, related_name="photos")
 
     created_at = models.DateTimeField(auto_now_add=True)
-    image = models.ImageField(upload_to="plant_photos/")
-    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="NORMAL")
+    image = models.URLField(max_length=500, blank=True, null=True)
+    status = models.FloatField(null=True, blank=True)  # 0은 완벽한 정상, 100 완전한 비정상 등
     delete_at = models.DateTimeField(null=True, blank=True)
     is_checked = models.BooleanField(default=False)
 
@@ -127,24 +122,6 @@ class PlantPhoto(models.Model):
         indexes = [
             models.Index(fields=["sector", "-created_at"]),
             models.Index(fields=["delete_at"]),
-        ]
-
-
-class PhotoDetection(models.Model):
-    """
-    YOLO 탐지 결과 저장(사진 1장당 N개)
-    bbox는 [x1,y1,x2,y2] 같은 형태를 JSON으로 저장
-    """
-    photo = models.ForeignKey(PlantPhoto, on_delete=models.CASCADE, related_name="detections")
-    label = models.CharField(max_length=50)
-    confidence = models.FloatField()
-    bbox = models.JSONField(default=list, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        indexes = [
-            models.Index(fields=["label"]),
-            models.Index(fields=["photo"]),
         ]
 
 

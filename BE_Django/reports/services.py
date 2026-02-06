@@ -68,11 +68,11 @@ def get_farm_sensor_data(farm: Farm) -> dict:
 
 # --- [함수] 텍스트 기반 지식 추출 ---
 def build_knowledge_base_simple(pdf_dir: str, keywords: list) -> str:
-    print(f"📂 Step 0: 여러 논문에서 관련 지식 수집 중... (경로: {pdf_dir})")
+    print(f"[reports] Collecting knowledge from PDFs... (path: {pdf_dir})")
     relevant_chunks = []
     
     if not os.path.exists(pdf_dir):
-        print(f"⚠️ PDF 디렉토리 '{pdf_dir}'를 찾을 수 없습니다. 지식 기반 없이 진행합니다.")
+        print(f"[reports] PDF directory not found: '{pdf_dir}'. Proceeding without knowledge base.")
         return "참조할 논문이 없습니다."
 
     for file_name in os.listdir(pdf_dir):
@@ -86,10 +86,10 @@ def build_knowledge_base_simple(pdf_dir: str, keywords: list) -> str:
                         # 출처 명시를 위해 파일명 포함
                         relevant_chunks.append(f"[[출처: {file_name}, {i+1}페이지]]\n{text[:800]}...")
             except Exception as e:
-                print(f"⚠️ PDF 읽기 에러: {file_name} - {e}")
+                print(f"[reports] PDF read error: {file_name} - {e}")
     
     if not relevant_chunks:
-        print("⚠️ 관련된 논문 내용을 찾을 수 없습니다. 지식 기반 없이 진행합니다.")
+        print("[reports] No relevant content found in PDFs. Proceeding without knowledge base.")
         return "관련된 논문 내용을 찾을 수 없습니다."
 
     return "\n\n".join(relevant_chunks[:6]) # 토큰 절약을 위해 상위 6개만

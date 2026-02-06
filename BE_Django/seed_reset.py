@@ -1,8 +1,5 @@
 import os
 import random
-from datetime import datetime
-
-from django.core.files.base import ContentFile
 
 
 def main():
@@ -11,7 +8,6 @@ def main():
 
     django.setup()
 
-    from PIL import Image, ImageDraw, ImageFont
     from accounts.models import User, UserSetting
     from farms.models import Farm, Sector, Plant, PlantPhoto
 
@@ -68,20 +64,6 @@ def main():
             "pest": round(random.uniform(0, 40), 1),
         }
 
-    def make_image(label, size=(640, 420)):
-        img = Image.new("RGB", size, (random.randint(120, 220), random.randint(120, 220), random.randint(120, 220)))
-        draw = ImageDraw.Draw(img)
-        text = f"{label}\n{datetime.now().strftime('%Y-%m-%d %H:%M')}"
-        draw.rectangle([20, 20, size[0] - 20, size[1] - 20], outline=(30, 30, 30), width=3)
-        try:
-            font = ImageFont.truetype("arial.ttf", 28)
-        except Exception:
-            font = ImageFont.load_default()
-        draw.text((30, 30), text, fill=(20, 20, 20), font=font)
-        buf = ContentFile(b"")
-        img.save(buf, format="PNG")
-        return buf
-
     for user, name, address, rows, cols in farms_spec:
         env = rand_env()
         farm = Farm.objects.create(
@@ -124,9 +106,12 @@ def main():
 
                 # 2 gallery images per sector
                 for i in range(2):
-                    img_file = make_image(f"{farm.name} {sector.name} #{i+1}")
-                    photo = PlantPhoto(sector=sector, plant=plants[0])
-                    photo.image.save(f"{farm.id}_{sector.id}_{i+1}.png", img_file, save=True)
+                    photo = PlantPhoto(
+                        sector=sector,
+                        plant=plants[0],
+                        image=f"https://example.com/plant_photos/{farm.id}_{sector.id}_{i+1}.png",
+                    )
+                    photo.save()
 
 
 if __name__ == "__main__":

@@ -156,23 +156,25 @@
 .rkDayPanel{
   display:flex;
   flex-direction:column;
-  gap:10px;
-  padding:10px 4px;
+  gap:16px;
+  padding:0 4px 10px;
   flex:1;
   justify-content:flex-end;
   margin-top:auto;
-}
-
-.rkDayValue{
-  font-size:30px;
-  font-weight:1000;
-  color:#ef4444;
+  align-items:center;
 }
 
 .rkDayLabel{
   font-size:20px;
   font-weight:800;
   color:#64748b;
+}
+
+.rkGaugeBlock{
+  display:flex;
+  justify-content:center;
+  width: 100%;
+  padding: 8px 0 6px;
 }
 
 .rkSummary{
@@ -183,27 +185,31 @@
   color:#334155;
   font-size:20px;
   font-weight:600;
+  width: 100%;
 }
 
 .rkGauge{
   --pct: 0;
-  width: 200px;
-  height: 100px;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  height: auto;
   position: relative;
   overflow: hidden;
   align-self: center;
+  filter: drop-shadow(0 8px 14px rgba(15,23,42,.12));
 }
 
 .rkGauge::before{
   content: "";
   position: absolute;
-  width: 200px;
-  height: 200px;
+  width: 100%;
+  height: 200%;
   border-radius: 50%;
   background: conic-gradient(
     from 180deg,
-    var(--gauge-color, #22c55e) 0 calc(var(--pct) * 0.5%),
-    #e5e7eb 0 50%,
+    #e5e7eb 0 40%,
+    #fee2e2 40% 45%,
+    #ef4444 45% 50%,
     transparent 0 100%
   );
   transform: rotate(-90deg);
@@ -214,12 +220,66 @@
 .rkGauge::after{
   content: "";
   position: absolute;
-  width: 140px;
-  height: 140px;
+  width: 60%;
+  height: 120%;
   border-radius: 50%;
   background: #fff;
-  top: 30px;
-  left: 30px;
+  top: 40%;
+  left: 20%;
+}
+
+.rkGaugeTicks{
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  top: 10px;
+  left: 10px;
+  background:
+    conic-gradient(
+      from 180deg,
+      rgba(15,23,42,.35) 0 1deg,
+      transparent 1deg 4deg
+    );
+  mask: radial-gradient(closest-side, transparent 78%, #000 78% 84%, transparent 84%);
+  opacity: .7;
+  pointer-events: none;
+}
+
+.rkGaugeNeedle{
+  position: absolute;
+  width: 2px;
+  height: 70%;
+  background: #0ea5e9;
+  bottom: 0;
+  left: 50%;
+  transform-origin: bottom center;
+  transform: translateX(-50%) rotate(calc(-90deg + (var(--pct) * 1.8deg)));
+  z-index: 3;
+  box-shadow: 0 0 8px rgba(14,165,233,.4);
+}
+
+.rkGaugeCenter{
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: #0ea5e9;
+  border-radius: 999px;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+}
+
+.rkGaugeValue{
+  position: absolute;
+  bottom: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(26px, 6vw, 40px);
+  font-weight: 1000;
+  color: #0f172a;
+  z-index: 5;
 }
 
 
