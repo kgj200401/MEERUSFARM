@@ -150,3 +150,10 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
+
+# ==============================================================================
+# AI (LLM) Settings
+# ==============================================================================
+# For security, it's recommended to load the key from environment variables
+# Example: OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
+OPENAI_API_KEY = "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"

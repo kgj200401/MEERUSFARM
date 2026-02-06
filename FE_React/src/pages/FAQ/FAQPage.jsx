@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react"; // Added useRef
 import "./faqpage.css";
 import {
   createChatSession,
@@ -148,6 +148,7 @@ export default function FAQPage() {
   const [chatSessions, setChatSessions] = useState([]);
   const [activeSessionId, setActiveSessionId] = useState(null);
   const [loadingChat, setLoadingChat] = useState(false);
+  const messagesEndRef = useRef(null); // Added for auto-scrolling
 
   const active = useMemo(
     () => faqTabs.find((tab) => tab.key === activeTab) || faqTabs[0],
@@ -160,81 +161,19 @@ export default function FAQPage() {
     setOpenId(next.faqs[0]?.id || "");
   };
 
-  const sendMessage = () => {
-    const text = inputValue.trim();
-    if (!text || loadingChat) return;
-    setLoadingChat(true);
-    const pushMessage = (msg) => {
-      if (!msg) return;
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: msg.messageId || `${msg.role}-${Date.now()}`,
-          role: msg.role,
-          text: msg.content,
-          time: formatTime(msg.created_at || msg.createdAt),
-        },
-      ]);
-    };
-    const execute = async () => {
-      let sessionId = activeSessionId;
-      if (!sessionId) {
-        const created = await createChatSession({ title: "FAQ Chat", channel: "web" });
-        sessionId = created?.sessionId || created?.session?.sessionId;
-        setActiveSessionId(sessionId);
-        await loadSessions();
-      }
-      const res = await sendChatMessage(sessionId, text);
-      pushMessage(res?.userMessage);
-      pushMessage(res?.assistantMessage);
-      setInputValue("");
-    };
-    execute()
-      .catch(() => {})
-      .finally(() => setLoadingChat(false));
+  const formatTime = (value) => {
+    if (!value) return "";
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
   };
 
-  useEffect(() => {
-    if (!chatMode) return;
-    const init = async () => {
-      const sessions = await loadSessions();
-      if (activeSessionId) {
-        await loadMessages(activeSessionId);
-        return;
-      }
-      const latest = sessions?.[0];
-      if (latest?.sessionId || latest?.id) {
-        const id = latest.sessionId || latest.id;
-        setActiveSessionId(id);
-        await loadMessages(id);
-        return;
-      }
-      await startNewChat();
-    };
-    init();
-  }, [chatMode]);
-
-  useEffect(() => {
-    const loadFaqs = async () => {
-      try {
-        const tabs = await Promise.all(
-          FAQ_TABS.map(async (tab) => {
-            const res = await fetchFaqCategory(tab.key, { page: 1, size: 50 });
-            const faqs = (res?.faqs || []).map((item) => ({
-              id: `${tab.key}-${item.faqId || item.id}`,
-              q: item.question,
-              a: item.answer,
-            }));
-            return { ...tab, faqs: faqs.length ? faqs : tab.faqs };
-          })
-        );
-        setFaqTabs(tabs);
-      } catch {
-        setFaqTabs(FAQ_TABS);
-      }
-    };
-    loadFaqs();
-  }, []);
+  const formatDate = (value) => {
+    if (!value) return "";
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("ko-KR");
+  };
 
   const loadSessions = async () => {
     try {
@@ -261,6 +200,7 @@ export default function FAQPage() {
           time: formatTime(msg.created_at || msg.createdAt),
         }))
       );
+      scrollToBottom(); // Scroll after loading messages
     } catch {
       setMessages([]);
     }
@@ -273,7 +213,10 @@ export default function FAQPage() {
       setActiveSessionId(sessionId);
       setMessages([]);
       await loadSessions();
-    } catch {}
+    } catch (error) {
+      console.error("Error creating new chat session:", error);
+      // Optionally show a user-facing error
+    }
   };
 
   const handleDeleteSession = async (sessionId) => {
@@ -285,22 +228,210 @@ export default function FAQPage() {
         setMessages([]);
       }
       await loadSessions();
-    } catch {}
+    } catch (error) {
+      console.error("Error deleting chat session:", error);
+      // Optionally show a user-facing error
+    }
   };
 
-  const formatTime = (value) => {
-    if (!value) return "";
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return "";
-    return d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+  const pushNewMessage = (msg) => {
+    if (!msg) return;
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: msg.messageId || `${msg.role}-${Date.now()}`,
+        role: msg.role,
+        text: msg.content,
+        time: formatTime(msg.created_at || msg.createdAt),
+      },
+    ]);
   };
 
-  const formatDate = (value) => {
-    if (!value) return "";
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return "";
-    return d.toLocaleDateString("ko-KR");
+  const replaceMessage = (oldMsgId, newMsgContent, newMsgTime) => {
+    setMessages((prev) =>
+      prev.map((msg) =>
+        (msg.id === oldMsgId || (msg.text === "요청을 처리 중입니다. 잠시만 기다려 주세요." && msg.role === "assistant"))
+          ? { ...msg, text: newMsgContent, time: newMsgTime || formatTime(new Date()) }
+          : msg
+      )
+    );
   };
+  
+  const sendMessageLogic = async (textToSend, sessionId) => {
+    if (!textToSend.trim()) return;
+    setLoadingChat(true);
+
+    const userMsgId = `user-${Date.now()}`;
+    setMessages((prev) => [...prev, {
+        id: userMsgId,
+        role: "user",
+        text: textToSend,
+        time: formatTime(new Date()),
+    }]);
+    setInputValue("");
+    scrollToBottom(); // Scroll to bottom after user message
+
+    try {
+      let currentSessionId = sessionId;
+      if (!currentSessionId) {
+        const created = await createChatSession({ title: "FAQ Chat", channel: "web" });
+        currentSessionId = created?.sessionId || created?.session?.sessionId;
+        setActiveSessionId(currentSessionId);
+        await loadSessions();
+      }
+
+      const res = await sendChatMessage(currentSessionId, textToSend);
+      
+      let assistantInitialMsgId = null;
+      if (res?.assistantMessage) {
+        assistantInitialMsgId = res.assistantMessage.messageId || `bot-${Date.now()}`;
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: assistantInitialMsgId,
+            role: res.assistantMessage.role,
+            text: res.assistantMessage.content,
+            time: formatTime(res.assistantMessage.created_at || res.assistantMessage.createdAt),
+          },
+        ]);
+        scrollToBottom(); // Scroll to bottom after bot message
+      }
+
+      if (res?.assistantMessage?.content === "요청을 처리 중입니다. 잠시만 기다려 주세요.") {
+        const pollForResponse = async () => {
+          let finalResponseReceived = false;
+          let attempts = 0;
+          const maxAttempts = 30; // Max 30 attempts, 2s interval = 1 minute total
+          const pollInterval = 2000; // Poll every 2 seconds
+
+          while (!finalResponseReceived && attempts < maxAttempts) {
+            attempts++;
+            await new Promise((resolve) => setTimeout(resolve, pollInterval));
+
+            const currentMessagesRes = await fetchChatMessages(currentSessionId, { page: 1, size: 100 });
+            const currentMessages = currentMessagesRes?.messages || [];
+            
+            // Find the latest assistant message that is NOT the processing message
+            const latestAssistantMessage = currentMessages.find(
+                (msg) => msg.role === "assistant" && msg.content !== "요청을 처리 중입니다. 잠시만 기다려 주세요."
+            );
+
+            if (latestAssistantMessage && latestAssistantMessage.messageId !== assistantInitialMsgId) {
+              finalResponseReceived = true;
+              replaceMessage(assistantInitialMsgId, latestAssistantMessage.content, formatTime(latestAssistantMessage.created_at || latestAssistantMessage.createdAt));
+              scrollToBottom(); // Scroll after final bot message
+            }
+          }
+
+          if (!finalResponseReceived) {
+            replaceMessage(assistantInitialMsgId, "답변을 가져오는 데 실패했습니다. 다시 시도해주세요.", formatTime(new Date()));
+            scrollToBottom(); // Scroll after error message
+          }
+          setLoadingChat(false);
+        };
+        pollForResponse();
+      } else {
+        // If initial assistant message was not processing, then it's the final answer
+        setLoadingChat(false);
+      }
+
+    } catch (error) {
+      console.error("Error sending message:", error);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `error-${Date.now()}`,
+          role: "bot",
+          text: "메시지 전송에 실패했습니다. 다시 시도해주세요.",
+          time: formatTime(new Date()),
+        },
+      ]);
+      setLoadingChat(false);
+    }
+  };
+
+  const sendMessage = () => {
+    sendMessageLogic(inputValue, activeSessionId);
+  };
+
+  const sendMessageAndTransition = async (initialMessage) => {
+    setChatMode(true);
+    setShowHistory(false);
+    // inputValue is already set by onChange in the input field
+    // Need to wait for useEffect to set activeSessionId first, then call sendMessageLogic
+    // A simpler way is to handle initial message sending directly here
+    if (initialMessage.trim()) {
+        const text = initialMessage.trim();
+        setInputValue(text); // Ensure inputValue is updated for sendMessageLogic
+        // The sendMessageLogic will be called by the useEffect below for chatMode
+        // after the session is established or loaded.
+    }
+  };
+
+  useEffect(() => {
+    if (!chatMode) return;
+    const init = async () => {
+      let currentSessionId = activeSessionId;
+      if (!currentSessionId) {
+        const sessions = await loadSessions();
+        const latest = sessions?.[0];
+        if (latest?.sessionId || latest?.id) {
+          currentSessionId = latest.sessionId || latest.id;
+        }
+      }
+
+      if (currentSessionId) {
+        setActiveSessionId(currentSessionId);
+        await loadMessages(currentSessionId);
+        // If there was an initial message from faqHeroSearch, send it now
+        if (inputValue.trim() && messages.length === 0) {
+            sendMessageLogic(inputValue, currentSessionId);
+        }
+      } else {
+        // No existing session, start a new one and send initial message if available
+        const created = await createChatSession({ title: "FAQ Chat", channel: "web" });
+        const newSessionId = created?.sessionId || created?.session?.sessionId;
+        setActiveSessionId(newSessionId);
+        await loadSessions();
+        if (inputValue.trim()) {
+            sendMessageLogic(inputValue, newSessionId);
+        }
+      }
+    };
+    init();
+  }, [chatMode]); // Re-run when chatMode changes
+
+  useEffect(() => {
+    const loadFaqs = async () => {
+      try {
+        const tabs = await Promise.all(
+          FAQ_TABS.map(async (tab) => {
+            const res = await fetchFaqCategory(tab.key, { page: 1, size: 50 });
+            const faqs = (res?.faqs || []).map((item) => ({
+              id: `${tab.key}-${item.faqId || item.id}`,
+              q: item.question,
+              a: item.answer,
+            }));
+            return { ...tab, faqs: faqs.length ? faqs : tab.faqs };
+          })
+        );
+        setFaqTabs(tabs);
+      } catch {
+        setFaqTabs(FAQ_TABS);
+      }
+    };
+    loadFaqs();
+  }, []);
+
+  // Auto-scroll to bottom of chat messages
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
 
   return (
     <div className="faqPage">
@@ -406,6 +537,7 @@ export default function FAQPage() {
                     <div className="faqChatMeta">{msg.time}</div>
                   </div>
                 ))}
+                <div ref={messagesEndRef} /> {/* For auto-scrolling */}
               </div>
 
               <div className="faqChatInput">
@@ -414,8 +546,14 @@ export default function FAQPage() {
                   placeholder="여기에 입력해주세요."
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
+                  onKeyDown={(e) => { // Added onKeyDown for Enter key
+                    if (e.key === "Enter" && inputValue.trim()) {
+                      sendMessage();
+                    }
+                  }}
+                  disabled={loadingChat} // Disable input while loading
                 />
-                <button type="button" className="faqChatSend" onClick={sendMessage}>
+                <button type="button" className="faqChatSend" onClick={sendMessage} disabled={loadingChat}>
                   <Send size={16} />
                   보내기
                 </button>
@@ -548,7 +686,7 @@ export default function FAQPage() {
                       ))}
                     </div>
 
-                    <button type="button" className="faqHistoryNew">
+                    <button type="button" className="faqHistoryNew" onClick={startNewChat}>
                       새 채팅
                     </button>
                   </aside>
@@ -565,11 +703,11 @@ export default function FAQPage() {
                     <ChevronRight size={16} />
                   </button>
                   <div className="faqChatActions">
-                    <button type="button" className="faqChatNew">
+                    <button type="button" className="faqChatNew" onClick={startNewChat}>
                       <Plus size={16} />
                       새 채팅
                     </button>
-                    <button type="button" className="faqChatTrash">
+                    <button type="button" className="faqChatTrash" onClick={() => handleDeleteSession(activeSessionId)}>
                       <Trash2 size={18} />
                     </button>
                   </div>
@@ -585,6 +723,7 @@ export default function FAQPage() {
                       <div className="faqChatMeta">{msg.time}</div>
                     </div>
                   ))}
+                  <div ref={messagesEndRef} /> {/* For auto-scrolling */}
                 </div>
 
                 <div className="faqChatInput">
@@ -593,8 +732,14 @@ export default function FAQPage() {
                     placeholder="여기에 입력해주세요."
                     value={inputValue}
                     onChange={(e) => setInputValue(e.target.value)}
+                    onKeyDown={(e) => { // Added onKeyDown for Enter key
+                      if (e.key === "Enter" && inputValue.trim()) {
+                        sendMessage();
+                      }
+                    }}
+                    disabled={loadingChat} // Disable input while loading
                   />
-                  <button type="button" className="faqChatSend" onClick={sendMessage}>
+                  <button type="button" className="faqChatSend" onClick={sendMessage} disabled={loadingChat}>
                     <Send size={16} />
                     보내기
                   </button>
@@ -607,14 +752,22 @@ export default function FAQPage() {
                 <div className="faqHeroTitle">무엇을 도와드릴까요?</div>
                 <div className="faqHeroSub">스마트팜에 대해 궁금한 점을 물어보세요.</div>
                 <div className="faqHeroSearch">
-                  <input type="text" placeholder="지금 바로 물어보기" />
+                  <input
+                    type="text"
+                    placeholder="지금 바로 물어보기"
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        sendMessageAndTransition(inputValue);
+                      }
+                    }}
+                  />
                   <button
                     type="button"
                     className="faqHeroSend"
-                    onClick={() => {
-                      setChatMode(true);
-                      setShowHistory(false);
-                    }}
+                    onClick={() => sendMessageAndTransition(inputValue)}
+                    disabled={loadingChat}
                   >
                     <Send size={18} />
                   </button>

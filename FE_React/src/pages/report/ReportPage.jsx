@@ -26,6 +26,7 @@ export default function ReportPage() {
   const [reports, setReports] = useState([]);
   const [reportDetail, setReportDetail] = useState(null);
 
+  // 1. 농장 목록 로드
   useEffect(() => {
     let mounted = true;
     const load = async () => {
@@ -37,75 +38,85 @@ export default function ReportPage() {
         }));
         if (mounted) {
           setFarms(normalized);
-          setFarmId(normalized[0]?.id || null);
+          if (normalized.length > 0) setFarmId(normalized[0].id);
         }
       } catch {
         if (mounted) setFarms([]);
       }
     };
     load();
-    return () => {
-      mounted = false;
-    };
+    return () => { mounted = false; };
   }, []);
 
+  // 2. 해당 농장의 리포트 목록 로드
   useEffect(() => {
     if (!farmId) return;
     let mounted = true;
     const load = async () => {
       try {
         const res = await fetchReportsByFarm(farmId);
-        const list = res?.reports || [];
+        // 응답 구조가 { reports: [...] } 이거나 [...] 배열인 경우 모두 대응
+        const list = res?.reports || (Array.isArray(res) ? res : []);
         if (mounted) setReports(list);
       } catch {
         if (mounted) setReports([]);
       }
     };
     load();
-    return () => {
-      mounted = false;
-    };
+    return () => { mounted = false; };
   }, [farmId]);
 
+  // 3. 날짜 변경 시 월 이동
   useEffect(() => {
     const next = parseYMD(selectedDate);
     setMonthCursor(new Date(next.getFullYear(), next.getMonth(), 1));
   }, [selectedDate]);
 
+  // 달력 마킹용 맵
   const dayMetaMap = useMemo(() => {
     const map = {};
     reports.forEach((r) => {
-      const date = (r.createdAt || r.create_time || "").toString().slice(0, 10);
-      if (!date) return;
-      map[date] = {
+      const dateStr = (r.createdAt || r.create_time || r.date || "").toString().slice(0, 10);
+      if (!dateStr) return;
+      map[dateStr] = {
         level: "warn",
-        label: r.risk ? `위험도: ${r.risk}` : "리포트 있음",
+        label: r.risk_level ? `위험도: ${r.risk_level}` : "리포트 있음",
       };
     });
     return map;
   }, [reports]);
 
+  // 4. 상세 리포트 데이터 가져오기 (가장 중요한 부분)
   useEffect(() => {
-    const match = reports.find((r) => String(r.createdAt || "").startsWith(selectedDate));
-    if (!match?.reportId) {
+    // 날짜 매칭 로직 강화
+    const match = reports.find((r) => {
+      const rDate = (r.createdAt || r.create_time || r.date || "").toString().slice(0, 10);
+      return rDate === selectedDate;
+    });
+
+    // ID 필드가 reportId일 수도, id일 수도 있음
+    const idToFetch = match?.reportId || match?.id;
+
+    if (!idToFetch) {
       setReportDetail(null);
       return;
     }
+
     let mounted = true;
     const load = async () => {
       try {
-        const detail = await fetchReport(match.reportId);
+        const detail = await fetchReport(idToFetch);
         if (mounted) setReportDetail(detail);
-      } catch {
+      } catch (err) {
+        console.error("Detail Fetch Error:", err);
         if (mounted) setReportDetail(null);
       }
     };
     load();
-    return () => {
-      mounted = false;
-    };
+    return () => { mounted = false; };
   }, [reports, selectedDate]);
 
+  // 요약 정보 가공 (모든 키 케이스 대응)
   const summary = useMemo(() => {
     if (!reportDetail) {
       return {
@@ -114,39 +125,23 @@ export default function ReportPage() {
         items: [{ time: "-", title: "리포트 데이터가 없습니다.", sub: "데이터를 수집 중입니다.", level: "ok" }],
       };
     }
+    const risk = reportDetail.risk_level ?? reportDetail.riskLevel ?? "??";
+    const titleText = reportDetail.three_line_summary || reportDetail.threeLineSummary || "요약 정보가 없습니다.";
+    
     return {
-      status: reportDetail.risk || "정상",
+      status: `위험도 ${risk}%`,
       tone: "warn",
-      items: [{ time: "-", title: reportDetail.content || "리포트 내용 없음", sub: "", level: "warn" }],
+      items: [{ time: "-", title: titleText, sub: "", level: "warn" }],
     };
   }, [reportDetail]);
 
+  // 상세 분석 정보 가공 (모든 키 케이스 대응)
   const analysis = useMemo(() => {
     if (!reportDetail) return null;
     return {
-      summary: {
-        title: reportDetail.three_line_summary ? "3줄 요약" : "리포트 요약",
-        lines: reportDetail.three_line_summary ? reportDetail.three_line_summary.split('\n') : [reportDetail.summary_report || "요약 리포트 내용이 없습니다."],
-      },
-      currentSituation: {
-        title: "현재 상황",
-        content: reportDetail.current_situation || "현재 상황에 대한 분석이 없습니다.",
-      },
-      recommendedActions: {
-        title: "권장 조치사항",
-        content: reportDetail.recommended_actions || "권장 조치사항이 없습니다.",
-      },
-      // Keep other fields if they are used elsewhere in SmartFarmAnalysisReport
-      detection: {
-        title: "상세 감지 개요",
-        lines: [],
-        list: [],
-      },
-      environment: {
-        title: "환경 데이터 분석",
-        lines: [],
-      },
-      images: [],
+      current_situation: reportDetail.current_situation || reportDetail.currentSituation || "정보 없음",
+      recommended_actions: reportDetail.recommended_actions || reportDetail.recommendedActions || "정보 없음",
+      summary_report: reportDetail.summary_report || reportDetail.summaryReport || "정보 없음",
     };
   }, [reportDetail]);
 
@@ -157,11 +152,7 @@ export default function ReportPage() {
   };
 
   if (!farmId) {
-    return (
-      <div className="reportPage">
-        <div>농장 데이터가 없습니다.</div>
-      </div>
-    );
+    return <div className="reportPage"><div className="reportShell">농장 정보를 불러오는 중입니다...</div></div>;
   }
 
   return (

@@ -20,9 +20,11 @@ class ChatSession(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="chat_sessions")
     title = models.CharField(max_length=100, null=True, blank=True)  # ✅ 권장사항
     channel = models.CharField(max_length=50, default="web")
+    session_id = models.UUIDField(default=uuid.uuid4, unique=True) # ADDED THIS FIELD
 
     created_at = models.DateTimeField(auto_now_add=True)
     ended_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True) # ADDED THIS FIELD FOR CONSISTENCY WITH SERIALIZER
 
     class Meta:
         indexes = [
