@@ -242,7 +242,7 @@ void StartDefaultTask(void *argument)
             rclc_publisher_init_default(
                 &joint_state_publisher, &node,
                 ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, JointState),
-                "/joint_states");
+                "robot_arm/joint_states");
 
             // Publisher 메시지 초기화 (JOINT_NUM 사용)
             for(int i=0; i < JOINT_NUM; i++) {
@@ -263,7 +263,7 @@ void StartDefaultTask(void *argument)
             rclc_subscription_init_default(
                 &subscriber, &node,
                 ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, JointState),
-                "/joint_commands");
+                "robot_arm/joint_commands");
 
             // Subscriber 메시지 메모리 초기화 (JOINT_NUM 사용)
             static char frame_id_buffer[50]; 
@@ -359,7 +359,7 @@ void joint_command_callback(const void * msin) {
     
     // [수정] 반복문 조건에 JOINT_NUM 적용
     for (size_t i = 0; i < msg->position.size && i < JOINT_NUM; i++) {
-        feedback_pos_data[i] = msg->position.data[i];
+
         double target_rad = msg->position.data[i] + offset[i];
 
         double calc_pwm = ((target_rad - MIN_RAD) * (MAX_PWM - MIN_PWM)) / (MAX_RAD - MIN_RAD) + MIN_PWM;
@@ -398,13 +398,27 @@ void Servo_TIM2_Callback(TIM_HandleTypeDef *htim) {
             // 만약 motor_channel 배열을 사용하려던 의도였다면 아래 줄을 motor_channel[i]로 고쳐야 합니다.
             PCA9685_SetPWM(i, (uint16_t)next_pwm_float); 
             
-            myServos[i].current_pwm = next_pwm_float;
-            myServos[i].current_step++;
+                        myServos[i].current_pwm = next_pwm_float;
+            
+                        
+            
+                        // Convert current_pwm back to radian and then to joint position
+            
+                        double current_rad = ((myServos[i].current_pwm - MIN_PWM) * (MAX_RAD - MIN_RAD)) / (MAX_PWM - MIN_PWM) + MIN_RAD;
+            
+                        feedback_pos_data[i] = current_rad - offset[i];
+            
+            
+            
+                        myServos[i].current_step++;
             
             if (myServos[i].current_step > myServos[i].total_steps) {
                 myServos[i].is_running = 0;
                 myServos[i].current_pwm = myServos[i].target_pwm;
                 PCA9685_SetPWM(i, (uint16_t)myServos[i].target_pwm);
+                // Update feedback_pos_data one last time with the final target PWM
+                double current_rad = ((myServos[i].current_pwm - MIN_PWM) * (MAX_RAD - MIN_RAD)) / (MAX_PWM - MIN_PWM) + MIN_RAD;
+                feedback_pos_data[i] = current_rad - offset[i];
             }
         }
     }
