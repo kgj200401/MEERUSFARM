@@ -96,6 +96,7 @@ int main(void)
   MX_USART2_UART_Init();
   MX_I2C1_Init();
   MX_TIM3_Init();
+  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
 
   /* USER CODE END 2 */
@@ -195,7 +196,10 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
     HAL_IncTick();
   }
   /* USER CODE BEGIN Callback 1 */
-
+  if (htim->Instance == TIM2) {
+      extern void Servo_TIM2_Callback(TIM_HandleTypeDef *htim); // 함수가 외부에 있다고 알림
+      Servo_TIM2_Callback(htim);                 // 서보 제어 함수 호출
+  }
   /* USER CODE END Callback 1 */
 }
 
