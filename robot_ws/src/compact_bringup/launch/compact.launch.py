@@ -12,7 +12,7 @@ def generate_launch_description():
     # Declare a launch argument for the serial device, with a default value
     serial_device_arg = DeclareLaunchArgument(
         'serial_device',
-        default_value='/dev/ttyACM0',
+        default_value='auto',
         description='Serial device for micro-ROS agent (e.g., /dev/ttyACM0)'
     )
     ld.add_action(serial_device_arg)
