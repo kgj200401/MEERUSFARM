@@ -17,7 +17,7 @@ class HomingNode(Node):
             "gripper_pitch_link_to_left_finger_link_joint",
         ]
         #right는 미믹으로 따라함
-        self.home_positions = [0.0] * len(self.joint_names)
+        self.home_positions = [-1.7, -1.570796327, 1.570796327, 0.0, 0.0]
 
         self.joint_command_publisher = self.create_publisher(JointState, 'robot_arm/target_joint_commands', 10)
 
