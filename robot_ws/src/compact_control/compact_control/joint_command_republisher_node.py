@@ -21,16 +21,16 @@ class JointCommandRepublisher(Node):
         self.last_target_joint_commands.position = self.home_positions
 
         # Publisher for /joint_command
-        self.joint_command_publisher = self.create_publisher(JointState, '/joint_commands', 10)
+        self.joint_command_publisher = self.create_publisher(JointState, 'robot_arm/joint_commands', 10)
         
         # Subscriber for /target_joint_command
         self.target_joint_command_subscriber = self.create_subscription(
             JointState,
-            '/target_joint_commands',
+            'robot_arm/target_joint_commands',
             self.target_joint_command_callback,
             10
         )
-        self.get_logger().info('Subscribing to /target_joint_commands')
+        self.get_logger().info('Subscribing to robot_arm/target_joint_commands')
         
         # Timer to publish joint commands at 10Hz
         # 0.1 seconds interval for 10 Hz

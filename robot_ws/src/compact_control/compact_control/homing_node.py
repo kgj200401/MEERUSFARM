@@ -19,7 +19,7 @@ class HomingNode(Node):
         #right는 미믹으로 따라함
         self.home_positions = [0.0] * len(self.joint_names)
 
-        self.joint_command_publisher = self.create_publisher(JointState, '/target_joint_commands', 10)
+        self.joint_command_publisher = self.create_publisher(JointState, 'robot_arm/target_joint_commands', 10)
 
     def run_homing(self):
         # 구독자가 나타날 때까지 대기

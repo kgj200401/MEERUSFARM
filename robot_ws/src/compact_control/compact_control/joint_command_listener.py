@@ -7,11 +7,11 @@ class JointCommandListener(Node):
         super().__init__('joint_command_listener')
         self.subscription = self.create_subscription(
             JointState,
-            '/joint_commands',
+            'robot_arm/joint_commands',
             self.joint_command_callback,
             10
         )
-        self.get_logger().info('Joint Command Listener Node Started, subscribing to /joint_commands')
+        self.get_logger().info('Joint Command Listener Node Started, subscribing to robot_arm/joint_commands')
 
     def joint_command_callback(self, msg):
         self.get_logger().info(f'''Received JointState message:
