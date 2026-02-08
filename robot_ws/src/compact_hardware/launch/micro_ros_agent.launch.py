@@ -1,5 +1,6 @@
 import sys
 import time
+import os
 import serial.tools.list_ports
 
 from launch import LaunchDescription
@@ -44,6 +45,9 @@ def launch_setup(context, *args, **kwargs):
             
             if detected_port:
                 print(f"\n[SUCCESS] STM32 detected on port: {detected_port}")
+                # Set low_latency for the detected serial port
+                print(f"[INFO] Setting low_latency for {detected_port}...")
+                os.system(f"sudo setserial {detected_port} low_latency")
                 final_port = detected_port
                 break  # 장치를 찾으면 루프 탈출
             else:

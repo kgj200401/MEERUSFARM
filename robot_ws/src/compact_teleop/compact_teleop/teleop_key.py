@@ -7,8 +7,8 @@ import tty
 import termios
 
 # Key codes for easier readability
-KEY_UP = '\x1b[A'
-KEY_DOWN = '\x1b[B'
+KEY_UP = 'w'
+KEY_DOWN = 's'
 KEY_LEFT = '\x1b[D'
 KEY_RIGHT = '\x1b[C'
 KEY_ESCAPE = '\x1b'
@@ -27,7 +27,7 @@ class TeleopKeyNode(Node):
 
         self.get_logger().info(f"TeleopKeyNode started. Controlling {self.num_joints} joints.")
         self.get_logger().info("Use number keys (0-9) to select a joint.")
-        self.get_logger().info("Use Up/Down arrow keys to adjust the selected joint's value by 0.5 degrees.")
+        self.get_logger().info("Use 'w'/'s' keys to adjust the selected joint's value by 0.5 degrees.")
         self.get_logger().info("Press 'q' or 'Esc' to quit.")
         self.print_status()
 
