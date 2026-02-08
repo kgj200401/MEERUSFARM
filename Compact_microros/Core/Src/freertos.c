@@ -52,14 +52,15 @@ typedef struct {
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 // --- [변경] 조인트(모터) 개수 정의 ---
-#define JOINT_NUM 5 
+#define JOINT_NUM 5
 
 #define PCA9685_ADDR 0x40 << 1
 #define LED0_ON_L 0x06
 #define PRE_SCALE 0xFE
 
-#define MAX_RAD 3.080233422
-#define MIN_RAD 0.07363107782
+#define MID_RAD 1.570796327
+#define MAX_RAD 3.141592654
+#define MIN_RAD 0.0f
 #define MAX_PWM 504.0f 
 #define MIN_PWM 112.0f
 
@@ -86,7 +87,9 @@ sensor_msgs__msg__JointState state_msg;
 
 // 주의: JOINT_NUM을 변경할 경우 아래 초기화 리스트의 개수도 맞춰주어야 합니다.
 int motor_channel[JOINT_NUM] = {0, 5, 2, 3, 4};
-double offset[JOINT_NUM] = {3.080233422, 0.07363107782, 3.080233422, 1.570796327, 1.570796327};
+// double offset[JOINT_NUM] = {1.570796327, 1.570796327, 1.570796327,1.570796327,1.570796327};
+double home_rad[JOINT_NUM] = {1.570796327, 1.570796327, 1.570796327,1.570796327,1.570796327};
+
 char* joint_names_str[JOINT_NUM] = {"joint1", "joint2", "joint3", "joint4", "joint5"};
 
 double pos_data[JOINT_NUM];
@@ -188,7 +191,11 @@ void StartDefaultTask(void *argument)
     
     // 구조체 초기화 (JOINT_NUM 사용)
     for(int i=0; i < JOINT_NUM; i++) {
-        myServos[i].current_pwm = offset[i]; 
+        float initial_pwm = ((home_rad[i] - MIN_RAD) * (MAX_PWM - MIN_PWM)) / (MAX_RAD - MIN_RAD) + MIN_PWM;
+        if (initial_pwm > MAX_PWM) initial_pwm = MAX_PWM; // Capping at MAX_PWM (504.0f) based on PCA9685 range considerations (0-4095)
+        else if (initial_pwm < MIN_PWM) initial_pwm = MIN_PWM; // Capping at MIN_PWM (112.0f)
+        myServos[i].current_pwm = initial_pwm; 
+        myServos[i].start_pwm = initial_pwm;
         myServos[i].is_running = 0;
         myServos[i].decel_point = 0.5f;
     }
@@ -338,36 +345,63 @@ void PCA9685_SetPWM(uint8_t channel, uint16_t off) {
 }
 
 // 2. 이동 시작 명령 함수
+// [수정된 Start_Servo_Move]
 void Start_Servo_Move(uint8_t joint_idx, float target_pwm, uint32_t duration_ms) {
-    if (joint_idx >= JOINT_NUM) return; // [수정] 범위 체크에 JOINT_NUM 사용
-    if (myServos[joint_idx].is_running && fabsf(myServos[joint_idx].target_pwm - target_pwm) < 1.0f) {
-        return;
+    if (joint_idx >= JOINT_NUM) return;
+
+    // 현재 움직임이 없거나, 새로운 목표 PWM 값과의 차이가 1.0f 이상인 경우에만 업데이트를 진행
+    // 이전에 진행 중이던 움직임이 있다면, 현재 위치에서 새로운 목표로 부드럽게 전환합니다.
+    if (myServos[joint_idx].is_running) {
+        // 이미 이동 중인 경우, 현재 PWM을 시작점으로 하여 새로운 보간 시작
+        myServos[joint_idx].start_pwm = myServos[joint_idx].current_pwm;
+    } else {
+        // 정지 상태인 경우, 현재 PWM을 시작점으로 사용 (노이즈 방지 필터는 제거)
+        // 현재 위치와 목표가 매우 가까워도, 명시적 명령이므로 움직임을 시작합니다.
+        myServos[joint_idx].start_pwm = myServos[joint_idx].current_pwm;
     }
-    myServos[joint_idx].start_pwm = myServos[joint_idx].current_pwm; 
+    
+    // 항상 최신 목표값으로 업데이트
     myServos[joint_idx].target_pwm = target_pwm;
     myServos[joint_idx].current_step = 0;
-    myServos[joint_idx].total_steps = duration_ms / 10; 
-    if (myServos[joint_idx].total_steps == 0) myServos[joint_idx].total_steps = 1;
-    myServos[joint_idx].decel_point = 0.5f; 
-    myServos[joint_idx].is_running = 1;
+    myServos[joint_idx].total_steps = duration_ms / 10; // Assuming 10ms interpolation interval
+    myServos[joint_idx].decel_point = 0.5f; // Initialize deceleration point
+    myServos[joint_idx].is_running = 1; // 항상 움직임 상태로 설정
 }
+// Static variable to store the timestamp of the last processed message in nanoseconds
+static int64_t last_received_timestamp_ns = 0;
 
 // 3. ROS 콜백 함수
 void joint_command_callback(const void * msin) {
     HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin); // 수신 확인용 LED
     const sensor_msgs__msg__JointState * msg = (const sensor_msgs__msg__JointState *)msin;
+
+    // Calculate the timestamp of the incoming message in nanoseconds
+    int64_t current_msg_timestamp_ns = msg->header.stamp.sec * 1000000000LL + msg->header.stamp.nanosec;
+
+    // Filter out older messages
+    if (current_msg_timestamp_ns < last_received_timestamp_ns) {
+        // Message is older or has the same timestamp, ignore it
+        return;
+    }
+
+    // Update the last received timestamp
+    last_received_timestamp_ns = current_msg_timestamp_ns;
     
     // [수정] 반복문 조건에 JOINT_NUM 적용
     for (size_t i = 0; i < msg->position.size && i < JOINT_NUM; i++) {
 
-        double target_rad = msg->position.data[i] + offset[i];
+        double target_rad = msg->position.data[i] + MID_RAD;
 
         double calc_pwm = ((target_rad - MIN_RAD) * (MAX_PWM - MIN_PWM)) / (MAX_RAD - MIN_RAD) + MIN_PWM;
         
         if (calc_pwm > 4095) calc_pwm = 4095;
         else if (calc_pwm < 0) calc_pwm = 0;
 
-        Start_Servo_Move((uint8_t)i, (float)calc_pwm, MOVE_DURATION_MS);
+        // Check if the new target PWM is significantly different from the current target PWM
+        // If not, simply update the timestamp and continue the existing interpolation
+        if (fabsf(calc_pwm - myServos[i].target_pwm) > 1.0f) {
+            Start_Servo_Move((uint8_t)i, (float)calc_pwm, MOVE_DURATION_MS);
+        }
     }
 }
 
@@ -406,7 +440,7 @@ void Servo_TIM2_Callback(TIM_HandleTypeDef *htim) {
             
                         double current_rad = ((myServos[i].current_pwm - MIN_PWM) * (MAX_RAD - MIN_RAD)) / (MAX_PWM - MIN_PWM) + MIN_RAD;
             
-                        feedback_pos_data[i] = current_rad - offset[i];
+                        feedback_pos_data[i] = current_rad;
             
             
             
@@ -418,7 +452,7 @@ void Servo_TIM2_Callback(TIM_HandleTypeDef *htim) {
                 PCA9685_SetPWM(i, (uint16_t)myServos[i].target_pwm);
                 // Update feedback_pos_data one last time with the final target PWM
                 double current_rad = ((myServos[i].current_pwm - MIN_PWM) * (MAX_RAD - MIN_RAD)) / (MAX_PWM - MIN_PWM) + MIN_RAD;
-                feedback_pos_data[i] = current_rad - offset[i];
+                feedback_pos_data[i] = current_rad;
             }
         }
     }
