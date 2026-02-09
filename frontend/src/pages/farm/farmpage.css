@@ -1,0 +1,775 @@
+/* ===== Layout ===== */
+.farmPage{
+  width: 100%;
+  padding: 0 0 18px;
+  min-height: auto; /* 중요 */
+
+}
+
+
+.farmShell{
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.farmLayout{
+  display: grid;
+  grid-template-columns: 288px 1fr;
+  gap: 16px;
+
+  /* ✅ 핵심: child의 height:100%가 먹도록 부모에 높이 부여 */
+  align-items: stretch;
+}
+
+@media (max-width: 1100px){
+  .farmLayout{ grid-template-columns: 1fr; }
+  .farmShell{ grid-template-columns: 1fr; }
+}
+
+/* ===== Farm tabs (left) ===== */
+.farmTabsWrap{
+  display:flex;
+  flex-direction: column;
+  align-items:flex-start;
+  justify-content:flex-start;
+  width: 108px;
+  max-width: 108px;
+}
+.farmTabs{
+  display:flex;
+  flex-direction: column;
+  align-items:flex-start;
+  gap: 12px;
+  padding: 8px 0 8px 8px;
+  overflow-x: hidden;
+}
+.farmTab{
+  border:1px solid #e2e7f0;
+  background:#ffffff;
+  border-radius:999px;
+  width: 84px;
+  height: 84px;
+  padding: 0 10px;
+  font-weight:1000;
+  font-size: 24px;
+  color:#1f2a44;
+  cursor:pointer;
+}
+.farmTab.active{
+  background:#1f6f56;
+  border-color:#1f6f56;
+  color:#ffffff;
+}
+.farmTabs::-webkit-scrollbar{ width: 6px; }
+.farmTabs::-webkit-scrollbar-thumb{
+  background: rgba(148,163,184,.6);
+  border-radius: 999px;
+}
+.farmTools{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:10px;
+  padding: 6px 0 4px 8px;
+}
+.farmToolBtn{
+  width: 84px;
+  height: 84px;
+  border-radius: 999px;
+  border:1px solid #e2e7f0;
+  background:#ffffff;
+  color:#1f2a44;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+}
+.farmToolBtn svg{
+  width:30px;
+  height:30px;
+  display:block;
+}
+.farmToolBtn:hover{ background:#f8fafc; }
+
+/* ===== Left panel container ===== */
+.farmLeft{
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.farmLeftInfo{
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.leftStack{
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ===== Metric selector cards (farm tab) ===== */
+.metricCards{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 22px;
+  padding-bottom: 11px;
+}
+.metricCard{
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 22px 18px;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  margin: 4px;
+  min-height: 96px;
+}
+.metricCard:hover{
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+.metricCard .metricIcon{
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.metricCard.active .metricIcon{
+  background: #ffffff;
+}
+.metricCard .metricTitle{
+  font-size: 26px;
+  font-weight: 900;
+  color: #64748b;
+}
+.metricCard .metricValue{
+  font-size: 30px;
+  font-weight: 1000;
+  color: #0f172a;
+}
+.metricText{
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.leftDivider{
+  height: 1px;
+  background: #eef1f5;
+  margin: 0px 0px 11px;
+}
+
+
+.robotLocationCard{
+  margin-top: 0;
+  width: 100%;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #575a5f;
+  border-radius: 18px;
+  padding: 22px 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 96px;
+}
+.robotLocationIcon{
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #6b7280;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.robotLocationText{
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.robotLocationLabel{
+  font-size: 26px;
+  font-weight: 900;
+  color: #94a3b8;
+}
+.robotLocationTitle{
+  font-size: 30px;
+  font-weight: 1000;
+  color: #0f172a;
+}
+
+.robotLocationCard.active{
+  background: #9ca3af;
+  border-color: #9ca3af;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+}
+
+.robotLocationCard.active .robotLocationIcon{
+  background: #ffffff;
+  color: #6b7280;
+  box-shadow: none;
+}
+
+.robotLocationCard.active .robotLocationLabel,
+.robotLocationCard.active .robotLocationTitle{
+  color: #ffffff;
+}
+.metricCard.active{
+  border-color: transparent;
+  color: inherit;
+}
+.metricCard.active .metricTitle,
+.metricCard.active .metricValue{
+  color: #ffffff;
+}
+.metricCard.active.mPurple{ background: #7c3aed; }
+.metricCard.active.mRed{ background: #ef4444; }
+.metricCard.active.mBlue{ background: #3b82f6; }
+.metricCard.active.mOrange{ background: #f59e0b; }
+.metricCard.active.mGreen{ background: #22c55e; }
+.metricCard.active.mYellow{ background: #f59e0b; }
+
+.metricCard + .metricCard{
+  position: relative;
+}
+.metricCard + .metricCard::before{
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -17px;
+  height: 1px;
+  background: #eef1f5;
+}
+
+/* ===== Left metric cards (Inactive vs Active) ===== */
+.leftCard{
+  width: 100%;
+  border: 0;
+  border-radius: 18px;
+  padding: 16px 16px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  cursor: pointer;
+
+  /* ✅ 비활성(왼쪽 스타일) */
+  background: #ffffff;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06);
+
+  transition: transform .12s ease, filter .12s ease;
+}
+.leftCard:hover{
+  transform: translateY(-1px);
+  filter: saturate(1.02);
+}
+
+.leftIconCircle{
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: #f1f5f9; /* 비활성: 연한 회색 원 */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.leftIconCircle.isActive{
+  background: #ffffff; /* 활성: 흰 원 */
+}
+
+.leftText{
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.leftLabel{
+  font-size: 12px;
+  font-weight: 900;
+  color: #94a3b8; /* 비활성 label */
+}
+
+.leftTitle{
+  font-size: 18px;
+  font-weight: 1000;
+  color: #0f172a; /* 비활성 title */
+  line-height: 1.1;
+  text-align: left;
+}
+
+.leftTitleRow{
+  display: flex;
+  justify-content: flex-start;
+}
+
+.leftValue{
+  font-size: 22px;
+  font-weight: 1000;
+  color: #1f2a44; /* ✅ 스샷 느낌(남색) */
+}
+
+/* ✅ 값(최소~최대) + 단위는 중앙정렬 */
+.leftValueCenter{
+  display: flex;
+  justify-content: center;   /* 핵심 */
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.leftValueText{
+  font-size: 24px;
+  font-weight: 1000;
+  color: #1f2a44;
+  text-align: center;
+}
+
+.leftUnit{
+  font-size: 12px;
+  font-weight: 900;
+  color: #64748b;
+}
+
+/* ✅ 활성(오른쪽 스타일): 배경색 + 흰 글씨 */
+.leftCard.isActive{
+  color: #fff;
+}
+.leftCard.isActive .leftLabel,
+.leftCard.isActive .leftTitle,
+.leftCard.isActive .leftValue,
+.leftCard.isActive .leftUnit{
+  color: #fff;
+}
+
+/* 활성 배경(요청 6색) */
+.mPurple{ background: #7c6bd6; }
+.mRed{ background: #d24b43; }
+.mBlue{ background: #5c7bdc; }
+.mOrange{ background: #e08b54; } /* 스샷 주황 톤 */
+.mGreen{ background: #9ebd75; }  /* 스샷 초록 톤 */
+.mYellow{ background: #f2c94c; } /* 스샷 노랑 톤 */
+
+/* 노랑은 흰 글씨 유지(스샷 기준) */
+.mYellow .leftLabel,
+.mYellow .leftTitle,
+.mYellow .leftValue,
+.mYellow .leftUnit{
+  color: #fff !important;
+}
+
+/* 아이콘 톤(아이콘 자체 색) */
+.leftIcon{ color: currentColor; }
+.tonePurple{ color: #7c6bd6; }
+.toneRed{ color: #d24b43; }
+.toneBlue{ color: #5c7bdc; }
+.toneOrange{ color: #e08b54; }
+.toneGreen{ color: #9ebd75; }
+.toneYellow{ color: #f2c94c; }
+.toneGray{ color: #6b7280; }
+
+/* 로봇 위치(회색 활성 느낌) */
+.robotCard{
+  background: #9ca3af;
+  color: #fff;
+}
+.robotCard .leftLabel,
+.robotCard .leftTitle,
+.robotCard .leftValue,
+.robotCard .leftUnit{
+  color: #fff;
+}
+
+/* ===== Right side wrapper ===== */
+.farmRight{
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.farmRight .sectorPanel{
+  margin-top: 22px;
+}
+
+/* ===== Panels (right) ===== */
+.panel{
+  background:#fff;
+  border:1px solid #eef1f5;
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgba(15,23,42,.06);
+  padding: 16px;
+}
+
+.panel.farmPanel{
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.panelHeader{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.panelTitle{ font-size: 30px; font-weight: 1000; color:#0f172a; }
+.sectorPanel .panelTitle{ font-size: 30px !important; }
+
+.sectorMetricIconRow{
+  display:flex;
+  align-items:center;
+  gap: 8px;
+}
+
+.sectorMetricIconBtn{
+  width:44px;
+  height:44px;
+  border-radius:999px;
+  border:1px solid #e2e8f0;
+  background:#ffffff;
+  font-size:20px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease, background .12s ease, color .12s ease;
+}
+
+.sectorMetricIconBtn svg{
+  width:21px;
+  height:21px;
+}
+
+.sectorMetricIconBtn.active{
+  border-color: transparent;
+  color:#ffffff;
+}
+.sectorMetricIconBtn.active svg{ color:#ffffff; }
+.sectorMetricIconBtn.metric-severity.active{ background:#7c3aed; }
+.sectorMetricIconBtn.metric-temp.active{ background:#ef4444; }
+.sectorMetricIconBtn.metric-humid.active{ background:#3b82f6; }
+.sectorMetricIconBtn.metric-npk.active{ background:#f59e0b; }
+.sectorMetricIconBtn.metric-ph.active{ background:#22c55e; }
+.sectorMetricIconBtn.metric-light.active{ background:#f59e0b; }
+
+.sectorMetricWrap{
+  position: relative;
+}
+.sectorMetricBtn{
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 0;
+  background: #eef2ff;
+  color: #1f2a44;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.sectorMetricChev{
+  transition: transform .15s ease;
+}
+.sectorMetricChev.open{
+  transform: rotate(180deg);
+}
+.sectorMetricMenu{
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 140px;
+  background: #fff;
+  border: 1px solid #eef1f5;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(15,23,42,.12);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  z-index: 20;
+}
+.sectorMetricItem{
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-weight: 900;
+  color: #334155;
+  cursor: pointer;
+}
+.sectorMetricItem:hover{ background: #f6f7fb; }
+.sectorMetricItem.active{
+  background: #1f6f56;
+  color: #fff;
+}
+
+/* ===== Sector grid ===== */
+.sectorGridTop, .sectorRow{
+  display:grid;
+  column-gap: var(--sector-col-gap);
+  align-items:center;
+}
+.sectorGridTop{ margin-top: 0; margin-bottom: 4px; }
+.sectorRow{ margin-bottom: var(--sector-row-gap); }
+.sectorRow{
+  flex: 1 1 0;
+  min-height: var(--sector-row-height);
+}
+.sectorColLabel, .sectorRowLabel{
+  text-align:center;
+  font-weight: 900;
+  color:#94a3b8;
+}
+.sectorCorner{
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: #fff;
+}
+.sectorRowLabel{
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius: 14px;
+}
+
+.sectorCellBtn{
+  height: 100%;
+  border-radius: 18px;
+  border: 1px solid #eef1f5;
+  cursor: pointer;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  transition: transform .12s ease, filter .12s ease, outline .12s ease;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.sectorCellBtn:hover{ transform: translateY(-1px); filter: saturate(1.03); }
+.sectorCellBtn.active{ outline: 3px solid rgba(31,111,86,.28); }
+
+.cellGray{ background:#e5e7eb; color:#94a3b8; }
+.cellRed{ background:#d24b43; color:#fff; border-color: transparent; }
+.cellPink{ background:#e9c3c7; color:#1f2a44; border-color: transparent; }
+.cellLightGreen{ background:#cfe8c7; color:#1f2a44; border-color: transparent; }
+.cellGreen{ background:#3d6f5d; color:#fff; border-color: transparent; }
+
+.sectorCellValue{ font-size: 23px; font-weight: 1000; }
+.sectorCellValue.dim{ opacity:0.6; }
+.sectorCellValue{
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  max-width: 100%;
+}
+.sectorCellValue.valueHidden{
+  visibility: hidden;
+}
+
+.sectorGrid.valuesHidden .sectorCellValue{
+  visibility: hidden !important;
+}
+.sectorHint{ margin-top: 10px; font-size: 12px; font-weight: 800; color:#94a3b8; }
+
+/* ===== Logs ===== */
+.logFilters{ display:flex; gap: 10px; align-items:center; }
+.logSelect, .logDate{
+  height: 38px;
+  border-radius: 12px;
+  border:1px solid #e5e7eb;
+  padding: 0 10px;
+  font-weight: 900;
+  color:#334155;
+  background:#fff;
+}
+
+.logTableWrap{ overflow:auto; border-radius: 14px; border:1px solid #eef1f5; }
+.logTable{ width:100%; border-collapse: collapse; }
+
+.logTable th{
+  background:#f8fafc;
+  border-bottom:1px solid #eef1f5;
+  text-align:left;
+  padding: 12px;
+  font-size: 12px;
+  color:#64748b;
+  font-weight: 1000;
+}
+.logTable td{
+  border-bottom:1px solid #f1f5f9;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  color:#0f172a;
+}
+
+.logBadge{
+  display:inline-flex;
+  align-items:center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background:#eef2ff;
+  color:#3730a3;
+  font-weight: 1000;
+  font-size: 20px;
+}
+.logEmpty{ text-align:center; padding: 18px; color:#94a3b8; font-weight: 1000; }
+
+/* ✅ 섹터 패널이 남는 높이를 차지 */
+.sectorPanel{
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* ✅ 섹터 그리드가 커지도록 */
+.sectorPanel .sectorGrid{
+  --sector-row-height-min: 10px;
+  --sector-row-height-max: 60px;
+  flex: 1;
+}
+
+/* ✅ 섹터 영역만 수평 스크롤 필요시 */
+.sectorGrid{
+  --sector-row-height-min: 10px;
+  --sector-row-height-max: 60px;
+  --sector-visible-cols: 5;
+  --sector-visible-rows: 4; /* A~D */
+  --sector-col-gap: 9px;
+  --sector-row-gap: 9px;
+  --sector-label-width: 32px;
+  --sector-col-width: 20px;
+  --sector-row-height: 70px;
+  --sector-header-height: 32px;
+  overflow-x: auto;
+  overflow-y: auto;
+  overscroll-behavior-x: contain;
+  padding-top: 0;
+  padding-bottom: 6px;
+  position: relative;
+  max-height: calc(
+    var(--sector-header-height)
+    + (var(--sector-row-height) * var(--sector-visible-rows))
+    + (var(--sector-row-gap) * (var(--sector-visible-rows) - 1))
+  );
+  min-height: 0;
+  margin-left: -10px;
+  margin-right: -10px;
+}
+.sectorGrid::before{
+  content: "";
+  position: sticky;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 0%;
+  background: #fff;
+  z-index: 1;
+  display: block;
+}
+
+.sectorGridInner{
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: auto;
+}
+
+/* ✅ 로그 패널은 일정 높이(또는 최소 높이) 유지 */
+.logsPanel{
+  flex: 1 1 auto;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+}
+
+.logsPanel > .panel{
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ✅ 로그 테이블 영역만 스크롤 */
+.logsPanel .logTableWrap{
+  flex: 1;
+  overflow: auto;
+  max-height: 540px;
+}
+
+.farmPage{
+  min-height: calc(100vh - 90px); /* Topbar 높이에 맞게 값 조정 */
+}
+
+.leftEmpty{
+  margin: 4px 6px 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #64748b;
+  font-weight: 900;
+  font-size: 12px;
+}
+
+.sectorEmpty{
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  color: #94a3b8;
+  font-weight: 1000;
+}
+
+.farmEmpty{
+  margin-top: 18px;
+  padding: 18px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid #eef1f5;
+  color: #94a3b8;
+  font-weight: 1000;
+  text-align: center;
+}
+
+
+.sectorGrid.fitToPanel{
+  overflow: hidden;
+  max-height: none;
+  height: 100%;
+  min-height: 0;
+}
+
+.sectorGrid.fitToPanel .sectorGridInner{
+  height: 100%;
+  width: 100%;
+}
