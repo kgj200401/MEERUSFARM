@@ -1,0 +1,70 @@
+<?xml version="1.0" ?>
+<robot name="Compact" xmlns:xacro="http://www.ros.org/wiki/xacro" >
+
+<transmission name="base_to_link1_joint_tran">
+  <type>transmission_interface/SimpleTransmission</type>
+  <joint name="base_to_link1_joint">
+    <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+  </joint>
+  <actuator name="base_to_link1_joint_actr">
+    <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+    <mechanicalReduction>1</mechanicalReduction>
+  </actuator>
+</transmission>
+
+<transmission name="link1_to_link2_joint_tran">
+  <type>transmission_interface/SimpleTransmission</type>
+  <joint name="link1_to_link2_joint">
+    <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+  </joint>
+  <actuator name="link1_to_link2_joint_actr">
+    <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+    <mechanicalReduction>1</mechanicalReduction>
+  </actuator>
+</transmission>
+
+<transmission name="link2_to_link3_joint_tran">
+  <type>transmission_interface/SimpleTransmission</type>
+  <joint name="link2_to_link3_joint">
+    <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+  </joint>
+  <actuator name="link2_to_link3_joint_actr">
+    <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+    <mechanicalReduction>1</mechanicalReduction>
+  </actuator>
+</transmission>
+
+<transmission name="link3_to_gripper_pitch_link_joint_tran">
+  <type>transmission_interface/SimpleTransmission</type>
+  <joint name="link3_to_gripper_pitch_link_joint">
+    <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+  </joint>
+  <actuator name="link3_to_gripper_pitch_link_joint_actr">
+    <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+    <mechanicalReduction>1</mechanicalReduction>
+  </actuator>
+</transmission>
+
+<transmission name="gripper_pitch_link_to_left_finger_link_joint_tran">
+  <type>transmission_interface/SimpleTransmission</type>
+  <joint name="gripper_pitch_link_to_left_finger_link_joint">
+    <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+  </joint>
+  <actuator name="gripper_pitch_link_to_left_finger_link_joint_actr">
+    <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+    <mechanicalReduction>1</mechanicalReduction>
+  </actuator>
+</transmission>
+
+<transmission name="gripper_pitch_link_to_right_finger_link_joint_tran">
+  <type>transmission_interface/SimpleTransmission</type>
+  <joint name="gripper_pitch_link_to_right_finger_link_joint">
+    <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+  </joint>
+  <actuator name="gripper_pitch_link_to_right_finger_link_joint_actr">
+    <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+    <mechanicalReduction>1</mechanicalReduction>
+  </actuator>
+</transmission>
+
+</robot>

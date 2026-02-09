@@ -1,0 +1,20 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "STM32 Upload & Debug",
+            "cwd": "${workspaceFolder}",
+            "executable": "${workspaceFolder}/build/Compact_microros.elf",
+            "request": "launch",
+            "type": "cortex-debug",
+            "runToEntryPoint": "main",
+            "servertype": "openocd",
+            "serverpath": "/usr/bin/openocd",
+            "gdbPath": "/usr/bin/gdb-multiarch",  // 이 부분을 수정/추가하세요.
+            "configFiles": [
+                "board/st_nucleo_f4.cfg"
+            ],
+            "preLaunchTask": "Build STM32"
+        }
+    ]
+}

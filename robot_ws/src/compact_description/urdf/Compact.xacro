@@ -1,0 +1,220 @@
+<?xml version="1.0" ?>
+<robot name="Compact" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+<xacro:include filename="$(find compact_description)/urdf/materials.xacro" />
+<xacro:include filename="$(find compact_description)/urdf/Compact.trans" />
+<xacro:include filename="$(find compact_description)/urdf/Compact.gazebo" />
+
+<link name="base_footprint"/>
+
+<joint name="base_footprint_to_base_link" type="fixed">
+  <parent link="base_footprint"/>
+  <child link="base_link"/>
+  <origin xyz="0 0 0" rpy="1.57079632679 0 -1.57079632679"/>
+</joint>
+
+<link name="base_link">
+  <inertial>
+    <origin xyz="-0.17185329651856152 -0.052317682050266184 -0.1838212440598639" rpy="0 0 0"/>
+    <mass value="1.0977827821822528"/>
+    <inertia ixx="0.001314" iyy="0.003495" izz="0.002774" ixy="9.6e-05" iyz="2.6e-05" ixz="5.6e-05"/>
+  </inertial>
+  <visual>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="file://$(find compact_description)/meshes/base_link.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="silver"/>
+  </visual>
+  <collision>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="file://$(find compact_description)/meshes/base_link.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="link1_1">
+  <inertial>
+    <origin xyz="0.0006183822691306073 0.008594713201601139 -0.0022187758966032978" rpy="0 0 0"/>
+    <mass value="0.4337247023583299"/>
+    <inertia ixx="0.000362" iyy="0.000475" izz="0.000261" ixy="1e-06" iyz="9e-06" ixz="-1e-06"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.190121 0.02725 0.1825" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="file://$(find compact_description)/meshes/link1_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="silver"/>
+  </visual>
+  <collision>
+    <origin xyz="0.190121 0.02725 0.1825" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="file://$(find compact_description)/meshes/link1_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="link2_1">
+  <inertial>
+    <origin xyz="0.044247041870490306 -0.0003453175273581592 -0.004964923471986571" rpy="0 0 0"/>
+    <mass value="0.5872351977591819"/>
+    <inertia ixx="0.000404" iyy="0.000913" izz="0.000702" ixy="4e-06" iyz="0.0" ixz="5.6e-05"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.19013 0.0 0.1825" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="file://$(find compact_description)/meshes/link2_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="silver"/>
+  </visual>
+  <collision>
+    <origin xyz="0.19013 0.0 0.1825" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="file://$(find compact_description)/meshes/link2_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="link3_1">
+  <inertial>
+    <origin xyz="-0.024040707523230162 0.026228160047348497 -0.0005339275429380452" rpy="0 0 0"/>
+    <mass value="0.5352222662880692"/>
+    <inertia ixx="0.000428" iyy="0.000707" izz="0.000691" ixy="0.000106" iyz="1.5e-05" ixz="1e-06"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.10013 0.0 0.1825" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="file://$(find compact_description)/meshes/link3_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="silver"/>
+  </visual>
+  <collision>
+    <origin xyz="0.10013 0.0 0.1825" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="file://$(find compact_description)/meshes/link3_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="gripper_pitch_link_1">
+  <inertial>
+    <origin xyz="-0.0032170007564757963 0.00011667795072935194 0.0008822705531856545" rpy="0 0 0"/>
+    <mass value="0.21882094079167236"/>
+    <inertia ixx="7.2e-05" iyy="7.3e-05" izz="3.4e-05" ixy="-0.0" iyz="-0.0" ixz="4e-06"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.182703 -0.0355 0.1825" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="file://$(find compact_description)/meshes/gripper_pitch_link_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="silver"/>
+  </visual>
+  <collision>
+    <origin xyz="0.182703 -0.0355 0.1825" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="file://$(find compact_description)/meshes/gripper_pitch_link_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="left_finger_link_1">
+  <inertial>
+    <origin xyz="-0.0258613124902565 0.00011664759965916704 0.007480477410631181" rpy="0 0 0"/>
+    <mass value="0.03602585798484725"/>
+    <inertia ixx="3e-06" iyy="2e-06" izz="5e-06" ixy="0.0" iyz="0.0" ixz="-0.0"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.182703 -0.0355 0.1825" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="file://$(find compact_description)/meshes/left_finger_link_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="silver"/>
+  </visual>
+  <collision>
+    <origin xyz="0.182703 -0.0355 0.1825" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="file://$(find compact_description)/meshes/left_finger_link_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<link name="right_finger_link_1">
+  <inertial>
+    <origin xyz="-0.025861312490256527 0.00011664759965917398 -0.007480477410631181" rpy="0 0 0"/>
+    <mass value="0.03602585798484718"/>
+    <inertia ixx="3e-06" iyy="2e-06" izz="5e-06" ixy="0.0" iyz="-0.0" ixz="0.0"/>
+  </inertial>
+  <visual>
+    <origin xyz="0.182703 -0.0355 0.1825" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="file://$(find compact_description)/meshes/right_finger_link_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+    <material name="silver"/>
+  </visual>
+  <collision>
+    <origin xyz="0.182703 -0.0355 0.1825" rpy="0 0 0"/>
+    <geometry>
+      <mesh filename="file://$(find compact_description)/meshes/right_finger_link_1.stl" scale="0.001 0.001 0.001"/>
+    </geometry>
+  </collision>
+</link>
+
+<joint name="base_to_link1_joint" type="revolute">
+  <origin xyz="-0.190121 -0.02725 -0.1825" rpy="0 0 0"/>
+  <parent link="base_link"/>
+  <child link="link1_1"/>
+  <axis xyz="0.0 1.0 0.0"/>
+  <limit lower="-3.14159265359" upper="3.14159265359" effort="100" velocity="100"/>
+</joint>
+
+<joint name="link1_to_link2_joint" type="revolute">
+  <origin xyz="-9e-06 0.02725 0.0" rpy="0 0 0"/>
+  <parent link="link1_1"/>
+  <child link="link2_1"/>
+  <axis xyz="0.0 0.0 1.0"/>
+  <limit lower="-3.14159265359" upper="3.14159265359" effort="100" velocity="100"/>
+</joint>
+
+<joint name="link2_to_link3_joint" type="revolute">
+  <origin xyz="0.09 0.0 0.0" rpy="0 0 0"/>
+  <parent link="link2_1"/>
+  <child link="link3_1"/>
+  <axis xyz="0.0 0.0 -1.0"/>
+  <limit lower="-3.14159265359" upper="3.14159265359" effort="100" velocity="100"/>
+</joint>
+
+<joint name="link3_to_gripper_pitch_link_joint" type="revolute">
+  <origin xyz="-0.082573 0.0355 0.0" rpy="0 0 0"/>
+  <parent link="link3_1"/>
+  <child link="gripper_pitch_link_1"/>
+  <axis xyz="0.0 0.0 -1.0"/>
+  <limit lower="-3.14159265359" upper="3.14159265359" effort="100" velocity="100"/>
+</joint>
+
+<joint name="gripper_pitch_link_to_left_finger_link_joint" type="prismatic">
+  <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
+  <parent link="gripper_pitch_link_1"/>
+  <child link="left_finger_link_1"/>
+  <axis xyz="0.0 0.0 1.0"/>
+  <limit upper="0.02" lower="0.0" effort="100" velocity="100"/>
+</joint>
+
+<joint name="gripper_pitch_link_to_right_finger_link_joint" type="prismatic">
+  <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
+  <parent link="gripper_pitch_link_1"/>
+  <child link="right_finger_link_1"/>
+  <axis xyz="0.0 0.0 -1.0"/>
+  <limit upper="0.02" lower="0.0" effort="100" velocity="100"/>
+  <mimic joint="gripper_pitch_link_to_left_finger_link_joint" multiplier="1.0" offset="0.0"/>
+</joint>
+
+<link name="tool0"/>
+
+<joint name="gripper_to_tool0_joint" type="fixed">
+  <parent link="gripper_pitch_link_1"/>
+  <child link="tool0"/>
+  <origin xyz="0.03 0 0" rpy="0 0 0"/>
+</joint>
+
+</robot>
