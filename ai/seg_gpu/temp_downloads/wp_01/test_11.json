@@ -1,0 +1,10 @@
+{
+  "waypoint_id": "wp_01",
+  "image_name": "test_11",
+  "original_url": "s3://meerusfarm-strawberry-2026/farm_01/20260208_151500/wp_01/raw/test_11.jpg",
+  "box_url": "s3://meerusfarm-strawberry-2026/farm_01/20260208_151500/wp_01/box/test_11.jpg",
+  "seg_url": "s3://meerusfarm-strawberry-2026/farm_01/20260208_151500/wp_01/seg/test_11.jpg",
+  "severity_score": 0.0,
+  "info_text": "Normal (0.0%)",
+  "timestamp": "2026-02-08T20:13:49.066702"
+}

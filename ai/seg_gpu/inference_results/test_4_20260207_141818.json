@@ -1,0 +1,44 @@
+{
+  "image_path": "./test_downloads\\test_4.jpg",
+  "image_size": {
+    "width": 383,
+    "height": 539
+  },
+  "severity_score": 0.494,
+  "severity_level": "high",
+  "infected_area_ratio": 0.3077,
+  "detection_count": 2,
+  "disease_count": 1,
+  "max_disease_confidence": 0.929,
+  "detections": [
+    {
+      "id": 1,
+      "class": "strawberry",
+      "confidence": 0.971,
+      "mask_pixels": 133747,
+      "mask_ratio": 0.6479,
+      "bbox": [
+        107,
+        194,
+        355,
+        514
+      ],
+      "is_disease": false
+    },
+    {
+      "id": 2,
+      "class": "gray_mold",
+      "confidence": 0.929,
+      "mask_pixels": 63514,
+      "mask_ratio": 0.3077,
+      "bbox": [
+        148,
+        199,
+        308,
+        345
+      ],
+      "is_disease": true
+    }
+  ],
+  "timestamp": "2026-02-07T14:18:18.812266"
+}

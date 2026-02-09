@@ -1,0 +1,30 @@
+{
+  "image_path": "./test_downloads\\test_5.jpg",
+  "image_size": {
+    "width": 960,
+    "height": 720
+  },
+  "severity_score": 0.357,
+  "severity_level": "high",
+  "infected_area_ratio": 0.1001,
+  "detection_count": 1,
+  "disease_count": 1,
+  "max_disease_confidence": 0.957,
+  "detections": [
+    {
+      "id": 1,
+      "class": "gray_mold",
+      "confidence": 0.957,
+      "mask_pixels": 69220,
+      "mask_ratio": 0.1001,
+      "bbox": [
+        313,
+        141,
+        702,
+        399
+      ],
+      "is_disease": true
+    }
+  ],
+  "timestamp": "2026-02-07T14:18:18.861310"
+}
