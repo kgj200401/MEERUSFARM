@@ -1,0 +1,386 @@
+/* ===== Page wrapper ===== */
+.loginPage{
+  width: 100%;
+  min-height: 100vh;
+  background: #f5f6fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  font-family: "Arimo", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+}
+
+.loginCard{
+  width: min(1400px, 100%);
+  height: min(880px, 100vh);
+  background: #ffffff;
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* 960/960 느낌 */
+  overflow: hidden;
+  border-radius: 0px;
+}
+
+/* ===== LEFT ===== */
+.loginLeft{
+  position: relative;
+  background: #ffffff;
+  padding: 64px 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.authBack{
+  color: #6A7282;
+  font-size: 14px;
+  line-height: 20px;
+  text-decoration: none;
+  width: fit-content;
+  margin-bottom: 32px;
+}
+
+.authHead{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.authTitle{
+  margin: 0;
+  font-weight: 700;
+  font-size: 36px;
+  line-height: 40px;
+  color: #101828;
+}
+
+.authSub{
+  margin: 0;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 24px;
+  color: #6A7282;
+}
+
+.authForm{
+  width: 448px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.authField{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.authLabel{
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+  color: #364153;
+}
+.authReq{ color: #ef4444; margin-left: 2px; }
+
+/* input box (Figma: border #D1D5DC, radius 14px, height 50px) */
+.authInputWrap{
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 50px;
+  border: 1px solid #D1D5DC;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  padding: 12px 16px 12px 48px; /* left icon space */
+  background: #fff;
+}
+
+.authInputWrap:focus-within{
+  border-color: rgba(0, 166, 62, 0.55);
+  box-shadow: 0 0 0 4px rgba(0, 166, 62, 0.12);
+}
+
+.authIcon{
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #99A1AF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.authInput{
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 16px;
+  line-height: 18px;
+  color: #0a0a0a;
+}
+
+.authInput::placeholder{
+  color: rgba(10,10,10,0.5);
+}
+
+/* eye button */
+.authIconBtn{
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: #99A1AF;
+  border-radius: 10px;
+}
+.authIconBtn:hover{
+  background: #f3f4f6;
+}
+
+.authRow{
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.authCheck{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  color: #364153;
+}
+.authCheck input{
+  width: 16px;
+  height: 16px;
+  accent-color: #00A63E;
+}
+
+.authLink{
+  font-size: 14px;
+  line-height: 20px;
+  color: #00A63E;
+  text-decoration: none;
+}
+.authLink:hover{ text-decoration: underline; }
+
+.authPrimary{
+  width: 100%;
+  height: 52px;
+  border: 0;
+  cursor: pointer;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #00C950 0%, #009966 100%);
+  box-shadow: 0px 10px 15px -3px rgba(0,0,0,0.1), 0px 4px 6px -4px rgba(0,0,0,0.1);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 24px;
+}
+.authPrimary:disabled{
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.authFoot{
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+  color: #4A5565;
+}
+
+.authLinkBtn{
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 24px;
+  color: #00A63E;
+}
+.authLinkBtn:hover{ text-decoration: underline; }
+
+.authCopyright{
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  color: #99A1AF;
+}
+
+.authError{
+  margin: -10px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: #ef4444;
+}
+
+/* ===== RIGHT ===== */
+.loginRight{
+  position: relative;
+  width: 100%;
+  height: 100%;
+  color: #fff;
+
+  /* background.png로 교체 가능 */
+  background-image:
+    linear-gradient(135deg, rgba(5,223,114,.85) 0%, rgba(0,188,125,.85) 50%, rgba(0,150,137,.90) 100%),
+    url("../assets/background.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.loginRightInner{
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px;
+  gap: 10px;
+}
+
+.brandName{
+  margin: 10px 0 0;
+  font-weight: 700;
+  font-size: 60px;
+  line-height: 60px;
+  text-shadow: 0px 4px 8px rgba(0,0,0,0.15);
+}
+
+.brandTag{
+  margin: 0;
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 28px;
+  color: #F0FDF4;
+}
+
+.brandCopy{
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 18px;
+  line-height: 29px;
+  color: #F0FDF4;
+}
+
+.brandCopy .muted{
+  opacity: 0.9;
+  font-size: 16px;
+  line-height: 24px;
+  color: #DCFCE7;
+}
+
+.brandBottom{
+  margin-top: 26px;
+}
+
+.small{
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: #DCFCE7;
+}
+
+.domain{
+  margin: 6px 0 0;
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 32px;
+  color: #ffffff;
+}
+
+.loginRightFooter{
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 40px;
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+}
+
+.loginRightFooter a{
+  color: #F0FDF4;
+  text-decoration: none;
+  font-size: 16px;
+  line-height: 24px;
+}
+.loginRightFooter a:hover{
+  text-decoration: underline;
+}
+
+/* Logo (Figma 느낌 유지) */
+.brandLogo{
+  position: relative;
+  width: 160px;
+  height: 160px;
+  margin-bottom: 12px;
+}
+
+.brandLogoRing{
+  width: 160px;
+  height: 160px;
+  border-radius: 999999px;
+  background: #ffffff;
+  box-shadow: 0px 25px 50px -12px rgba(0,0,0,0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brandLogoInner{
+  width: 128px;
+  height: 128px;
+  border-radius: 999999px;
+  background: linear-gradient(135deg, #05DF72 0%, #009966 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.brandDot{
+  position: absolute;
+  border-radius: 999999px;
+}
+.dot1{
+  width: 32px;
+  height: 32px;
+  right: -8px;
+  top: -8px;
+  background: rgba(255,223,32,0.5);
+}
+.dot2{
+  width: 24px;
+  height: 24px;
+  left: -4px;
+  bottom: -4px;
+  background: rgba(185,248,207,0.52);
+}
+
+/* Responsive */
+@media (max-width: 980px){
+  .loginCard{ grid-template-columns: 1fr; height: auto; }
+  .loginRight{ display: none; }
+  .loginLeft{ padding: 48px 24px; }
+  .authForm{ width: 100%; }
+}

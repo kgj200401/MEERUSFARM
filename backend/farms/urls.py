@@ -1,0 +1,25 @@
+from django.urls import include, path
+from . import views
+
+urlpatterns = [
+    # Spec-compliant paths
+    path("farms", views.FarmCreateView.as_view()),
+    path("farms/<int:farm_id>", views.FarmDetailView.as_view()),
+    path("farms/<int:farm_id>/settings", views.FarmSettingView.as_view()),
+    path("farms/<int:farm_id>/refresh-avg", views.FarmRefreshAvgView.as_view()),
+    path("farms/<int:farm_id>/sectors", views.FarmSectorsView.as_view()),
+    path("farms/<int:farm_id>/sectors/<int:sector_id>", views.FarmSectorDetailView.as_view()),
+    path("farms/<int:farm_id>/sectors/<int:sector_id>/sensor-data", views.SectorMqttDataView.as_view()),
+    path("farms/<int:farm_id>/sectors/<int:sector_id>/<str:status_name>", views.FarmSectorStatusView.as_view()),
+    path("farms/<int:farm_id>/logs", views.FarmLogsView.as_view()),
+    path("farms/<int:farm_id>/map", views.FarmMapView.as_view()),
+    path("farms/<int:farm_id>/maps", views.FarmMapView.as_view()),
+    path("farms/<int:farm_id>/<str:status_name>", views.FarmStatusView.as_view()),
+    path("forms/<int:farm_id>/maps", views.FarmMapView.as_view()),
+    path("sectors/<int:sector_id>/photos", views.SectorPhotosView.as_view()),
+    path("sectors/<int:sector_id>/photos/latest", views.SectorPhotoLatestView.as_view()),
+    path("sectors/<int:sector_id>/json-url", views.SectorJsonUrlView.as_view()),
+    path("photos/<int:photo_id>", views.PhotoDetailView.as_view()),
+    path("dashboard/realtime", views.DashboardRealtimeView.as_view()),
+    path("logs/warn", views.WarningLogView.as_view()),
+]
