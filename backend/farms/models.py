@@ -95,7 +95,9 @@ class PlantPhoto(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     origin_url = models.URLField(max_length=500, blank=True, null=True)
     seg_url = models.URLField(max_length=500, blank=True, null=True)
+    box_url = models.URLField(max_length=500, blank=True, null=True)
     level = models.FloatField(null=True, blank=True)
+    info_text = models.CharField(max_length=200, blank=True, default="")
     delete_at = models.DateTimeField(null=True, blank=True)
     is_checked = models.BooleanField(default=False)
 

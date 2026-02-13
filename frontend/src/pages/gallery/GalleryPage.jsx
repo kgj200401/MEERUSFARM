@@ -2,7 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import "./gallerypage.css";
-import { fetchFarms, fetchSectors, fetchSectorPhotos, deletePhoto, fetchPhoto, fetchReportsByFarm } from "../../lib/dataApi";
+import {
+  fetchFarms,
+  fetchSectors,
+  fetchSectorPhotos,
+  deletePhoto,
+  clearPhotoVariant,
+  fetchPhoto,
+  fetchReportsByFarm,
+} from "../../lib/dataApi";
 
 function shortenFarmName(name) {
   const txt = String(name || "").trim();
@@ -81,20 +89,62 @@ export default function GalleryPage() {
     return /^\d\d:\d\d$/.test(part) ? part : "";
   };
 
+  const levelToInfo = (rawLevel, rawInfo) => {
+    if (rawInfo) {
+      const code = String(rawInfo).split("(")[0].trim();
+      const mapKo = {
+        Normal: "정상",
+        Initial: "초기",
+        Progressing: "진행",
+        Serious: "심각",
+        Critical: "위험",
+      };
+      return { code, ko: mapKo[code] || code || "알 수 없음" };
+    }
+    const lvl = Number(rawLevel);
+    const score = Number.isFinite(lvl) ? lvl / 100 : null; // level은 % 단위 저장 → 0~1 스케일
+    if (score === null) return { code: "Unknown", ko: "알 수 없음" };
+    let code = "Critical";
+    if (score <= 0) code = "Normal";
+    else if (score <= 0.1) code = "Initial";
+    else if (score <= 0.3) code = "Progressing";
+    else if (score <= 0.5) code = "Serious";
+    const mapKo = {
+      Normal: "정상",
+      Initial: "초기",
+      Progressing: "진행",
+      Serious: "심각",
+      Critical: "위험",
+      Unknown: "알 수 없음",
+    };
+    return { code, ko: mapKo[code] };
+  };
+
   const expandPhoto = (p) => {
     if (!p) return [];
     const photoId = p.photoId || p.id;
+    const rawInfo = p.info_text || p.infoText || p.info || "";
+    const info_text = rawInfo ? rawInfo.split("(")[0].trim() : "";
     const base = {
       ...p,
       photoId,
       created_at: p.created_at || p.createdAt,
       level: p.level ?? p.status,
+      info_text,
     };
+
     const originUrl = p.originUrl || p.origin_url || p.imageUrl || p.image || "";
+    const boxUrl = p.boxUrl || p.box_url || "";
     const segUrl = p.segUrl || p.seg_url || "";
+
+    const info = levelToInfo(base.level, info_text);
+
+    // 항상 seg → box → origin 순서로 나열
     const items = [];
-    if (originUrl) items.push({ ...base, id: `${photoId}-origin`, imageUrl: originUrl, variant: "origin" });
-    if (segUrl) items.push({ ...base, id: `${photoId}-seg`, imageUrl: segUrl, variant: "seg" });
+    if (segUrl) items.push({ ...base, info, id: `${photoId}-seg`, imageUrl: segUrl, variant: "seg" });
+    if (boxUrl) items.push({ ...base, info, id: `${photoId}-box`, imageUrl: boxUrl, variant: "box" });
+    if (originUrl) items.push({ ...base, info, id: `${photoId}-origin`, imageUrl: originUrl, variant: "origin" });
+
     if (!items.length && p.imageUrl) {
       items.push({ ...base, id: `${photoId}-img`, imageUrl: p.imageUrl, variant: "origin" });
     }
@@ -140,12 +190,33 @@ export default function GalleryPage() {
             try {
               const photosRes = await fetchSectorPhotos(sectorId);
               const raw = photosRes?.photos || [];
-              const photos = raw.length
-                ? raw.flatMap(expandPhoto)
-                : fallbackPhotos.map((p) => ({
+              const pickCover = (arr) => {
+                if (!Array.isArray(arr) || arr.length === 0) return null;
+                const sorted = arr
+                  .map((p) => ({
                     ...p,
-                    id: `${sectorId}-${p.id}`,
-                  }));
+                    _lvl: Number(p.level),
+                  }))
+                  .sort((a, b) => (Number.isFinite(b._lvl) && Number.isFinite(a._lvl) ? b._lvl - a._lvl : 0));
+                return sorted[0] || null;
+              };
+              const coverBase = pickCover(raw);
+              const photos = raw.length ? raw.flatMap(expandPhoto) : [];
+              const coverPhoto =
+                coverBase && (coverBase.seg_url || coverBase.segUrl || coverBase.origin_url || coverBase.box_url)
+                  ? {
+                      imageUrl:
+                        coverBase.seg_url ||
+                        coverBase.segUrl ||
+                        coverBase.origin_url ||
+                        coverBase.box_url,
+                      variant: coverBase.seg_url || coverBase.segUrl ? "seg" : "origin",
+                      level: coverBase.level,
+                      info_text: coverBase.info_text,
+                      info: levelToInfo(coverBase.level, coverBase.info_text),
+                      created_at: coverBase.time_stamp || coverBase.created_at,
+                    }
+                  : null;
               const unreadCount = raw.length
                 ? raw.filter((p) => p && p.is_checked === false).length
                 : photos.filter((p) => p && p.is_checked === false).length;
@@ -154,6 +225,7 @@ export default function GalleryPage() {
                 name: s.name,
                 photos,
                 unreadCount,
+                coverPhoto,
               };
             } catch {
               const photos = fallbackPhotos.map((p) => ({
@@ -165,6 +237,7 @@ export default function GalleryPage() {
                 name: s.name,
                 photos,
                 unreadCount: 0,
+                coverPhoto: photos[0] || null,
               };
             }
           })
@@ -352,10 +425,27 @@ export default function GalleryPage() {
 
   const activePhoto = selectedPhotos[selectedPhotoIdx] || null;
   const activeLevel = Number(activePhoto?.level);
-  const isHighRisk = Number.isFinite(activeLevel) ? activeLevel >= 60 : false;
+  const activeInfo = levelToInfo(activeLevel, activePhoto?.info_text || activePhoto?.info?.code);
 
-  const riskClass = isHighRisk ? "riskHigh" : "riskLow";
-  const riskLabel = isHighRisk ? "위험도: 높음" : "위험도: 낮음";
+  const badgeClass = (code) => {
+    switch ((code || "").toLowerCase()) {
+      case "normal":
+        return "riskNormal";
+      case "initial":
+        return "riskInitial";
+      case "progressing":
+        return "riskProgress";
+      case "serious":
+        return "riskSerious";
+      case "critical":
+        return "riskCritical";
+      default:
+        return "riskLow";
+    }
+  };
+
+  const riskClass = badgeClass(activeInfo.code);
+  const riskLabel = `위험도: ${activeInfo.ko || "알 수 없음"}`;
 
   const onDeletePhoto = async () => {
     if (!activePhoto) return;
@@ -363,24 +453,31 @@ export default function GalleryPage() {
     if (!photoId) return;
     if (!window.confirm("현재 선택한 이미지를 삭제할까요?")) return;
     try {
-      await deletePhoto(photoId);
-      let nextPhotos = [];
+      const variant = activePhoto.variant;
+      if (variant === "seg" || variant === "box" || variant === "origin") {
+        await clearPhotoVariant(photoId, variant);
+      } else {
+        await deletePhoto(photoId);
+      }
+
+      // 서버 상태와 맞추기 위해 다시 로드
+      const res = await fetchSectorPhotos(selectedSectorId);
+      const raw = res?.photos || [];
+      const photos = raw.flatMap(expandPhoto);
+
       setSectorGalleries((prev) =>
-        prev.map((g) => {
-          if (g.sectorId !== selectedSectorId) return g;
-          const updated = g.photos.filter((p) => (p.photoId || p.id) !== photoId);
-          nextPhotos = updated;
-          return { ...g, photos: updated };
-        })
+        prev.map((g) => (g.sectorId === selectedSectorId ? { ...g, photos } : g))
       );
-      if (nextPhotos.length === 0) {
+
+      if (photos.length === 0) {
         setSelectedSectorId(null);
         setSelectedPhotoIdx(0);
       } else {
-        setSelectedPhotoIdx((prev) => Math.min(prev, nextPhotos.length - 1));
+        setSelectedPhotoIdx((prev) => Math.min(prev, photos.length - 1));
       }
-    } catch {
-      // no-op
+    } catch (e) {
+      console.error(e);
+      window.alert("이미지 삭제에 실패했습니다. 다시 시도해주세요.");
     }
   };
 
@@ -603,25 +700,33 @@ export default function GalleryPage() {
         <div className="sectorGridWrap">
           <div className="sectorCards">
             {sectorGalleries.map((g) => {
-              const cover = g.photos[0];
+              const cover = g.coverPhoto || g.photos[0];
               const createdAt = cover?.created_at || cover?.createdAt || "";
               const level = Number(cover?.level);
-              const cardHigh = Number.isFinite(level) ? level >= 60 : false;
-              const cardRiskClass = cardHigh ? "riskHigh" : "riskLow";
-              const cardRiskLabel = cardHigh ? "높음" : "낮음";
+              const info = levelToInfo(level, cover?.info_text || cover?.info?.code);
+              const cardRiskClass = badgeClass(info.code);
+              const cardRiskLabel = info.ko || "알 수 없음";
+              const unreadCount = Array.isArray(g.photos)
+                ? g.photos.filter((p) => p && p.is_checked === false).length
+                : 0;
+              const photoCount = g.photos?.length || 0;
               return (
                 <button
                   key={g.sectorId}
                   type="button"
                   className="sectorCard"
                   onClick={() => {
+                    if (!photoCount) {
+                      window.alert("이미지가 없습니다.");
+                      return;
+                    }
                     setSelectedSectorId(g.sectorId);
                     setSelectedPhotoIdx(0);
                   }}
                 >
                   <div className="sectorThumb">
-                    {cover ? <img src={cover.imageUrl} alt="cover" /> : null}
-                    {g.unreadCount > 0 ? <div className="unreadDot" aria-label="미확인 이미지" /> : null}
+                    {cover ? <img src={cover.imageUrl} alt="cover" /> : <div className="sectorThumbEmpty">이미지 없음</div>}
+                    {unreadCount > 0 ? <div className="unreadDot" aria-label="미확인 이미지" /> : null}
                     <div className={`riskBadge ${cardRiskClass}`}>위험도 {cardRiskLabel}</div>
                   </div>
                   <div className="sectorMeta">
@@ -631,7 +736,7 @@ export default function GalleryPage() {
                     </div>
                     <div className="sectorCount">
                       <span className="checkDot" />
-                      {g.photos.length}개의 이미지
+                      {photoCount ? `${photoCount}개의 이미지` : "이미지 없음"}
                     </div>
                   </div>
                 </button>

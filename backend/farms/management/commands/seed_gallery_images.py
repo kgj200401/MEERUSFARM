@@ -66,6 +66,7 @@ class Command(BaseCommand):
                     time_stamp=ts,
                     origin_url=make_url(seed, "origin"),
                     seg_url=make_url(seed, "seg"),
+                    info_text="Sample",
                     level=round(random.uniform(0, 100), 1),
                     is_checked=random.choice([True, False]),
                 )
