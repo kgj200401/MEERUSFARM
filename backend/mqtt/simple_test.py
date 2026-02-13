@@ -2,7 +2,11 @@ from mqtt_subscriber import MqttSubscriber
 import threading
 import time
 import os
+import sys
+from pathlib import Path
 
+BASE_DIR = Path(__file__).resolve().parents[1]
+sys.path.append(str(BASE_DIR))
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "BE_django.settings")
 import django
 
@@ -45,8 +49,8 @@ def main():
         while not stop_event.wait(0.5):  # SIGINT를 받기 위해 주기적으로 깨어남
             now = time.time()
             if latest_payload["data"]:
-                # write at most once per minute using latest payload
-                if now - last_saved >= 60:
+                # write at most once per 30 seconds using latest payload
+                if now - last_saved >= 30:
                     data = latest_payload["data"]
                     sector = Sector.objects.filter(id=1, farm_id=1).first()
                     if sector:

@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 import requests
 from django.utils.dateparse import parse_datetime
@@ -37,6 +37,23 @@ def _is_staff(user):
 
 def _forbidden(request, owner_id):
     return not (request.user.id == owner_id or _is_staff(request.user))
+
+
+def _info_text_from_level(level):
+    try:
+        val = float(level)
+    except Exception:
+        return ""
+    score = val / 100.0
+    if score <= 0:
+        return "Normal"
+    if score <= 0.10:
+        return "Initial"
+    if score <= 0.30:
+        return "Progressing"
+    if score <= 0.50:
+        return "Serious"
+    return "Critical"
 
 
 class FarmCreateView(APIView):
@@ -424,11 +441,13 @@ class SectorPhotosView(APIView):
             return Response({"error": "Invalid request"}, status=status.HTTP_400_BAD_REQUEST)
 
         level_value = data.get("level")
+        info_text = data.get("infoText") or data.get("info_text") or data.get("info") or _info_text_from_level(level_value)
         photo = PlantPhoto.objects.create(
             sector=sector,
             origin_url=origin_url,
             seg_url=seg_url,
             level=level_value,
+            info_text=info_text,
         )
         serializer = PlantPhotoSerializer(photo, context={"request": request})
         return Response(
@@ -464,6 +483,39 @@ class PhotoDetailView(APIView):
         serializer = PlantPhotoSerializer(photo, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    def patch(self, request, photo_id):
+        """
+        Clear a specific image variant of the photo.
+        Body: { "variant": "origin" | "seg" | "box" }
+        If all urls become empty, soft-delete (delete_at timestamp).
+        """
+        photo = get_object_or_404(PlantPhoto, id=photo_id)
+        if _forbidden(request, photo.sector.farm.user_id):
+            return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
+
+        variant = (request.data or {}).get("variant")
+        field = None
+        if variant == "origin":
+            field = "origin_url"
+        elif variant == "seg":
+            field = "seg_url"
+        elif variant == "box":
+            field = "box_url"
+        else:
+            return Response({"error": "Invalid variant"}, status=status.HTTP_400_BAD_REQUEST)
+
+        setattr(photo, field, None)
+        # If no images left, mark as deleted
+        if not any([photo.origin_url, photo.seg_url, photo.box_url]):
+            photo.delete_at = timezone.now()
+            update_fields = [field, "delete_at"]
+        else:
+            update_fields = [field]
+        photo.save(update_fields=update_fields)
+
+        serializer = PlantPhotoSerializer(photo, context={"request": request})
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
     def delete(self, request, photo_id):
         photo = get_object_or_404(PlantPhoto, id=photo_id)
         if _forbidden(request, photo.sector.farm.user_id):
@@ -481,12 +533,12 @@ class SectorJsonUrlView(APIView):
     Stores the external sector JSON URL into Sector.json_url.
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
     parser_classes = [JSONParser]
 
     def post(self, request, sector_id):
         sector = get_object_or_404(Sector, id=sector_id)
-        if _forbidden(request, sector.farm.user_id):
+        if request.user.is_authenticated and _forbidden(request, sector.farm.user_id):
             return Response({"error": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
         serializer = SectorJsonUrlSerializer(data=request.data)
@@ -507,13 +559,14 @@ class SectorJsonUrlView(APIView):
             payload = {}
 
         # Extract severity and updated_at
-        severity = (
-            payload.get("severity")
-            if isinstance(payload, dict)
-            else None
-        )
-        if severity is None and isinstance(payload, dict):
-            severity = payload.get("pest", payload.get("risk"))
+        severity = None
+        if isinstance(payload, dict):
+            severity = (
+                payload.get("final_severity_score")
+                or payload.get("severity")
+                or payload.get("pest")
+                or payload.get("risk")
+            )
         updated_raw = None
         if isinstance(payload, dict):
             updated_raw = payload.get("updated_at") or payload.get("updatedAt") or payload.get("timestamp")
@@ -563,7 +616,8 @@ class SectorJsonUrlView(APIView):
             images = []
             if isinstance(payload, dict):
                 images = (
-                    payload.get("gallery")
+                    payload.get("image_results")
+                    or payload.get("gallery")
                     or payload.get("images")
                     or payload.get("photos")
                     or payload.get("plantPhotos")
@@ -573,9 +627,26 @@ class SectorJsonUrlView(APIView):
                 for item in images:
                     if not isinstance(item, dict):
                         continue
-                    origin_url = item.get("origin_url") or item.get("originUrl") or item.get("origin")
-                    seg_url = item.get("seg_url") or item.get("segUrl") or item.get("segmented")
-                    level = item.get("level") or item.get("severity")
+                    origin_url = (
+                        item.get("original_url")
+                        or item.get("origin_url")
+                        or item.get("originUrl")
+                        or item.get("origin")
+                    )
+                    seg_url = (
+                        item.get("seg_url")
+                        or item.get("segUrl")
+                        or item.get("segmented")
+                        or item.get("mask_url")
+                    )
+                    box_url = (
+                        item.get("box_url")
+                        or item.get("boxUrl")
+                        or item.get("bbox_url")
+                        or item.get("bboxUrl")
+                    )
+                    level = item.get("level") or item.get("severity") or item.get("severity_score")
+                    info_text = item.get("info_text") or item.get("infoText") or item.get("info") or _info_text_from_level(level)
                     ts_raw = item.get("time_stamp") or item.get("timeStamp") or item.get("timestamp")
                     ts = parse_datetime(ts_raw) if isinstance(ts_raw, str) else None
                     if ts is None and isinstance(ts_raw, (int, float)):
@@ -588,7 +659,9 @@ class SectorJsonUrlView(APIView):
                         time_stamp=ts or patrol_start_ts,
                         origin_url=origin_url,
                         seg_url=seg_url,
+                        box_url=box_url,
                         level=level,
+                        info_text=info_text,
                     )
 
             if session.expected_sectors > 0 and session.updated_count >= session.expected_sectors:

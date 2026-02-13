@@ -134,6 +134,8 @@ class PlantPhotoSerializer(serializers.ModelSerializer):
     deleteAt = serializers.DateTimeField(source="delete_at", allow_null=True, required=False)
     originUrl = serializers.CharField(source="origin_url", allow_null=True, required=False)
     segUrl = serializers.CharField(source="seg_url", allow_null=True, required=False)
+    boxUrl = serializers.CharField(source="box_url", allow_null=True, required=False)
+    infoText = serializers.CharField(source="info_text", allow_null=True, required=False)
     level = serializers.FloatField(allow_null=True, required=False)
 
     class Meta:
@@ -147,6 +149,8 @@ class PlantPhotoSerializer(serializers.ModelSerializer):
             "deleteAt",
             "originUrl",
             "segUrl",
+            "boxUrl",
+            "infoText",
             "is_checked",
         ]
 
