@@ -201,12 +201,7 @@ export default function GalleryPage() {
                 return sorted[0] || null;
               };
               const coverBase = pickCover(raw);
-              const photos = raw.length
-                ? raw.flatMap(expandPhoto)
-                : fallbackPhotos.map((p) => ({
-                    ...p,
-                    id: `${sectorId}-${p.id}`,
-                  }));
+              const photos = raw.length ? raw.flatMap(expandPhoto) : [];
               const coverPhoto =
                 coverBase && (coverBase.seg_url || coverBase.segUrl || coverBase.origin_url || coverBase.box_url)
                   ? {
@@ -221,7 +216,7 @@ export default function GalleryPage() {
                       info: levelToInfo(coverBase.level, coverBase.info_text),
                       created_at: coverBase.time_stamp || coverBase.created_at,
                     }
-                  : photos[0] || null;
+                  : null;
               const unreadCount = raw.length
                 ? raw.filter((p) => p && p.is_checked === false).length
                 : photos.filter((p) => p && p.is_checked === false).length;
@@ -714,18 +709,23 @@ export default function GalleryPage() {
               const unreadCount = Array.isArray(g.photos)
                 ? g.photos.filter((p) => p && p.is_checked === false).length
                 : 0;
+              const photoCount = g.photos?.length || 0;
               return (
                 <button
                   key={g.sectorId}
                   type="button"
                   className="sectorCard"
                   onClick={() => {
+                    if (!photoCount) {
+                      window.alert("이미지가 없습니다.");
+                      return;
+                    }
                     setSelectedSectorId(g.sectorId);
                     setSelectedPhotoIdx(0);
                   }}
                 >
                   <div className="sectorThumb">
-                    {cover ? <img src={cover.imageUrl} alt="cover" /> : null}
+                    {cover ? <img src={cover.imageUrl} alt="cover" /> : <div className="sectorThumbEmpty">이미지 없음</div>}
                     {unreadCount > 0 ? <div className="unreadDot" aria-label="미확인 이미지" /> : null}
                     <div className={`riskBadge ${cardRiskClass}`}>위험도 {cardRiskLabel}</div>
                   </div>
@@ -736,7 +736,7 @@ export default function GalleryPage() {
                     </div>
                     <div className="sectorCount">
                       <span className="checkDot" />
-                      {g.photos.length}개의 이미지
+                      {photoCount ? `${photoCount}개의 이미지` : "이미지 없음"}
                     </div>
                   </div>
                 </button>

@@ -6,7 +6,7 @@ import FarmHeader from "./FarmHeader";
 import FarmLeftInfo from "./FarmLeftInfo";
 import FarmRight from "./FarmRight";
 import LogsPanel from "./LogsPanel";
-import { fetchFarms, fetchSectors, fetchFarmLogs, createFarm, fetchFarm } from "../../lib/dataApi";
+import { fetchFarms, fetchSectors, fetchFarmLogs, createFarm, fetchFarm, fetchSectorPhotos } from "../../lib/dataApi";
 import { buildSectorEnvMap, minMaxOfFarm, avgNpkFromMap, normalizeNpk } from "../../lib/farmUtils";
 
 function unitOf(metricKey) {
@@ -398,8 +398,19 @@ export default function FarmPage() {
                   sectorEnvMap={sectorEnvMap}
                   selectedSector={selectedSector}
                   onSelectSector={setSelectedSector}
-                  onOpenSectorGallery={(sectorId) => {
+                  onOpenSectorGallery={async (sectorId) => {
                     if (!sectorId || !selectedFarmId) return;
+                    try {
+                      const res = await fetchSectorPhotos(sectorId);
+                      const photos = res?.photos || [];
+                      if (!photos.length) {
+                        window.alert("이미지가 없습니다.");
+                        return;
+                      }
+                    } catch {
+                      window.alert("이미지를 불러오지 못했습니다.");
+                      return;
+                    }
                     navigate("/gallery", {
                       state: { farmId: selectedFarmId, sectorId },
                     });
